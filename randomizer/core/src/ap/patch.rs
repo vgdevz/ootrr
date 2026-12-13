@@ -248,16 +248,27 @@ fn held(w: &World, names: &[&str]) -> Res<Vec<ItemId>> {
     names.iter().map(|n| w.item(n).ok_or_else(|| bad(&format!("{n} is not an item of this world")))).collect()
 }
 
+/// Ice Traps in place of some of this slot's own junk, as the generator puts them
+/// (crate::frost::sprinkle), from the settings and the seed. A spot that holds another player's
+/// item never gets one. The room's logic and the other players never see a trap: the junk it
+/// replaces stays this slot's own, and its check is sent as before.
+fn traps(d: &Data, s: &Settings, p: &Patch, excluded: &[String], seed: &mut SeedFile) -> usize {
+    let theirs: Vec<(String, String)> = seed.placements.iter().filter(|(l, _)| p.foreign.contains_key(*l)).map(|(l, i)| (l.clone(), i.clone())).collect();
+    seed.placements.retain(|l, _| !p.foreign.contains_key(l));
+    let n: usize = crate::frost::sprinkle(d, s, &p.seed, seed, excluded);
+    seed.placements.extend(theirs);
+    n
+}
+
 pub fn check(d: &Data, p: &Patch) -> Res<Checked> {
     crate::open_world::trade_shuffle::refuse_old(&p.settings)?;
     let loaded = Settings::decode(&p.settings)?;
-    let s: Settings = loaded.settings;
-    crate::child_wallet::refuse_ap(&s)?;
-    crate::start_age::child_only(&s)?;
+    // A random starting age is rolled from the seed, as the room's export rolled it.
+    let s: Settings = crate::start_age::settle(&loaded.settings, &p.seed)?;
     if crate::ganon_trials::unsettled(&s) {
         return Err(E::Msg(crate::ganon_trials::NO_AP.to_string()));
     }
-    let Prep { w, vanilla, pk, gates, spawn, lay, p: plan, .. } = prepare(d, &s, &p.seed, &[])?;
+    let Prep { w, vanilla, pk, gates, bosses, spawn, lay, p: plan, .. } = prepare(d, &s, &p.seed, &[])?;
     let free: BS<&str> = pk.free.iter().map(|l| w.locs[*l].name.as_str()).collect();
     let given: BS<&str> = p.placements.keys().map(|k| k.as_str()).collect();
     if free != given {
@@ -305,9 +316,13 @@ pub fn check(d: &Data, p: &Patch) -> Res<Checked> {
     if let Some(l) = gates {
         seed.entrances = l.to_map();
     }
+    if let Some(b) = bosses {
+        seed.entrances.extend(b.to_map());
+    }
     if let Some(r) = spawn {
         seed.spawns = r.to_map();
     }
+    traps(d, &s, p, &plan.excluded, &mut seed);
     Ok(Checked { seed, settings: s, won, notes })
 }
 
@@ -515,17 +530,73 @@ mod tests {
         let mut gone: SeedFile = c.seed.clone();
         gone.placements.remove("DMC Deku Scrub");
         assert!(crate::wallet_prices::check(&d, &gone, &pr).is_err());
-  }
-    fn an_adult_or_random_start_is_refused_by_the_archipelago_patch_check() {
+    }
+
+    /// Starting age, the rolled start, the child wallet and Boss Shuffle were refused or lost by an
+    /// Archipelago slot. The build rolls the same age, start, entrances and boss rooms as the
+    /// room's export, from the settings and the seed.
+    #[test]
+    fn newer_settings_check_and_roll_what_the_generator_rolled() {
+        use crate::settings::model::Value;
+        use crate::slice::generate::{generate_data, GenOpts};
         let d: Data = Data::load().unwrap();
-        for age in ["child", "adult", "random"] {
+        let with = |pairs: &[(&str, &str)]| -> Settings {
             let mut s: Settings = Settings::default();
-            s.set(crate::start_age::SETTING, crate::settings::model::Value::s(age)).unwrap();
-            s.set(crate::door_gate::SETTING, crate::settings::model::Value::s(crate::door_gate::OPEN)).unwrap();
-            let mut p: Patch = Patch::parse(SMALL).unwrap();
-            p.settings = s.encode().unwrap();
-            let e: String = check(&d, &p).err().unwrap_or_else(|| panic!("{age} was accepted")).to_string();
-            assert_eq!(e.contains("Archipelago"), age != "child", "{age}: {e}");
+            for (k, v) in pairs {
+                let val: Value = match *v {
+                    "true" => Value::Bool(true),
+                    x => Value::s(x),
+                };
+                s.set(k, val).unwrap();
+            }
+            s.finish().unwrap()
+        };
+        let open: (&str, &str) = (crate::door_gate::SETTING, crate::door_gate::OPEN);
+        let cases: Vec<(&str, Settings)> = vec![
+            ("adult", with(&[(crate::start_age::SETTING, "adult"), open])),
+            ("random age", with(&[(crate::start_age::SETTING, "random"), open])),
+            ("child wallet", with(&[(crate::child_wallet::SETTING, "true")])),
+            ("boss shuffle", with(&[(crate::boss_shuffle::SETTING, crate::boss_shuffle::AGE)])),
+            ("random start", with(&[(crate::spawn::SETTING, "true"), ("navi_return", "everywhere"), (crate::open_world::FOREST, "open")])),
+        ];
+        for (what, s) in cases {
+            let g = generate_data(&d, &s, super::super::export::SEED, &GenOpts::default()).unwrap_or_else(|e| panic!("{what}: {e}"));
+            let c: Checked = check(&d, &solo(&s, &g)).unwrap_or_else(|e| panic!("{what}: {e}"));
+            assert!(c.won, "{what}");
+            assert_eq!(c.seed.entrances, g.seed_file.entrances, "{what}");
+            assert_eq!(c.seed.spawns, g.seed_file.spawns, "{what}");
+            let age = |s: &Settings| s.text(crate::start_age::SETTING).unwrap().to_string();
+            assert_eq!(age(&c.settings), age(&g.seed_file.settings().unwrap().settings), "{what}");
+            super::super::export::export(&d, &s, "custom").unwrap_or_else(|e| panic!("{what}: {e}"));
         }
+    }
+
+    /// Ice Traps never showed up in an Archipelago slot: only the generator put them in.
+    #[test]
+    fn ice_traps_replace_only_the_slots_own_junk() {
+        use crate::slice::generate::{generate_data, GenOpts};
+        let d: Data = Data::load().unwrap();
+        let mut s: Settings = Settings::default();
+        s.set(crate::frost::SETTING, crate::settings::model::Value::Bool(true)).unwrap();
+        let s: Settings = s.finish().unwrap();
+        let g = generate_data(&d, &s, super::super::export::SEED, &GenOpts::default()).unwrap();
+        assert!(!g.seed_file.placements.values().any(|i| i == crate::frost::TRAP));
+        let mut p: Patch = solo(&s, &g);
+        // Every junk spot but one holds another player's item.
+        let junk: Vec<String> = p.placements.iter().filter(|(_, i)| crate::slice::place_rules::junk(&d, i)).map(|(l, _)| l.clone()).collect();
+        let mut foreign: BM<String, Foreign> = BM::new();
+        for l in junk.iter().skip(crate::frost::DEFAULT as usize) {
+            foreign.insert(l.clone(), Foreign { label: "AP: 0123456789ab".to_string(), item: "Key".to_string(), player: "Quester".to_string(), progression: false });
+        }
+        p.foreign = foreign;
+        let c: Checked = check(&d, &p).unwrap();
+        let cold: Vec<&String> = c.seed.placements.iter().filter(|(_, i)| *i == crate::frost::TRAP).map(|(l, _)| l).collect();
+        assert!(!cold.is_empty());
+        assert!(cold.iter().all(|l| !p.foreign.contains_key(*l)), "{cold:?}");
+        for l in p.foreign.keys() {
+            assert_eq!(c.seed.placements.get(l), p.placements.get(l), "{l}");
+        }
+        let off: Checked = check(&d, &solo(&Settings::default(), &generate_data(&d, &Settings::default(), super::super::export::SEED, &GenOpts::default()).unwrap())).unwrap();
+        assert!(!off.seed.placements.values().any(|i| i == crate::frost::TRAP));
     }
 }

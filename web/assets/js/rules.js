@@ -113,7 +113,7 @@ export function sanitize(schema, raw) {
   if (!raw || typeof raw !== "object") return out;
   for (const s of schema.settings) {
     if (s.legacy || !(s.id in raw)) continue;
-    const v = raw[s.id];
+    const v = s.id === "shuffle_treasure_reward" && typeof raw[s.id] === "boolean" ? (raw[s.id] ? "reward" : "off") : raw[s.id];
     if (s.kind === "toggle" && typeof v === "boolean") out[s.id] = v;
     else if (s.kind === "choice" && s.choices.some((c) => c.id === v)) out[s.id] = v;
     else if (s.kind === "number" && Number.isInteger(v)) out[s.id] = Math.max(s.min, Math.min(s.max, v));
@@ -152,7 +152,7 @@ export function dep_text(schema, s) {
 }
 
 export function search_text(s) {
-  const cs = (s.choices || []).map((c) => `${c.label} ${c.tip || ""}`).join(" ");
+  const cs = (s.choices || []).filter((c) => !c.hidden).map((c) => `${c.label} ${c.tip || ""}`).join(" ");
   return `${s.label} ${s.tip} ${s.id} ${cs}`.toLowerCase();
 }
 

@@ -268,7 +268,7 @@ mod tests {
             assert!(allows(&d, SARIA, item(&d, n)), "{n}");
         }
         // A scrub sale keeps the accept list; the reward events hand out any pouch item (any_item).
-        assert!(!allows(&d, "HF Deku Scrub Grotto", item(&d, "Progressive Hookshot")));
+        assert!(!allows(&d, "HF Paradox Deku Scrub Grotto", item(&d, "Progressive Hookshot")));
         assert!(allows(&d, "Kak 50 Gold Skulltula Reward", item(&d, "Progressive Hookshot")));
         assert!(d.flow_ok(OCARINA_OF_TIME), "the Ocarina of Time scene holds any item");
         for n in ["Ocarina", "Progressive Hookshot", "Bow", "Bombs (5)"] {
@@ -394,11 +394,11 @@ mod tests {
         assert!(allows(&d, "LW Target in Woods", wallet));
         // The Light Arrows scene runs the generic pouch get like the other gift scenes.
         assert!(allows(&d, "ToT Light Arrows Cutscene", wallet));
-        assert!(!allows(&d, "HF Deku Scrub Grotto", wallet));
+        assert!(!allows(&d, "HF Paradox Deku Scrub Grotto", wallet));
         assert!(!allows(&d, "Song from Impa", wallet));
         assert!(allows(&d, "Kak 50 Gold Skulltula Reward", item(&d, "Progressive Strength Upgrade")));
         assert!(allows(&d, "Kak 50 Gold Skulltula Reward", item(&d, "Progressive Hookshot")));
-        assert!(!allows(&d, "HF Deku Scrub Grotto", item(&d, "Progressive Hookshot")));
+        assert!(!allows(&d, "HF Paradox Deku Scrub Grotto", item(&d, "Progressive Hookshot")));
         assert!(allows(&d, "Some Chest", item(&d, "Progressive Hookshot")));
     }
 
@@ -409,14 +409,14 @@ mod tests {
         // A location that keeps the accept list (a scrub sale) takes no one else's vanilla item;
         // the reward events take any pouch item (any_item).
         assert!(allows(&d, "LW Target in Woods", rupees));
-        assert!(!allows(&d, "HF Deku Scrub Grotto", rupees));
+        assert!(!allows(&d, "HF Paradox Deku Scrub Grotto", rupees));
         assert!(allows(&d, "Kak 50 Gold Skulltula Reward", rupees));
         let milk: &Item = item(&d, "Bottle with Milk");
         assert!(allows(&d, "LLR Talons Chickens", milk));
-        assert!(!allows(&d, "HF Deku Scrub Grotto", milk));
+        assert!(!allows(&d, "HF Paradox Deku Scrub Grotto", milk));
         let gold: &Item = item(&d, "Rupees (200)");
         assert!(allows(&d, "Kak 100 Gold Skulltula Reward", gold));
-        assert!(!allows(&d, "HF Deku Scrub Grotto", gold));
+        assert!(!allows(&d, "HF Paradox Deku Scrub Grotto", gold));
     }
 
     #[test]

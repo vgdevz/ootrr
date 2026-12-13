@@ -13,6 +13,7 @@
             "Market Guard House Child Crate 2": "is_child and can_break_crate",
             "Market Guard House Child Crate 3": "is_child and can_break_crate",
             "Market Guard House Child Crate 4": "is_child and can_break_crate",
+            "Market Guard House GS Crate": "is_child and can_break_crate",
             "Market Guard House Child Pot 1": "is_child",
             "Market Guard House Child Pot 2": "is_child",
             "Market Guard House Child Pot 3": "is_child",

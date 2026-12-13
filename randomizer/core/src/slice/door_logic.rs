@@ -113,7 +113,7 @@ mod tests {
         let p: Placement = stripped(&w, &d, &["Bow"]);
         assert!(reached(&w, &p, &[], "Forest Temple Well Chest"));
         assert!(reached(&w, &p, &[], "Forest Temple Map Chest"));
-        for spot in ["Forest Temple GS Raised Island Courtyard", "Forest Temple Falling Ceiling Room Chest"] {
+        for spot in ["Forest Temple GS Scarecrow Ledge", "Forest Temple Falling Ceiling Room Chest"] {
             assert!(!reached(&w, &p, &[], spot), "{spot}");
             assert!(reached(&w, &p, &["Bow"], spot), "{spot}");
         }

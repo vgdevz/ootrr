@@ -60,7 +60,7 @@ mod tests {
         let d: Data = Data::load().unwrap();
         assert!(!reach(&d, &["Zeldas Lullaby"], 2, "Bottom of the Well Dead Hand Area"));
         assert!(reach(&d, &[], 0, "Bottom of the Well Lens of Truth Chest"));
-        assert!(!reach(&d, &["Lens of Truth"], 2, "Bottom of the Well Invisible Chest"));
+        assert!(!reach(&d, &["Lens of Truth"], 2, "Bottom of the Well Invisible High Chest"));
         assert!(!reach(&d, &["Kokiri Sword"], 2, "Bottom of the Well Lens of Truth Chest"));
     }
 }

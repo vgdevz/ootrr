@@ -91,9 +91,11 @@ pub struct Choice {
     pub id: String,
     pub label: String,
     pub tip: String,
+    pub hidden: bool,
     pub needs: Vec<Vec<Dep>>,
     pub why: String,
     pub group: String,
+    pub wire: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -233,7 +235,19 @@ impl Setting {
     }
 
     pub fn opt(mut self, id: &str, label: &str, tip: &str) -> Setting {
-        self.choices.push(Choice { id: id.to_string(), label: label.to_string(), tip: tip.to_string(), needs: Vec::new(), why: String::new(), group: String::new() });
+        self.choices.push(Choice { id: id.to_string(), label: label.to_string(), tip: tip.to_string(), hidden: false, needs: Vec::new(), why: String::new(), group: String::new(), wire: None });
+        self
+    }
+
+    pub fn old_opt(mut self, id: &str, label: &str, tip: &str) -> Setting {
+        self.choices.push(Choice { id: id.to_string(), label: label.to_string(), tip: tip.to_string(), hidden: true, needs: Vec::new(), why: String::new(), group: String::new(), wire: None });
+        self
+    }
+
+    pub fn wire_code(mut self, code: usize) -> Setting {
+        if let Some(c) = self.choices.last_mut() {
+            c.wire = Some(code);
+        }
         self
     }
 
@@ -254,7 +268,7 @@ impl Setting {
 
     pub fn opts(mut self, items: &[(&str, &str)]) -> Setting {
         for (id, label) in items {
-            self.choices.push(Choice { id: id.to_string(), label: label.to_string(), tip: String::new(), needs: Vec::new(), why: String::new(), group: String::new() });
+            self.choices.push(Choice { id: id.to_string(), label: label.to_string(), tip: String::new(), hidden: false, needs: Vec::new(), why: String::new(), group: String::new(), wire: None });
         }
         self
     }
@@ -329,6 +343,14 @@ impl Setting {
         self.choices.iter().position(|c| c.id == id)
     }
 
+    pub fn choice_wire(&self, id: &str) -> Option<usize> {
+        self.choices.iter().enumerate().find(|(_, c)| c.id == id).map(|(i, c)| c.wire.unwrap_or(i))
+    }
+
+    pub fn choice_by_wire(&self, code: u32) -> Option<&Choice> {
+        self.choices.iter().enumerate().find(|(i, c)| c.wire.unwrap_or(*i) == code as usize).map(|(_, c)| c)
+    }
+
     pub fn off_value(&self) -> &Value {
         self.disabled.as_ref().unwrap_or(&self.default)
     }
@@ -399,5 +421,27 @@ mod tests {
         assert_eq!(s.deps.len(), 1);
         assert_eq!(s.tag, Tag::Core);
         assert_eq!(s.off_value(), &Value::s("a"));
+    }
+
+    #[test]
+    fn choice_wire_overrides_display_index() {
+        let s: Setting = Setting::choice(1, "x", "g", "X", "a")
+            .tip("t")
+            .opt("a", "A", "")
+            .wire_code(0)
+            .opt("c", "C", "")
+            .wire_code(2)
+            .opt("b", "B", "")
+            .wire_code(1);
+        assert_eq!(s.choice_index("c"), Some(1));
+        assert_eq!(s.choice_index("b"), Some(2));
+        assert_eq!(s.choice_wire("a"), Some(0));
+        assert_eq!(s.choice_wire("c"), Some(2));
+        assert_eq!(s.choice_wire("b"), Some(1));
+        assert_eq!(s.choice_wire("z"), None);
+        assert_eq!(s.choice_by_wire(0).map(|c| c.id.as_str()), Some("a"));
+        assert_eq!(s.choice_by_wire(1).map(|c| c.id.as_str()), Some("b"));
+        assert_eq!(s.choice_by_wire(2).map(|c| c.id.as_str()), Some("c"));
+        assert!(s.choice_by_wire(3).is_none());
     }
 }

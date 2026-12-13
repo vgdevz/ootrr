@@ -478,7 +478,7 @@ mod tests {
         let s: Settings = with(&[("shuffle_chests", "overworld")]);
         // A scrub sale is wrapped in the tier chain (flow_wrap, progressive::wrap_sale_as), so an
         // upgrade there sells the next tier the player lacks, however early another copy is found.
-        let sale: &str = "HF Deku Scrub Grotto";
+        let sale: &str = "HF Paradox Deku Scrub Grotto";
         assert!(crate::slice::flow_rules::priced_sale(&d, sale));
         let (w, mut place): (World, Placement) = lone_slingshot(&d, &s, sale);
         let placed: BM<String, String> = map(&[(sale, "Slingshot"), ("Deku Tree Slingshot Chest", "Rupees (5)")]);

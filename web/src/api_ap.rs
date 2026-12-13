@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use ootrr_core::ap::build::{self as ap_build, Summary};
 use ootrr_core::ap::patch::Patch;
 use ootrr_core::ap::{export, pack, world};
-use ootrr_core::cosmetic::{self, Cosmetics};
+use ootrr_core::cosmetic::Cosmetics;
 use ootrr_core::json::Json;
 use ootrr_core::settings::Settings;
 use ootrr_core::slice::data::Data;
@@ -93,7 +93,7 @@ fn note(s: &Summary) -> String {
     )
 }
 
-/// `POST /api/ap/build {patch_b64 | patch_text, game_dir, update_dir, include_update, mod_dir, mod_name, host, delete_others, title_logo, hud_icon, music, sfx, colors, color_parts, cosmetic_seed}`.
+/// `POST /api/ap/build {patch_b64 | patch_text, game_dir, update_dir, include_update, mod_dir, mod_name, host, delete_others, title_logo, hud_icon, music, music_picks, custom_music, n64_rom, music_blocked, battle_music, fanfares, now_playing, sfx, colors, color_parts, cosmetic_seed}`.
 pub fn build(jobs: &Arc<Jobs>, b: &Json) -> Hr<Json> {
     let p: Patch = patch_of(b)?;
     let pl: Place = api_build::place(b)?;
@@ -160,7 +160,7 @@ pub fn build(jobs: &Arc<Jobs>, b: &Json) -> Hr<Json> {
         }
         if cos.any() {
             c.begin("Write the cosmetic changes");
-            match cosmetic::apply(&built.root, &romfs, &cos) {
+            match ootrr_core::now_playing::cosmetics(&built.root, &romfs, &cos) {
                 Ok(notes) => {
                     for n in notes {
                         built.report.push_str(&format!("{n}\n"));

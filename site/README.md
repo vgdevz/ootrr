@@ -16,6 +16,14 @@ Based on the web build in pull request 7, carried over to the current layout and
 
 In the Rust code the changes are small: `web/src/stdio.rs` (the stdin and stdout loop, with the token from `OOTRR_STDIO_TOKEN`), jobs run inline when there are no threads, the token mix skips the process id on WASI, the pickup pack pool runs inline with one worker, and the file helpers have a plain fallback where there are no Unix or Windows APIs.
 
+## DevTools
+
+`ootrr-devtools` (the `devtools` folder) is built the same way. When `ootrr-devtools.wasm` is beside `ootrr.wasm`, `make.mjs` also writes DevTools to `/devtools/`: the page from `devtools/page` with `site/devtools/api.js` in place of its `api.js`. Without the file nothing is added. The page's worker is the same `worker.js`, started with `?program=ootrr-devtools`.
+
+Each request starts the program again, so the page passes the chosen game, update and mods as arguments. Tiles are asked for several to a request.
+
+A running game is read by the local program only. The hosted page asks it at `http://127.0.0.1:47822` after Connect is pressed, which needs the browser's local network permission. Which browsers grant it has not been tested.
+
 ## Build and try it locally
 
 ```
@@ -34,6 +42,7 @@ These need Node 24 or newer.
 - `node site/test/parity.mjs --exe target/release/ootrr --wasm target/wasm32-wasip1/release/ootrr.wasm` generates every preset with a few seeds through the same API calls the page makes, and compares the seed files with `ootrr generate`. It needs no game files and runs in CI.
 - `node --experimental-wasm-jspi site/test/drop_build.mjs --wasm <ootrr.wasm> --game <romfs> --out <dir>` does the same through the drop path, with stand-in folder entries that follow the browser's callback API.
 - `node site/test/api_build.mjs --mode files|handle --wasm <ootrr.wasm> --game <romfs> --out <dir>` validates the game, generates and builds twice through the web code path in the Firefox or the Chrome mode, and writes the mod and its zip, for a byte comparison with `ootrr build`. The handle mode needs `node --experimental-wasm-jspi`.
+- `node --experimental-wasm-jspi site/test/devtools_parity.mjs --exe target/release/ootrr-devtools --wasm target/wasm32-wasip1/release/ootrr-devtools.wasm --game <romfs>` asks the local program and the web build for every map and tile and compares the answers byte for byte. It needs the game.
 
 ## Deploy
 

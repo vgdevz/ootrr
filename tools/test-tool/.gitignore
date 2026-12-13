@@ -1,0 +1,9 @@
+# Packages from mod pack, npm's folder, and the API's types (mod types writes them again).
+*.lsmod
+node_modules/
+types/longshot.d.ts
+types/longshot-testing.d.ts
+types/longshot-env.d.ts
+types/mod.schema.json
+# Never commit anything made from the game (docs/modding/tools.md).
+*.skeleton.gltf

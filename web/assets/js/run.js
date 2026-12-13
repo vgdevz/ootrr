@@ -1,7 +1,7 @@
 import { h, fill, notice, copy, save_text } from "./dom.js";
 import { get, post, q } from "./api.js";
 import { get_blob, post_blob } from "./api.js";
-import { state, touch, color_request } from "./store.js";
+import { state, touch, color_request, music_request } from "./store.js";
 import { effective } from "./rules.js";
 import { button as report_button } from "./report.js";
 import { panel as spoiler_panel, full_text } from "./spoiler.js";
@@ -53,7 +53,9 @@ async function build(res) {
     merge_dir: (p.merge || "").trim(),
     mod_name: p.name,
     host: p.host || "eden",
-    music: state.cosmetic.music,
+    ...music_request(state.cosmetic),
+    battle_music: state.cosmetic.battle !== false,
+    fanfares: state.cosmetic.fanfares !== false,
     sfx: state.cosmetic.sfx,
     ...color_request(state.cosmetic),
     cosmetic_seed: state.cosmetic.seed,

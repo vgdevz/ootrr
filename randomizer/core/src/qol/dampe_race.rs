@@ -31,7 +31,7 @@ pub const BLOCK_AT: [f32; 3] = [-22.4205, 84.1, 77.3269];
 pub const BLOCK_TURN: f32 = std::f32::consts::FRAC_PI_2;
 const BLOCK_ACTOR: &str = "Obj_SongOfTimeBlock_A_01";
 
-pub const RUPEE_CHESTS: [&str; 2] = ["Graveyard Dampe Race Low Rupee Chest", "Graveyard Dampe Race High Rupee Chest"];
+pub const RUPEE_CHESTS: [&str; 2] = ["Graveyard Dampe Race Low Rupee Chest (Unshuffled)", "Graveyard Dampe Race High Rupee Chest (Unshuffled)"];
 pub const RUPEE_WHY: &str = "each later Dampé race shows it again, so it keeps its rupees";
 
 pub const NOTE: &str = "One Dampé race: the first race gives the Hookshot chest as before, Dampé offers the first race until that chest is opened and only asks about the Hookshot while Link carries one, and the race's Heart Piece lies on the ground at the goal, across from Dampé, with no second race to win. A later race shows a rupee chest instead of the Heart Piece chest, and the rupee chests always hold their vanilla rupees. A Song of Time block stands in the race course as an extra platform. Always on.";

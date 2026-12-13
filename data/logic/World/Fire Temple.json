@@ -32,7 +32,7 @@
         "dungeon": "Fire Temple",
         "locations": {
             # Cross the platforms to the cell. Its floor switch opens it.
-            "Fire Temple Near Boss Chest": "True",
+            "Fire Temple Near Boss Jail Chest": "True",
             "Fire Temple Near Boss Pot 1": "is_adult and (Hover_Boots or Hookshot)",
             "Fire Temple Near Boss Pot 2": "is_adult and (Hover_Boots or Hookshot)",
             "Fire Temple Near Boss Pot 3": "is_adult and (Hover_Boots or Hookshot)",
@@ -63,7 +63,7 @@
             # A hammer switch opens the cell.
             "Fire Temple Boss Key Chest": "True",
             # Behind a rock that the Hammer breaks.
-            "Fire Temple GS Boss Key Loop": "True"
+            "Fire Temple GS Behind Hammer Boulder Before Flare Dancer BK Chest": "True"
         }
     },
     {
@@ -71,14 +71,14 @@
         "dungeon": "Fire Temple",
         "locations": {
             # The open cell's floor switch is out on the lava platforms.
-            "Fire Temple Big Lava Room Lower Open Door Chest": "True",
+            "Fire Temple Big Lava Room Lower Left Jail Chest": "True",
             # Bomb the cracked wall, then step on the cell switch.
             "Fire Temple Big Lava Room Blocked Door Chest": "is_adult and Bombs",
             "Fire Temple Big Lava Room Pot 1": "True",
             "Fire Temple Big Lava Room Pot 2": "True",
             "Fire Temple Big Lava Room Pot 3": "True",
             # Song of Time makes the block that leads up to the tile room door.
-            "Fire Temple GS Song of Time Room": "(is_adult and can_play(Song_of_Time)) and armed_any"
+            "Fire Temple GS Song of Time Block Room": "(is_adult and can_play(Song_of_Time)) and armed_any"
         },
         "exits": {
             # Two locked doors in a row, with nothing between them.
@@ -102,11 +102,11 @@
         "region_name": "Fire Temple Boulder Maze Lower",
         "dungeon": "Fire Temple",
         "locations": {
-            "Fire Temple Boulder Maze Lower Chest": "True",
+            "Fire Temple Boulder Maze Lower Right Jail Chest": "True",
             # The remake's Map big chest in an alcove of the lower maze.
-            "Fire Temple Boulder Maze Side Room Chest": "True",
+            "Fire Temple Boulder Maze Lower Left Jail Chest": "True",
             # Behind a cracked wall.
-            "Fire Temple GS Boulder Maze": "Bombs"
+            "Fire Temple GS Boulder Maze Bombable Wall": "Bombs"
         },
         "exits": {
             "Fire Temple Narrow Path Room": "fire_keys(5)"
@@ -120,7 +120,7 @@
             # The remake moved the cage chest here, and it holds the Compass. An eye
             # switch over the gate opens it. The playthrough hits it with the
             # Hookshot, and arrows hit eye switches.
-            "Fire Temple Map Chest": "can_use(Hookshot) or can_use(Bow)"
+            "Fire Temple Eye Switch Door Chest": "can_use(Hookshot) or can_use(Bow)"
         },
         "exits": {
             # Outrun the fire wall. The far door opens onto the upper maze.
@@ -133,15 +133,15 @@
         "locations": {
             "Fire Temple Boulder Maze Upper Chest": "True",
             # Bomb the cracked floor and drop into the cell room on 2F.
-            "Fire Temple Boulder Maze Shortcut Chest": "Bombs",
+            "Fire Temple Boulder Maze Shortcut Jail Chest": "Bombs",
             # Pierre answers the Scarecrow song here. Hookshot to him, climb to both
             # Skulltulas, then a timed floor switch and Hookshot targets lead to the
             # three chests.
             "Fire Temple Scarecrow Chest": "can_use(Scarecrow)",
             "Fire Temple Scarecrow Ledge Second Chest": "can_use(Scarecrow)",
             "Fire Temple Scarecrow Ledge Third Chest": "can_use(Scarecrow)",
-            "Fire Temple GS Scarecrow Climb": "can_use(Scarecrow)",
-            "Fire Temple GS Scarecrow Top": "can_use(Scarecrow)"
+            "Fire Temple GS Scarecrow Top Climbable Wall": "can_use(Scarecrow)",
+            "Fire Temple GS Scarecrow Top Over Lava Pit": "can_use(Scarecrow)"
         },
         "exits": {
             # Back through the fire wall room to the locked door at its far end.
@@ -152,7 +152,7 @@
         "region_name": "Fire Temple Flame Maze",
         "dungeon": "Fire Temple",
         "locations": {
-            "Fire Temple Compass Chest": "True",
+            "Fire Temple Fire and Boulder Maze Outside Jail Chest": "True",
             "Fire Temple Flame Maze Left Side Pot 1": "True",
             "Fire Temple Flame Maze Left Side Pot 2": "True",
             "Fire Temple Flame Maze Left Side Pot 3": "True",
@@ -184,7 +184,7 @@
             "Fire Temple Megaton Hammer Chest": "True",
             # Hammer through the floor, smash the rocks, clear the Song of Time
             # block, then hammer the switch that opens the cell.
-            "Fire Temple Highest Goron Chest": "
+            "Fire Temple Highest Jail Chest": "
                 can_use(Megaton_Hammer) and can_play(Song_of_Time)",
             "Fire Temple Flame Maze Right Side Pot 1": "True",
             "Fire Temple Flame Maze Right Side Pot 2": "True",

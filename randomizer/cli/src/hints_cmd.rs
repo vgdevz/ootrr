@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path as P;
 
 use ootrr_core::error::{Error, Res};
-use ootrr_core::hints::{labels, markup, pick, spread, FILE};
+use ootrr_core::hints::{labels, markup, pick, spread, Said, FILE};
 use ootrr_core::msbt;
 use ootrr_core::romfs::Romfs;
 use ootrr_core::sarc;
@@ -20,7 +20,7 @@ pub fn show(a: &[String]) -> Res<()> {
     let e: &sarc::Entry = sarc::get(&es, FILE).ok_or(Error::Format("no gossip stone text"))?;
     let m: msbt::Msbt = msbt::parse(&e.data)?;
     let ls: Vec<String> = labels(&m);
-    let hs = spread(&ls, &pick(&d, &s, ls.len()));
+    let hs: Vec<Said> = spread(&ls, &pick(&d, &s, ls.len())?);
     for (l, h) in ls.iter().zip(hs.iter()) {
         let _ = markup(&h.text())?;
         println!("{l}: {}", h.text());

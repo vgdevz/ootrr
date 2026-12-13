@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gold Skulltulas",
+  "description": "Contested Gold Skulltula locations kept vanilla and item-to-pickup actor mappings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "note", "contested", "pickups"],
+  "properties": {
+    "format": { "type": "integer", "const": 1 },
+    "note": { "type": "string", "minLength": 1 },
+    "contested": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "pickups": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

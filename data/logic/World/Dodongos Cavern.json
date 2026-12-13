@@ -38,19 +38,24 @@
         "locations": {
             "Dodongos Cavern Lower Lizalfos Chest": "adult_attack or child_only(Sticks) or child_only(Slingshot) or Bombs or child_only(Kokiri_Sword)",
             "Dodongos Cavern Right Side Pot 1": "True",
+            "Dodongos Cavern Blade Room Pot 3": "True",
             "Dodongos Cavern Right Side Pot 2": "True",
             "Dodongos Cavern Right Side Pot 3": "True",
+            "Dodongos Cavern Baby Dodongos Room Pot 1": "True",
             "Dodongos Cavern Right Side Pot 4": "True",
+            "Dodongos Cavern 1 Eye Switch Fire Room Left Side Pot": "True",
             "Dodongos Cavern Right Side Pot 5": "True",
+            "Dodongos Cavern Before Lower Lizalfos Pot 1": "True",
             "Dodongos Cavern Right Side Pot 6": "True",
+            "Dodongos Cavern Before Lower Lizalfos Pot 2": "True",
             "Dodongos Cavern Lower Lizalfos Pot 1": "True",
             "Dodongos Cavern Lower Lizalfos Pot 2": "True",
             "Dodongos Cavern Lower Lizalfos Pot 3": "True",
             "Dodongos Cavern Lower Lizalfos Pot 4": "True",
             # The remake pot of this name is the fairy pot in the Lower Lizalfos room.
-            "Dodongos Cavern Last Block Pot 4": "True",
+            "Dodongos Cavern Lower Lizalfos Cave Pot 1": "True",
             "Fairy Pot": "has_bottle",
-            "Dodongos Cavern GS Side Room Near Lower Lizalfos": "
+            "Dodongos Cavern GS Bombable Wall Baby Dodongos Room": "
                 adult_attack or Bombs or child_only(Sticks) or child_only(Slingshot) or child_only(Boomerang) or child_only(Kokiri_Sword)",
             "Dodongos Cavern GS Scarecrow": "can_use(Scarecrow)"
         },
@@ -67,7 +72,6 @@
                 can_blast_or_smash or Progressive_Strength_Upgrade",
             "Dodongos Cavern Torch Room Pot 1": "True",
             "Dodongos Cavern Torch Room Pot 2": "True",
-            "Dodongos Cavern Torch Room Pot 3": "True",
             "Dodongos Cavern Torch Room Pot 4": "True"
         },
         "exits": {
@@ -80,7 +84,7 @@
         "locations": {
             "Dodongos Cavern Compass Chest": "can_blast_or_smash or Progressive_Strength_Upgrade",
             # On the staircase room wall: a Hookshot, Boomerang or Slingshot takes it (tester run).
-            "Dodongos Cavern GS Vines Above Stairs": "
+            "Dodongos Cavern GS Climbable Wall Above Staircase": "
                 (at('Dodongos Cavern Climb', True) or (logic_dc_vines_gs and can_use(Longshot))) and
                 (can_use(Hookshot) or can_use(Boomerang) or can_use(Slingshot))"
         },
@@ -105,7 +109,6 @@
             "Dodongos Cavern Staircase Pot 1": "True",
             "Dodongos Cavern Staircase Pot 2": "True",
             "Dodongos Cavern Staircase Pot 3": "True",
-            "Dodongos Cavern Staircase Pot 4": "True",
             "Dodongos Cavern Blade Room Pot 1": "
                 can_use(Boomerang) or at('Dodongos Cavern Far Bridge', True)",
             "Dodongos Cavern Blade Room Pot 2": "
@@ -123,7 +126,8 @@
         "dungeon": "Dodongos Cavern",
         "locations": {
             "Dodongos Cavern Single Eye Switch Room Pot 1": "True",
-            "Dodongos Cavern Single Eye Switch Room Pot 2": "True"
+            "Dodongos Cavern Single Eye Switch Room Pot 2": "True",
+            "Dodongos Cavern Baby Dodongos Room Pot 2": "True"
         },
         "exits": {
             "Dodongos Cavern Upper Lizalfos": "
@@ -149,8 +153,9 @@
             "Dodongos Cavern End of Bridge Chest": "can_blast_or_smash",
             "Dodongos Cavern Double Eye Switch Room Pot 1": "True",
             "Dodongos Cavern Double Eye Switch Room Pot 2": "True",
+            "Dodongos Cavern 2 Eye Switches Fire Room Pot 2": "True",
             # Behind the cracked wall at the bridge's end, in the room with two Dodongos.
-            "Dodongos Cavern GS Alcove Above Stairs": "can_blast_or_smash"
+            "Dodongos Cavern GS Before Bridge Bombable Wall": "Bombs or can_use(Megaton_Hammer)"
         },
         "exits": {
             "Dodongos Cavern Mouth": "Bombs or can_use(Megaton_Hammer)",
@@ -162,7 +167,7 @@
         "dungeon": "Dodongos Cavern",
         "savewarp": "Death Mountain -> Dodongos Cavern Beginning",
         "locations": {
-            "Dodongos Cavern GS Back Room": "can_blast_or_smash"
+            "Dodongos Cavern GS Back Room Before Boss": "can_blast_or_smash"
         },
         "exits": {
             "Dodongos Cavern Lobby": "True",

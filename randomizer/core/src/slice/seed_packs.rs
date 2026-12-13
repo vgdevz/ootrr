@@ -73,7 +73,7 @@ pub fn need(d: &Data, seed: &SeedFile, fixed: &BM<String, String>) -> Res<BM<Str
         if crate::dungeon_packs::stays(d, loc, item) {
             continue;
         }
-        let shelf: bool = crate::shops::data::is_loc(loc) && (crate::dungeon_packs::of(d, item).is_some() || crate::ap::item::foreign_actor(d, item).is_some());
+        let shelf: bool = crate::shops::data::is_loc(loc) && (crate::dungeon_packs::of(d, item).is_some() || crate::ap::item::foreign_actor(d, item).is_some() || item == crate::triforce::ITEM);
         let Some(k) = kind_of(d, loc, item).or(shelf.then_some(Kind::Free)) else {
             continue;
         };
@@ -125,6 +125,10 @@ fn job(w: &Want, dry: bool) -> Res<Job> {
     }
     if dry && crate::ap::pickup::is_pickup(&w.name) {
         layers = crate::ap::pickup::dry(&layers);
+    }
+    // The piece's own item actor is written with the mod: a check without it wears the token.
+    if dry && crate::triforce_look::is_pickup(&w.name) {
+        layers.model = layers.model.as_deref().map(|m| crate::triforce_look::shape(m).to_string());
     }
     Ok(Job { spec, layers, kit: w.kind.kit() })
 }
@@ -233,6 +237,14 @@ pub fn build_hooked(seed: &SeedFile, romfs: &P, load: &P, mod_name: &str, host: 
     let colors: crate::key_colors::Colors = crate::key_colors::Colors::new(&songs.keys);
     let keys: Vec<(String, crate::dungeon_packs::Pack)> = crate::key_colors::pickup::wanted(colors, &picks);
     crate::key_colors::pickup::paint(&mut rf, &base, colors, &keys)?;
+    if crate::slice::tcg_keys::ringed() {
+        let game: Vec<(String, crate::dungeon_packs::Pack, String)> = picks
+            .iter()
+            .filter(|(_, pick)| crate::dungeon_packs::by_name(pick).is_some_and(|p| p.kind == crate::dungeon_packs::Kind::Tcg))
+            .map(|(name, _)| (name.clone(), crate::key_colors::tcg_ring::pack(), crate::key_colors::tcg_ring::PROJECT.to_string()))
+            .collect();
+        crate::key_colors::pickup::paint_as(&mut rf, &base, &game)?;
+    }
     let worn: Vec<String> = crate::soul_model::dress(&mut rf, &base, &wants.keys().cloned().collect::<Vec<String>>())?;
     if !worn.is_empty() {
         let _ = writeln!(b.report, "{}", crate::soul_model::report(&worn));

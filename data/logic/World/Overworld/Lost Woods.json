@@ -23,7 +23,7 @@
             "LW Near Ocarina Game Wonderitem 2": "is_child",
             "LW Near Ocarina Game Wonderitem 3": "is_child",
             "LW GS Bean Patch Near Bridge": "can_plant_bugs and can_child_attack",
-            "KF West Ledge Chest": "is_adult and here(can_plant_bean)",
+            "LW Bridge Bean Chest Above Scrub": "is_adult and here(can_plant_bean)",
             "LW Gossip Stone": "True",
             "Gossip Stone Fairy": "can_summon_gossip_fairy_without_suns and has_bottle",
             "Bean Plant Fairy": "is_child and can_plant_bean and can_play(Song_of_Storms) and has_bottle",
@@ -32,10 +32,6 @@
         "exits": {
             "LW Forest Exit": "True",
             "GC Woods Warp": "True",
-            # The seemingly redundant `plant_beans` check is to allow supplementary searches, which can't collect events, to use this path.
-            "LW Bridge": "
-                is_adult and
-                (Hover_Boots or Longshot or here(can_plant_bean) or plant_beans or logic_lost_woods_bridge)",
             "LW Underwater Entrance": "is_child and (can_dive or Boomerang)",
             "Zora River": "can_leave_forest and (can_dive or can_use(Iron_Boots))",
             "LW Beyond Mido": "is_child or logic_mido_backflip or can_play(Sarias_Song)",
@@ -50,10 +46,7 @@
             "LW Deku Scrub Near Deku Theater Right": "is_child and can_stun_deku",
             "LW Deku Scrub Near Deku Theater Left": "is_child and can_stun_deku",
             "LW GS Above Theater": "
-                (is_adult and
-                (here(can_plant_bean) or
-                    (logic_lost_woods_gs_bean and Hookshot and
-                        (Longshot or Bow or has_bombchus or can_use(Dins_Fire))))) and armed_any",
+                (is_adult and here(can_plant_bean))",
             "LW GS Bean Patch Near Theater": "
                 can_plant_bugs and can_child_attack",
             "Butterfly Fairy": "can_use(Sticks) and has_bottle"

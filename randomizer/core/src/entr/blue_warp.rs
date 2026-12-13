@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap as BM, HashMap as HM};
+use std::collections::{BTreeMap as BM, BTreeSet as BS, HashMap as HM};
 use std::path::Path as P;
 
 use crate::bfevfl::{Actor, Bf, Case, Cont, Entry as En, Event, Flow, Kind, Val};
@@ -15,6 +15,7 @@ use crate::start_state::{query_slot, slot};
 use crate::story_skip::{BOSS_WARPS, ENDING_FLOW};
 
 pub const PREFIX: &str = "OOTRRBlueWarp";
+pub const SAME: [usize; 8] = [0, 1, 2, 3, 4, 5, 6, 7];
 
 pub const BOSSES: [&str; 8] = ["Deku Tree", "Dodongos Cavern", "Jabu Jabus Belly", "Forest Temple", "Fire Temple", "Water Temple", "Shadow Temple", "Spirit Temple"];
 
@@ -104,17 +105,20 @@ fn doorstep(rf: &mut Romfs, cat: &Cat, spot: usize, age: &str) -> Res<(String, S
     Ok((s(&format!("NextBancParamName{age}"))?, s("NextStartPosName")?))
 }
 
-pub fn landings(rf: &mut Romfs, cat: &Cat, l: &Layout) -> Res<Vec<[Landing; 2]>> {
+pub fn landings(rf: &mut Romfs, cat: &Cat, l: &Layout, src: &[usize; 8]) -> Res<Vec<[Landing; 2]>> {
     l.check()?;
     let mut out: Vec<[Landing; 2]> = Vec::new();
-    for boss in BOSSES {
+    for (b, boss) in BOSSES.into_iter().enumerate() {
         let j: usize = find(boss).ok_or(E::Format("blue warp: a boss dungeon is not in the pool"))?;
-        let spot: usize = l.spot_of(j);
+        let from: usize = find(BOSSES[src[b]]).ok_or(E::Format("blue warp: a boss dungeon is not in the pool"))?;
+        let spot: usize = l.spot_of(from);
         let mut two: Vec<Landing> = Vec::new();
         for n in 0..AGES.len() {
             let n: usize = if has_arrival(cat, spot, n)? { n } else { 1 - n };
             let age: &str = AGES[n];
-            let own: bool = spot == j && made_for(boss, age);
+            // A boss behind another dungeon's door clears that dungeon, never its own: its warp
+            // never plays its own dungeon's arrival.
+            let own: bool = spot == j && src[b] == b && made_for(boss, age);
             let (banc, start): (String, String) = match pad(spot, n) {
                 Some(p) => (format!("{}_{age}", p.0), p.1.to_string()),
                 None => doorstep(rf, cat, spot, age)?,
@@ -415,10 +419,27 @@ fn untouched(f: &Flow) -> Res<()> {
     Ok(())
 }
 
-pub fn patch(b: &mut Bf, to: &[[Landing; 2]], rows: &HM<String, Row>) -> Res<()> {
+/// The writes a boss's warp makes before its map change `then`: its own dungeon's arrival when
+/// the boss stands behind its own door, else the ending of the dungeon whose door led to it
+/// ([`credit`]).
+#[allow(clippy::too_many_arguments)]
+fn arrive(f: &mut Flow, orig: &Flow, rows: &HM<String, Row>, boss: usize, src: &[usize; 8], boot: &str, then: u16) -> Res<u16> {
+    if src[boss] == boss {
+        return arrival_writes(f, rows, boot, then);
+    }
+    credit(f, orig, rows, boss, src[boss], then)
+}
+
+pub fn patch(b: &mut Bf, to: &[[Landing; 2]], rows: &HM<String, Row>, src: &[usize; 8]) -> Res<()> {
     let how: Ask = ask(b)?;
     let f: &mut Flow = b.flows.iter_mut().find(|f| f.name == ENDING_FLOW).ok_or(E::Format("blue warp: the dungeon ending flow is missing"))?;
     untouched(f)?;
+    let orig: Flow = f.clone();
+    for boss in 0..BOSSES.len() {
+        if src[boss] != boss {
+            strip(f, boss)?;
+        }
+    }
     let mut jobs: BM<usize, usize> = BM::new();
     for (boss, (_, name)) in BOSS_WARPS.iter().enumerate() {
         let main: u16 = entry(f, name).ok_or_else(|| E::Msg(format!("blue warp: the ending flow has no {name}")))?;
@@ -445,7 +466,7 @@ pub fn patch(b: &mut Bf, to: &[[Landing; 2]], rows: &HM<String, Row>) -> Res<()>
             let mut heads: [u16; 2] = [moved, moved];
             for (head, land) in heads.iter_mut().zip(landing.iter()) {
                 if !land.own {
-                    *head = arrival_writes(f, rows, boot, moved)?;
+                    *head = arrive(f, &orig, rows, boss, src, boot, moved)?;
                 }
             }
             let kind: Kind = age_switch(f, &how, heads[0], heads[1])?;
@@ -463,12 +484,243 @@ pub fn patch(b: &mut Bf, to: &[[Landing; 2]], rows: &HM<String, Row>) -> Res<()>
         let mut heads: [u16; 2] = [0, 0];
         for (head, land) in heads.iter_mut().zip(landing.iter()) {
             let at: u16 = change_for(f, &change, preload.as_ref(), land)?;
-            *head = if land.own { at } else { arrival_writes(f, rows, &boot, at)? };
+            *head = if land.own { at } else { arrive(f, &orig, rows, boss, src, &boot, at)? };
         }
         let kind: Kind = age_switch(f, &how, heads[0], heads[1])?;
         f.events[i] = Event { name: format!("{PREFIX}{i}"), kind };
     }
     declare_subs(f);
+    Ok(())
+}
+
+const REWARD: &str = "OOTRRReward";
+const WARP_MENU: &str = "Common_Dungeon_WarpFromBossArea";
+const NAVI: &str = "Navi";
+
+fn is_navi(k: &Kind) -> bool {
+    matches!(k, Kind::Sub { flow, entry, .. } if flow.starts_with(NAVI) || entry.contains(NAVI))
+}
+
+/// The one event a reward give (crate::story_skip::patch_reward_gives) goes on to.
+fn reward_exit(f: &Flow, from: u16) -> Res<u16> {
+    let mut seen: Vec<bool> = vec![false; f.events.len()];
+    let mut todo: Vec<u16> = vec![from];
+    let mut out: BS<u16> = BS::new();
+    while let Some(i) = todo.pop() {
+        if i == NONE || !f.events.get(i as usize).is_some_and(|e| e.name.starts_with(REWARD)) {
+            out.insert(i);
+            continue;
+        }
+        if std::mem::replace(&mut seen[i as usize], true) {
+            continue;
+        }
+        todo.extend(nexts(&f.events[i as usize].kind));
+    }
+    match out.into_iter().collect::<Vec<u16>>().as_slice() {
+        [x] => Ok(*x),
+        _ => Err(E::Format("blue warp: a reward give goes on to more than one event")),
+    }
+}
+
+/// Copies the writes of the ending chain of `orig` from `i` into `f`, ending on `then`: the
+/// quest, data and clock writes, the subs (not Navi's), each scene as its played flag and each
+/// map change as the writes of the arrival it boots. The reward give and the boss shuffle's own
+/// events are left out, and so is everything after a map change. Age and data switches are kept.
+#[allow(clippy::too_many_arguments)]
+fn credit_writes(f: &mut Flow, orig: &Flow, rows: &HM<String, Row>, door: usize, i: u16, then: u16, done: &mut BM<u16, u16>, depth: usize) -> Res<u16> {
+    if i == NONE {
+        return Ok(then);
+    }
+    if depth > 256 {
+        return Err(E::Format("blue warp: an ending does not end, the game files differ"));
+    }
+    if let Some(x) = done.get(&i) {
+        return Ok(*x);
+    }
+    let e: &Event = orig.events.get(i as usize).ok_or(E::Format("blue warp: an ending event leads nowhere"))?;
+    if e.name.starts_with(REWARD) {
+        let exit: u16 = reward_exit(orig, i)?;
+        let out: u16 = credit_writes(f, orig, rows, door, exit, then, done, depth + 1)?;
+        done.insert(i, out);
+        return Ok(out);
+    }
+    let kind: Kind = e.kind.clone();
+    let own: bool = e.name.starts_with(crate::boss_shuffle::PREFIX);
+    let named: Option<(String, String)> = who(orig, i as usize).map(|(a, b)| (a.to_string(), b.to_string()));
+    let (actor_name, act_name): (&str, &str) = named.as_ref().map(|n| (n.0.as_str(), n.1.as_str())).unwrap_or(("", ""));
+    let out: u16 = match kind {
+        Kind::Action { next, actor, act, params } => {
+            if actor_name == SYSTEM && act_name == CHANGE {
+                let boot: String = text(orig, i as usize, "BootEventName").unwrap_or_default();
+                arrival_writes(f, rows, &boot, then)?
+            } else if actor_name == SCENE && act_name == TRANSITION {
+                let scene: String = text(orig, i as usize, "EventName").ok_or(E::Format("blue warp: a scene has no name"))?;
+                match SCENE_WARPS.iter().find(|w| w.0 == scene) {
+                    Some((_, boot, _)) => arrival_writes(f, rows, boot, then)?,
+                    None => {
+                        let rest: u16 = credit_writes(f, orig, rows, door, next, then, done, depth + 1)?;
+                        set_flag(f, &format!("HavePlayedEvent.{scene}"), rest)?
+                    }
+                }
+            } else {
+                let rest: u16 = credit_writes(f, orig, rows, door, next, then, done, depth + 1)?;
+                if !own && (actor_name == DATA || actor_name == STEPS || actor_name == CLOCK) {
+                    push(f, Kind::Action { next: rest, actor, act, params })?
+                } else {
+                    rest
+                }
+            }
+        }
+        Kind::Sub { next, params, flow, entry: name } => {
+            let rest: u16 = credit_writes(f, orig, rows, door, next, then, done, depth + 1)?;
+            if flow.starts_with(NAVI) || name.contains(NAVI) {
+                rest
+            } else {
+                push(f, Kind::Sub { next: rest, params, flow, entry: name })?
+            }
+        }
+        Kind::Join { next } => credit_writes(f, orig, rows, door, next, then, done, depth + 1)?,
+        Kind::Fork { join, forks } => {
+            let mut head: u16 = credit_writes(f, orig, rows, door, join, then, done, depth + 1)?;
+            for x in forks.iter().rev() {
+                let mut seen: BM<u16, u16> = done.clone();
+                seen.insert(join, head);
+                head = credit_writes(f, orig, rows, door, *x, head, &mut seen, depth + 1)?;
+            }
+            head
+        }
+        Kind::Switch { actor, query, cases, params } => {
+            if let Some(yes) = door_quest_reads(orig, i as usize, door)? {
+                // Bool switch cases: 0 is true, 1 is false.
+                let want: u32 = if yes { 0 } else { 1 };
+                let ev: u16 = cases.iter().find(|c| c.val == want).map(|c| c.ev).unwrap_or(NONE);
+                let out: u16 = credit_writes(f, orig, rows, door, ev, then, done, depth + 1)?;
+                done.insert(i, out);
+                return Ok(out);
+            }
+            if actor_name != DATA && !(actor_name == PLAYER && act_name == IS_CHILD) {
+                return Err(E::Msg(format!("blue warp: an ending branches on {actor_name}.{act_name}, which is not known")));
+            }
+            let mut copied: Vec<Case> = Vec::new();
+            for c in &cases {
+                copied.push(Case { val: c.val, ev: credit_writes(f, orig, rows, door, c.ev, then, done, depth + 1)? });
+            }
+            push(f, Kind::Switch { actor, query, cases: copied, params })?
+        }
+        // The warp menu (warp out or stay): the boss's own warp already asked it, so the copy goes
+        // on the way the warp does.
+        Kind::SubSwitch { flow, cases, .. } if flow == WARP_MENU && cases.len() == 1 => credit_writes(f, orig, rows, door, cases[0].ev, then, done, depth + 1)?,
+        Kind::SubSwitch { flow, entry: name, .. } => return Err(E::Msg(format!("blue warp: the first visit of an ending asks {flow}:{name}, which is not known"))),
+        Kind::Label { .. } => return Err(E::Format("blue warp: an ending event has a kind that is not known")),
+    };
+    done.insert(i, out);
+    Ok(out)
+}
+
+/// What a switch of the ending of `door` on its own quest answers when that dungeon's boss door
+/// was just cleared by another boss: its quest stands before its boss steps (its own boss room
+/// never moved it), so the ending takes the first visit path. None for any other switch.
+fn door_quest_reads(orig: &Flow, i: usize, door: usize) -> Res<Option<bool>> {
+    if !matches!(who(orig, i), Some((DATA, _))) {
+        return Ok(None);
+    }
+    let Some(q) = text(orig, i, "GameDataName") else { return Ok(None) };
+    let a: &crate::boss_shuffle::arena::Arena = &crate::boss_shuffle::arena::ARENAS[door];
+    let Some(new) = crate::boss_shuffle::arena::read_exp(a, &[], &q)? else { return Ok(None) };
+    Ok(Some(new == crate::boss_shuffle::arena::always(a.tag, true) || new.contains("_Before")))
+}
+
+/// The dungeon `door` is cleared by `boss`, which stands behind its door: the writes of `door`'s
+/// own ending, then the flag that `boss`'s warp ran, then `then`.
+fn credit(f: &mut Flow, orig: &Flow, rows: &HM<String, Row>, boss: usize, door: usize, then: u16) -> Res<u16> {
+    let tag: &str = crate::boss_shuffle::arena::ARENAS[boss].tag;
+    let ran: u16 = set_flag(f, &crate::boss_shuffle::arena::done(tag), then)?;
+    let name: &str = BOSS_WARPS[door].1;
+    let main: u16 = entry(orig, name).ok_or_else(|| E::Msg(format!("blue warp: the ending flow has no {name}")))?;
+    credit_writes(f, orig, rows, door, main, ran, &mut BM::new(), 0)
+}
+
+/// The warp of a boss behind another dungeon's door no longer ends its own dungeon: its chain
+/// keeps the reward give, its map changes and the boss shuffle's own events, and drops its
+/// quest, data and clock writes, its scenes (but the one that holds the map change) and its subs
+/// (but Navi's). Its first visit switches ask whether its own warp ran.
+fn strip(f: &mut Flow, boss: usize) -> Res<()> {
+    let name: &str = BOSS_WARPS[boss].1;
+    let main: u16 = entry(f, name).ok_or_else(|| E::Msg(format!("blue warp: the ending flow has no {name}")))?;
+    let mine: Vec<usize> = reach(f, main);
+    let mut others: BS<usize> = BS::new();
+    for e in f.entries.iter().filter(|e| e.name != name) {
+        others.extend(reach(f, e.main));
+    }
+    let a: &crate::boss_shuffle::arena::Arena = &crate::boss_shuffle::arena::ARENAS[boss];
+    let mut cut: Vec<(usize, u16)> = Vec::new();
+    let mut asked: usize = 0;
+    for i in mine {
+        let e: &Event = &f.events[i];
+        if e.name.starts_with(REWARD) || e.name.starts_with(crate::boss_shuffle::PREFIX) {
+            continue;
+        }
+        let named: Option<(String, String)> = who(f, i).map(|(a, b)| (a.to_string(), b.to_string()));
+        let (actor_name, act_name): (&str, &str) = named.as_ref().map(|n| (n.0.as_str(), n.1.as_str())).unwrap_or(("", ""));
+        match &e.kind {
+            Kind::Action { next, .. } => {
+                let scene: Option<String> = text(f, i, "EventName");
+                let drop: bool = actor_name == DATA
+                    || actor_name == STEPS
+                    || actor_name == CLOCK
+                    || (actor_name == SCENE && act_name == TRANSITION && !SCENE_WARPS.iter().any(|w| Some(w.0) == scene.as_deref()));
+                if drop {
+                    cut.push((i, *next));
+                }
+            }
+            Kind::Sub { next, .. } if !is_navi(&e.kind) => cut.push((i, *next)),
+            Kind::Switch { .. } if actor_name == DATA => {
+                let Some(q) = text(f, i, "GameDataName") else { continue };
+                let Some(new) = crate::boss_shuffle::arena::read_exp(a, &[], &q)? else { continue };
+                if let Some(p) = f.events[i].kind.params_mut() {
+                    for (k, v) in p.items.iter_mut() {
+                        if k == "GameDataName" {
+                            *v = Val::Str(new.clone());
+                        }
+                    }
+                }
+                asked += 1;
+            }
+            _ => {}
+        }
+    }
+    if asked == 0 {
+        return Err(E::Msg(format!("blue warp: {name} never asks whether its dungeon is done, the game files differ")));
+    }
+    for (i, _) in &cut {
+        if others.contains(i) {
+            return Err(E::Msg(format!("blue warp: event {i} of {name} is shared with another entry, the game files differ")));
+        }
+    }
+    // A cut event may lead on to another: follow each next past every cut event.
+    let skip: BM<usize, u16> = cut.iter().copied().collect();
+    let past = |mut n: u16| -> Res<u16> {
+        let mut hops: usize = 0;
+        while let Some(x) = skip.get(&(n as usize)) {
+            n = *x;
+            hops += 1;
+            if hops > skip.len() {
+                return Err(E::Format("blue warp: the dropped events of an ending form a loop"));
+            }
+        }
+        Ok(n)
+    };
+    for (i, next) in &cut {
+        let to: u16 = past(*next)?;
+        repoint(f, idx(*i)?, to);
+    }
+    // An entry declares the subs it may call, and the event's analyzed row lists their flows
+    // from the events it reaches (crate::flow_extra::analyzed). A cut sub left declared names a
+    // flow the row no longer has, and the game then never starts the warp's event.
+    let gone: BS<u16> = cut.iter().map(|(i, _)| idx(*i)).collect::<Res<_>>()?;
+    for e in f.entries.iter_mut() {
+        e.subs.retain(|s| !gone.contains(s));
+    }
     Ok(())
 }
 
@@ -532,14 +784,14 @@ fn clearing(rf: &mut Romfs, to: &[[Landing; 2]], late: &mut Vec<Out>, work: &P) 
     Ok(())
 }
 
-pub fn stage(rf: &mut Romfs, cat: &Cat, l: &Layout, late: &mut Vec<Out>, work: &P) -> Res<()> {
-    let to: Vec<[Landing; 2]> = landings(rf, cat, l)?;
+pub fn stage(rf: &mut Romfs, cat: &Cat, l: &Layout, src: &[usize; 8], late: &mut Vec<Out>, work: &P) -> Res<()> {
+    let to: Vec<[Landing; 2]> = landings(rf, cat, l, src)?;
     clearing(rf, &to, late, work)?;
     let rows: HM<String, Row> = table(rf)?;
     let mut how: Option<Ask> = None;
     crate::story_skip::stage_late(rf, late, work, ENDING_FLOW, |b| {
         how = Some(ask(b)?);
-        patch(b, &to, &rows)
+        patch(b, &to, &rows, src)
     })?;
     let how: Ask = how.ok_or(E::Format("blue warp: the ending flow was not staged"))?;
     for (scene, _, boss) in SCENE_WARPS {
@@ -618,16 +870,86 @@ mod tests {
         let rows: HM<String, Row> = table(&mut rf).unwrap();
         let quests: [&str; 8] = ["Get_StoneOfForest", "Get_StoneOfFire", "Get_StoneOfWater", "SageOfForest", "SageOfFire", "SageOfWater", "SageOfShadow", "SageOfSpirit"];
         let l: Layout = Layout::vanilla();
-        let mut to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &l).unwrap();
+        let mut to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &l, &SAME).unwrap();
         for x in to.iter_mut().flatten() {
             x.own = false;
         }
         let mut b: Bf = vanilla(&mut rf);
-        patch(&mut b, &to, &rows).unwrap();
+        patch(&mut b, &to, &rows, &SAME).unwrap();
         for (n, (_, name)) in BOSS_WARPS.iter().enumerate() {
             for a in 0..2 {
                 let got: BS<String> = steps_done(flow(&b), name, a);
                 assert!(got.contains(quests[n]), "{name} {a}: {got:?}");
+            }
+        }
+    }
+
+    fn reached(f: &Flow, name: &str, age: u32) -> Vec<usize> {
+        let mut seen: Vec<bool> = vec![false; f.events.len()];
+        let mut todo: Vec<u16> = vec![entry(f, name).unwrap()];
+        while let Some(i) = todo.pop() {
+            let i: usize = i as usize;
+            if i >= seen.len() || seen[i] {
+                continue;
+            }
+            seen[i] = true;
+            match (&f.events[i].kind, who(f, i)) {
+                (Kind::Switch { cases, .. }, Some((PLAYER, IS_CHILD))) => todo.extend(cases.iter().filter(|c| c.val == age).map(|c| c.ev)),
+                (k, _) => todo.extend(nexts(k)),
+            }
+        }
+        (0..seen.len()).filter(|&i| seen[i]).collect()
+    }
+
+    /// Under a few door pairings, the warp of every boss ends the dungeon whose door led to it,
+    /// never its own (unless that is its own door), still gives its own reward and marks its own
+    /// warp as run.
+    #[test]
+    fn a_boss_behind_another_door_clears_that_dungeon_and_not_its_own() {
+        let Some(mut rf) = real() else {
+            return;
+        };
+        let cat: Cat = load().unwrap();
+        let rows: HM<String, Row> = table(&mut rf).unwrap();
+        let quests: [&str; 8] = ["Get_StoneOfForest", "Get_StoneOfFire", "Get_StoneOfWater", "SageOfForest", "SageOfFire", "SageOfWater", "SageOfShadow", "SageOfSpirit"];
+        let pairings: [[usize; 8]; 4] = [[1, 2, 0, 4, 5, 6, 7, 3], [2, 0, 1, 7, 3, 4, 5, 6], [3, 1, 2, 0, 4, 5, 7, 6], [7, 6, 5, 4, 3, 2, 1, 0]];
+        for to_boss in pairings {
+            let p: crate::boss_shuffle::Pairing = crate::boss_shuffle::Pairing { to: to_boss };
+            let src: [usize; 8] = std::array::from_fn(|b| p.from(b));
+            let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &Layout::vanilla(), &src).unwrap();
+            let mut b: Bf = vanilla(&mut rf);
+            crate::boss_shuffle::patch_endings(&mut b).unwrap();
+            // Events from here on are copies of other dungeons' endings (the credit), which may
+            // ask about any quest.
+            let own_events: usize = flow(&b).events.len();
+            patch(&mut b, &to, &rows, &src).unwrap();
+            assert_eq!(Bf::parse(&b.write().unwrap()).unwrap(), b);
+            let f: &Flow = flow(&b);
+            for boss in 0..8 {
+                let (name, c): (&str, usize) = (BOSS_WARPS[boss].1, src[boss]);
+                let tag: &str = crate::boss_shuffle::arena::ARENAS[boss].tag;
+                for a in 0..2u32 {
+                    let got: BS<String> = steps_done(f, name, a);
+                    // An own landing plays the dungeon's own arrival, which completes the quest.
+                    assert!(to[boss][a as usize].own || got.contains(quests[c]), "{name} behind {} {a}: {got:?}", quests[c]);
+                    let at: Vec<usize> = reached(f, name, a);
+                    assert!(at.iter().any(|&i| f.events[i].name.starts_with("OOTRRReward")), "{name} {a} gives no reward");
+                    if c == boss {
+                        continue;
+                    }
+                    assert!(!to[boss][a as usize].own, "{name} {a}");
+                    assert!(!got.contains(quests[boss]), "{name} behind {} {a} still ends its own dungeon: {got:?}", quests[c]);
+                    let marks: bool = at.iter().any(|&i| text(f, i, "GameDataName").as_deref() == Some(crate::boss_shuffle::arena::done(tag).as_str()));
+                    assert!(marks, "{name} {a} never marks its warp as run");
+                    let mine: String = format!("OOTRR_Boss{tag}_");
+                    let asks: bool = at.iter().any(|&i| matches!(f.events[i].kind, Kind::Switch { .. }) && text(f, i, "GameDataName").is_some_and(|g| g.starts_with(&mine) && g.ends_with("_Exp")));
+                    assert!(asks, "{name} {a} never asks whether its warp ran");
+                    for &i in at.iter().filter(|i| **i < own_events) {
+                        if let Some(g) = text(f, i, "GameDataName") {
+                            assert!(!g.starts_with(&format!("{}_Is", quests[boss])) || quests[c] == quests[boss], "{name} {a} still asks {g}");
+                        }
+                    }
+                }
             }
         }
     }
@@ -696,10 +1018,10 @@ mod tests {
 
     fn check(rf: &mut Romfs, l: &Layout) -> Bf {
         let cat: Cat = load().unwrap();
-        let to: Vec<[Landing; 2]> = landings(rf, &cat, l).unwrap();
+        let to: Vec<[Landing; 2]> = landings(rf, &cat, l, &SAME).unwrap();
         let mut b: Bf = vanilla(rf);
         let rows: HM<String, Row> = table(rf).unwrap();
-        patch(&mut b, &to, &rows).unwrap();
+        patch(&mut b, &to, &rows, &SAME).unwrap();
         assert_eq!(Bf::parse(&b.write().unwrap()).unwrap(), b);
         let how: Ask = ask(&b).unwrap();
         for (scene, _, boss) in SCENE_WARPS {
@@ -729,7 +1051,7 @@ mod tests {
                 }
             }
         }
-        assert!(patch(&mut b, &to, &rows).is_err());
+        assert!(patch(&mut b, &to, &rows, &SAME).is_err());
         b
     }
 
@@ -793,9 +1115,9 @@ mod tests {
                 }
                 let plain: Bf = vanilla(&mut rf);
                 before += flips(flow(&plain), &l);
-                let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &l).unwrap();
+                let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &l, &SAME).unwrap();
                 let mut fixed: Bf = vanilla(&mut rf);
-                patch(&mut fixed, &to, &rows).unwrap();
+                patch(&mut fixed, &to, &rows, &SAME).unwrap();
                 after += flips(flow(&fixed), &l);
                 layouts += 1;
             }
@@ -965,7 +1287,7 @@ mod tests {
                 if !crate::entr::layout::ages_fit(&cat, &l).unwrap().is_empty() {
                     continue;
                 }
-                let to: [Landing; 2] = landings(&mut rf, &cat, &l).unwrap().swap_remove(n);
+                let to: [Landing; 2] = landings(&mut rf, &cat, &l, &SAME).unwrap().swap_remove(n);
                 for to in to {
                     assert_eq!(to.start, song, "{boss} behind {temple}");
                     let pads: Vec<Vec<f32>> = vec![place_of(&mut rf, &to.banc, song)];
@@ -996,10 +1318,10 @@ mod tests {
         for (n, boss) in BOSSES.iter().enumerate() {
             let mut l: Layout = Layout::vanilla();
             l.at.swap(deku, find(boss).unwrap());
-            let to: Landing = landings(&mut rf, &cat, &l).unwrap().swap_remove(n)[1].clone();
+            let to: Landing = landings(&mut rf, &cat, &l, &SAME).unwrap().swap_remove(n)[1].clone();
             assert_eq!(to, Landing { banc: CLEARING.0.to_string(), start: CLEARING.1.to_string(), own: false }, "{boss}");
         }
-        let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &Layout::vanilla()).unwrap();
+        let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &Layout::vanilla(), &SAME).unwrap();
         let mut late: Vec<Out> = Vec::new();
         clearing(&mut rf, &to, &mut late, P::new("no such work folder")).unwrap();
         let tables: Vec<&str> = STARTS.into_iter().enumerate().filter(|(n, f)| *n == 0 || rf.has(f).unwrap()).map(|(_, f)| f).collect();
@@ -1051,7 +1373,7 @@ mod tests {
         let cat: Cat = load().unwrap();
         let mut l: Layout = Layout::vanilla();
         l.at.swap(find("Deku Tree").unwrap(), find("Forest Temple").unwrap());
-        let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &l).unwrap();
+        let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &l, &SAME).unwrap();
         assert_eq!(to[0][1].banc, "SacredForestMeadow_Adult");
         assert_eq!(to[3][1].banc, "KokiriForest_Adult");
         assert_eq!(to[3][0], Landing { banc: "KokiriForest_Child".to_string(), start: "WarpFromDekuTree".to_string(), own: false });

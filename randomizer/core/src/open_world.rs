@@ -684,7 +684,7 @@ pub(crate) mod tests {
             assert!(open.iter().all(|x| *x == open[0]), "{bag} {bowl} {give:?}");
             open[0]
         };
-        const KD: &str = "Defeat King Dodongo";
+        const KD: &str = "Dodongos Cavern Cleared";
         for bag in ["off", "one"] {
             assert!(!with(bag, "vanilla", &[]), "vanilla waits for Dodongo's Cavern");
             assert!(with(bag, "vanilla", &[KD]));

@@ -47,13 +47,13 @@ pub const SONG_CHECK: &str = "Event60";
 pub const PREFIX: &str = "OOTRRDoorGate";
 
 pub const ALTAR_NOTE: &str = "Door of Time: the altar in the Temple of Time answers the Song of Time until the door is open (Market_Child_TimeTempleDoor_OcarinaReacts is rewritten to the door's opened flag), and the opening scene checks the chosen requirement in place of Zelda's escape. Opening the door early moves the Door of Time quest to Step06 only once it is past Step04, so Zelda's escape, the Ocarina of Time and the Song of Time stay checks, the door's logic module keeps it open from its opened flag, and the Master Sword can be drawn without the quest.";
-pub const VANILLA_NOTE: &str = "Door of Time, Closed - Vanilla: the song opens the door once Dodongo's Cavern and Jabu-Jabu's Belly are cleared (Get_StoneOfFire_IsCompleted_Exp and Get_StoneOfWater_IsCompleted_Exp).";
+pub const VANILLA_NOTE: &str = "Door of Time, Closed - Vanilla: the song opens the door once King Dodongo and Barinade are defeated (OOTRR_DefeatedDodongo_Exp and OOTRR_DefeatedBarinade_Exp, crate::boss_kills).";
 pub const NOTE: &str = "Door of Time, Closed - Classic: the song opens the door once the three Spiritual Stones are held (DoorOfTime_IsAfter_Srep2_1_1_Exp).";
 pub const ESCAPE_NOTE: &str = "Zelda's escape waits for the three Spiritual Stones in place of Dodongo's Cavern and Jabu-Jabu's Belly: the escape area in Hyrule Field appears while DoorOfTime_IsAfter_Step2_1_Exp holds (the Stones held, the escape not played yet), whether or not Zelda and Impa were met.";
-pub const ESCAPE_DUNGEONS_NOTE: &str = "Zelda's escape no longer waits for the Zelda meeting: the escape area in Hyrule Field appears while DoorOfTime_IsAfter_Step2_1_Exp holds (Dodongo's Cavern and Jabu-Jabu's Belly cleared, the escape not played yet), whether or not Zelda and Impa were met, and the Ocarina of Time lands in the moat once the escape has played.";
+pub const ESCAPE_DUNGEONS_NOTE: &str = "Zelda's escape no longer waits for the Zelda meeting: the escape area in Hyrule Field appears while DoorOfTime_IsAfter_Step2_1_Exp holds (King Dodongo and Barinade defeated, the escape not played yet), whether or not Zelda and Impa were met, and the Ocarina of Time lands in the moat once the escape has played.";
 pub const SONG_ONLY_NOTE: &str = "Door of Time, Closed - Song Only: the Song of Time opens the door with no other requirement.";
 pub const MOAT_NOTE: &str = "Zelda's Escape, Not Required: the Ocarina of Time lies in the castle moat from the start (its logic module no longer waits for the Door of Time quest's Step04, and its map entry is present until HyruleField_DoorOfTime_GetOcarinaOfTime has played), so HF Ocarina of Time Item and Song from Ocarina of Time need neither the two dungeons nor Zelda's escape. Zelda's escape never plays: its area in Hyrule Field is absent (its presence reads Get_StoneOfFire_IsAfter_Ready_Exp, always true, negated) and clearing Dodongo's Cavern and Jabu-Jabu's Belly no longer moves the Door of Time quest.";
-pub const SONGLESS_NOTE: &str = "Door of Time, Song of Time not required: the door opens by itself as soon as the requirement is met (the door's logic module reads the requirement next to its quest step: Get_StoneOfFire_IsCompleted_Exp and Get_StoneOfWater_IsCompleted_Exp for Closed - Vanilla, DoorOfTime_IsAfter_Srep2_1_1_Exp, rewritten to the three Stones, for Closed - Classic).";
+pub const SONGLESS_NOTE: &str = "Door of Time, Song of Time not required: the door opens by itself as soon as the requirement is met (the door's logic module reads the requirement next to its quest step: OOTRR_DefeatedDodongo_Exp and OOTRR_DefeatedBarinade_Exp for Closed - Vanilla, DoorOfTime_IsAfter_Srep2_1_1_Exp, rewritten to the three Stones, for Closed - Classic).";
 
 const AREA_EL: &str = "ActorLogicAreaActor";
 const OCARINA_EL: &str = "ActorLogicOcarinaTime";
@@ -149,8 +149,8 @@ impl Opts {
         }
         Some(match (self.only, self.need, self.song) {
             (true, _, _) => "Play the Song of Time at the altar.",
-            (false, Need::Vanilla, true) => "Clear Dodongo's Cavern and Jabu-Jabu's Belly, then play the Song of Time at the altar.",
-            (false, Need::Vanilla, false) => "Clear Dodongo's Cavern and Jabu-Jabu's Belly.",
+            (false, Need::Vanilla, true) => "Defeat King Dodongo and Barinade, then play the Song of Time at the altar.",
+            (false, Need::Vanilla, false) => "Defeat King Dodongo and Barinade.",
             (false, Need::Stones, true) => "Hold the three Spiritual Stones, then play the Song of Time at the altar.",
             (false, Need::Stones, false) => "Hold the three Spiritual Stones.",
         })
@@ -186,13 +186,13 @@ pub fn settings() -> Vec<Setting> {
     vec![
         Setting::choice(109, SETTING, "world", "Door of Time", VANILLA)
             .tip("What it takes to open the Door of Time. With a Closed choice, play the Song of Time at the altar in the Temple of Time once the requirement is met.")
-            .opt(VANILLA, "Closed - Vanilla", "Clear Dodongo's Cavern and Jabu-Jabu's Belly.")
+            .opt(VANILLA, "Closed - Vanilla", "Defeat King Dodongo and Barinade.")
             .opt(STONES, "Closed - Classic", "Hold all three Spiritual Stones, as in the original game. Zelda's escape waits for the Stones too.")
-            .opt(SONG_ONLY, "Closed - Song Only", "Only the Song of Time is needed. Zelda's escape stays on Dodongo's Cavern and Jabu-Jabu's Belly.")
+            .opt(SONG_ONLY, "Closed - Song Only", "Only the Song of Time is needed. Zelda's escape still waits for King Dodongo and Barinade.")
             .opt(OPEN, "Open", "The Door of Time is open from the start."),
         Setting::choice(133, ESCAPE, "world", "Zelda's Escape", VANILLA)
             .tip("When Zelda escapes and drops the Ocarina of Time in the moat. Used with Door of Time set to Open or Song Only.")
-            .opt(VANILLA, "Vanilla", "Clear Dodongo's Cavern and Jabu-Jabu's Belly.")
+            .opt(VANILLA, "Vanilla", "Defeat King Dodongo and Barinade.")
             .opt(STONES, "Classic", "Hold all three Spiritual Stones.")
             .opt(MOAT_CHOICE, "Not Required", "Zelda never escapes. The Ocarina of Time is in the moat from the start.")
             .dep(SETTING, crate::settings::model::Cond::In(vec![Value::s(OPEN), Value::s(SONG_ONLY)]))
@@ -252,7 +252,7 @@ pub fn req_terms(n: Need) -> Vec<(i32, String)> {
 /// wait for Impa's send off (the Door of Time depends only on its own settings, not the Zelda
 /// meeting).
 pub fn terms(n: Need) -> Vec<(i32, String)> {
-    let mut t: Vec<(i32, String)> = held(n).unwrap_or_else(|| vec![(READ_EXP_OP, FIRE_EXP.to_string()), (READ_EXP_OP, WATER_EXP.to_string()), (AND_OP, String::new())]);
+    let mut t: Vec<(i32, String)> = held(n).unwrap_or_else(|| vec![(READ_EXP_OP, crate::boss_kills::DODONGO.to_string()), (READ_EXP_OP, crate::boss_kills::BARINADE.to_string()), (AND_OP, String::new())]);
     t.extend([(0, ESCAPED.to_string()), (NOT_OP, String::new()), (AND_OP, String::new())]);
     t
 }
@@ -322,8 +322,8 @@ pub fn patch_requirement(a: &mut Ainb, need: Need) -> Res<()> {
     }
     let req: (usize, u16) = match need {
         Need::Vanilla => {
-            let fire: usize = exp_node(a, FIRE_EXP, "ootrr door gate fire read")?;
-            let water: usize = exp_node(a, WATER_EXP, "ootrr door gate water read")?;
+            let fire: usize = exp_node(a, crate::boss_kills::DODONGO, "ootrr door gate fire read")?;
+            let water: usize = exp_node(a, crate::boss_kills::BARINADE, "ootrr door gate water read")?;
             (crate::gerudo_card::multi_node(a, crate::gerudo_card::AND, "ootrr door gate dungeons", &[(fire, 0), (water, 0)])?, crate::gerudo_card::TRUE_OUT as u16)
         }
         Need::Stones => (exp_node(a, REQ_EXP, "ootrr door gate stones read")?, 0),
@@ -568,7 +568,7 @@ pub fn stage_flow(rf: &mut Romfs, o: &Opts) -> Res<Out> {
             patch_check(&mut b)?;
             patch_song(&mut b, &[REQ_EXP])?;
         } else {
-            patch_song(&mut b, &[FIRE_EXP, WATER_EXP])?;
+            patch_song(&mut b, &[crate::boss_kills::DODONGO, crate::boss_kills::BARINADE])?;
         }
         let out: Vec<u8> = b.write()?;
         if Bf::parse(&out)? != b {
@@ -686,12 +686,12 @@ mod tests {
     #[test]
     fn the_dungeon_escape_needs_both_dungeons_before_the_escape_and_not_the_send_off() {
         let t: Vec<(i32, String)> = terms(Need::Vanilla);
-        assert_eq!(t[0], (READ_EXP_OP, FIRE_EXP.to_string()));
-        assert_eq!(t[1], (READ_EXP_OP, WATER_EXP.to_string()));
+        assert_eq!(t[0], (READ_EXP_OP, crate::boss_kills::DODONGO.to_string()));
+        assert_eq!(t[1], (READ_EXP_OP, crate::boss_kills::BARINADE.to_string()));
         // The two dungeon expressions read as held flags here.
-        assert!(holds(&t, &[FIRE_EXP, WATER_EXP]));
-        assert!(!holds(&t, &[FIRE_EXP]) && !holds(&t, &[SENT, WATER_EXP]));
-        assert!(!holds(&t, &[FIRE_EXP, WATER_EXP, ESCAPED]));
+        assert!(holds(&t, &[crate::boss_kills::DODONGO, crate::boss_kills::BARINADE]));
+        assert!(!holds(&t, &[crate::boss_kills::DODONGO]) && !holds(&t, &[SENT, crate::boss_kills::BARINADE]));
+        assert!(!holds(&t, &[crate::boss_kills::DODONGO, crate::boss_kills::BARINADE, ESCAPED]));
     }
 
     #[test]
@@ -983,7 +983,7 @@ mod tests {
     fn the_songless_door_opens_on_the_requirement() {
         let Some(mut rf) = real() else { return };
         let raw: Vec<u8> = rf.read(crate::door_open::MODULE).unwrap();
-        for (need, reads) in [(Need::Vanilla, vec![FIRE_EXP, WATER_EXP]), (Need::Stones, vec![REQ_EXP])] {
+        for (need, reads) in [(Need::Vanilla, vec![crate::boss_kills::DODONGO, crate::boss_kills::BARINADE]), (Need::Stones, vec![REQ_EXP])] {
             let mut a: Ainb = Ainb::parse(&raw).unwrap();
             assert!(patch_requirement(&mut a, need).is_err());
             patch_opened(&mut a).unwrap();
@@ -1009,8 +1009,8 @@ mod tests {
     #[test]
     fn the_door_requirement_reads_as_a_sentence_for_each_door() {
         let song: &str = "Play the Song of Time at the altar.";
-        let vanilla_song: &str = "Clear Dodongo's Cavern and Jabu-Jabu's Belly, then play the Song of Time at the altar.";
-        let vanilla: &str = "Clear Dodongo's Cavern and Jabu-Jabu's Belly.";
+        let vanilla_song: &str = "Defeat King Dodongo and Barinade, then play the Song of Time at the altar.";
+        let vanilla: &str = "Defeat King Dodongo and Barinade.";
         let stones_song: &str = "Hold the three Spiritual Stones, then play the Song of Time at the altar.";
         let stones: &str = "Hold the three Spiritual Stones.";
         assert_eq!(Opts { open: true, moat: true, ..Opts::default() }.needs(), None);
@@ -1027,7 +1027,7 @@ mod tests {
     fn the_door_requirement_follows_the_settings_read() {
         let mut bad: Vec<String> = Vec::new();
         let mut s: Settings = Settings::default();
-        assert_eq!(read(&s, false, &mut bad).needs(), Some("Clear Dodongo's Cavern and Jabu-Jabu's Belly, then play the Song of Time at the altar."));
+        assert_eq!(read(&s, false, &mut bad).needs(), Some("Defeat King Dodongo and Barinade, then play the Song of Time at the altar."));
         s.set(SETTING, Value::s(STONES)).unwrap();
         assert_eq!(read(&s, false, &mut bad).needs(), Some("Hold the three Spiritual Stones, then play the Song of Time at the altar."));
         s.set(SONG, Value::Bool(false)).unwrap();

@@ -15,7 +15,7 @@
         "hint": "DEATH_MOUNTAIN_CRATER",
         "locations": {
             "DMC Wall Freestanding PoH": "True",
-            "DMC GS Crate": "is_child and can_child_attack and can_break_heated_crate",
+            "DMC GS in Crate": "is_child and can_child_attack and can_break_heated_crate",
             "DMC Gossip Stone": "Bombs",
             "Gossip Stone Fairy": "
                 Bombs and can_summon_gossip_fairy_without_suns and has_bottle"
@@ -66,8 +66,8 @@
         "scene": "Death Mountain Crater",
         "hint": "DEATH_MOUNTAIN_CRATER",
         "locations": {
-            "DMC Near GC Pot 1": "is_adult or shuffle_empty_pots",
-            "DMC Near GC Pot 2": "is_adult or shuffle_empty_pots",
+            "DMC Near GC Pot 1": "is_adult",
+            "DMC Near GC Pot 2": "is_adult",
             "DMC Near GC Pot 3": "is_adult or shuffle_empty_pots",
             "DMC Near GC Pot 4": "is_adult or shuffle_empty_pots"
         },

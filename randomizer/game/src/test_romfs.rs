@@ -8,9 +8,9 @@ const KNOWN: [&str; 2] = ["C:/o/nup dump/updates/131072/romfs", "D:/Oot/romfs"];
 
 /// Feature groups whose game-file tests each take a minute or more. They sit behind `OOTRR_TESTS`.
 /// The groups not listed here (the build pipeline, settings, logic, the game readers) always run.
-const HEAVY: [&str; 13] = [
+const HEAVY: [&str; 15] = [
     "flow_extra", "giver_test", "difficulty", "boss_souls", "pickup_pack", "key_colors", "scrubs_b", "qol", "colors", "sfx", "ocarina_hold",
-    "open_world", "pot_slice",
+    "open_world", "pot_slice", "battle_music", "now_playing",
 ];
 
 /// Whether the test called `name` (its full path, like `difficulty::tests::x`) may read the game now.

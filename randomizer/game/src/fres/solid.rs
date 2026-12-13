@@ -15,7 +15,7 @@ pub fn torus(c: [f64; 3], big: f64, small: f64, segs: usize, sides: usize) -> Ge
             let (st, ct): (f64, f64) = (tau * j as f64 / sides as f64).sin_cos();
             let up: [f64; 3] = [ca * ct, sa * ct, st];
             let at: [f64; 3] = [c[0] + ca * big + up[0] * small, c[1] + sa * big + up[1] * small, c[2] + up[2] * small];
-            g.verts.push(Vert { at, up, uv: [TEX_MID + TEX_SPAN * ca * (1.0 + 0.3 * ct), TEX_MID + TEX_SPAN * sa * (1.0 + 0.3 * ct)] });
+            g.verts.push(Vert { at, up, uv: [TEX_MID + TEX_SPAN * ca * (1.0 + 0.3 * ct), TEX_MID + TEX_SPAN * sa * (1.0 + 0.3 * ct)], side: None });
         }
     }
     let at = |i: usize, j: usize| (i % segs) * sides + j % sides;
@@ -97,7 +97,7 @@ pub fn plate(m: &Mask, n: usize, c: [f64; 3], half: f64, front: bool) -> Geo {
     let up: [f64; 3] = [0.0, 0.0, if front { 1.0 } else { -1.0 }];
     let place = |x: f64, y: f64| {
         let (u, v): (f64, f64) = (x / n as f64, y / n as f64);
-        Vert { at: [c[0] + half * (2.0 * u - 1.0), c[1] + half * (1.0 - 2.0 * v), c[2]], up, uv: [TEX_MID + TEX_SPAN * (2.0 * u - 1.0), TEX_MID + TEX_SPAN * (2.0 * v - 1.0)] }
+        Vert { at: [c[0] + half * (2.0 * u - 1.0), c[1] + half * (1.0 - 2.0 * v), c[2]], up, uv: [TEX_MID + TEX_SPAN * (2.0 * u - 1.0), TEX_MID + TEX_SPAN * (2.0 * v - 1.0)], side: None }
     };
     let cut = |a: f64, b: f64| ((0.5 - a) / (b - a)).clamp(0.0, 1.0);
     let mut g: Geo = Geo::default();

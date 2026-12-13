@@ -138,7 +138,34 @@ fn due() -> bool {
     true
 }
 
+pub fn list_pids() -> Vec<u32> {
+    let me: u32 = std::process::id();
+    let mut out: Vec<u32> = processes()
+        .into_iter()
+        .filter(|(pid, n)| {
+            if *pid == me {
+                return false;
+            }
+            let refs: Vec<&str> = n.iter().map(String::as_str).collect();
+            names_start(NAME_START, &refs) && Proc::open_read(*pid).is_some_and(|p| !arenas(&p).is_empty())
+        })
+        .map(|(pid, _)| pid)
+        .collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 impl Game {
+    pub fn attach_pid(pid: u32) -> Res<Game> {
+        match look(pid) {
+            Look::Game(g) => Ok(g),
+            Look::Starting => Err(E::Msg(format!("pid {pid} is starting, its memory is not ready yet"))),
+            Look::Closed => Err(E::Msg(open_hint(pid))),
+            Look::Other => Err(E::Msg(format!("pid {pid} is not a running Longshot game"))),
+        }
+    }
+
     pub fn attach() -> Res<Game> {
         let me: u32 = std::process::id();
         let (named, other): (Vec<(u32, Vec<String>)>, Vec<(u32, Vec<String>)>) = processes().into_iter().filter(|(pid, _)| *pid != me).partition(|(_, n)| {

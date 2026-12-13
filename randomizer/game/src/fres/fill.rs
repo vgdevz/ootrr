@@ -10,6 +10,10 @@ pub struct Vert {
     pub at: [f64; 3],
     pub up: [f64; 3],
     pub uv: [f64; 2],
+    /// The direction the texture's U grows along the surface, and the sign that turns the
+    /// normal and it into the other texture direction. None picks any direction along the
+    /// surface, which only suits a flat normal map.
+    pub side: Option<([f64; 3], f64)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -119,7 +123,11 @@ fn level(b: &mut [u8], m: &Model, p: &Plan, x: &Mesh, span: (usize, usize), g: &
         put32(b, q + p.n.offset, pack10(up, old))?;
         if let Some(t) = &p.t {
             let old: u32 = u32_at(b, q + t.offset)?;
-            put32(b, q + t.offset, pack10(side(up), old))?;
+            let word: u32 = match w.side {
+                Some((s, sign)) => pack10(dir(&back, s), if sign < 0.0 { 0xc000_0000 } else { 0x4000_0000 }),
+                None => pack10(side(up), old),
+            };
+            put32(b, q + t.offset, word)?;
         }
         for c in 0..2 {
             put16(b, q + p.u.offset + 2 * c, (w.uv[c].clamp(0.0, 1.0) * 65535.0).round() as u16)?;
@@ -168,7 +176,7 @@ mod tests {
             let local: [f64; 3] = [0, 1, 2].map(|k| half::to_f32(u16_at(b, q + 2 * k).unwrap()) as f64);
             let w: u32 = u32_at(b, q + 8).unwrap();
             let up: [f64; 3] = dir(&world, [0, 10, 20].map(|s| crate::fres::space::snorm10(w, s)));
-            Vert { at: point(&world, local), up, uv: [0, 1].map(|c| u16_at(b, q + 16 + 2 * c).unwrap() as f64 / 65535.0) }
+            Vert { at: point(&world, local), up, uv: [0, 1].map(|c| u16_at(b, q + 16 + 2 * c).unwrap() as f64 / 65535.0), side: None }
         };
         let tris: Vec<[usize; 3]> = (0..x.count / 3).map(|t| [0, 1, 2].map(|k| u16_at(b, m.gpu + x.offset + 2 * (3 * t + k)).unwrap() as usize)).collect();
         let n: usize = tris.iter().flatten().max().map_or(0, |i| i + 1);

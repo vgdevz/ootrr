@@ -10,6 +10,7 @@
 use std::collections::{BTreeMap as BM, BTreeSet as BS};
 
 use super::{area_of, candidates, item_text, sentence, Hint, LABEL, MINOR, SKIP};
+use crate::error::Res;
 use crate::rng::Rng;
 use crate::settings::seed::SeedFile;
 use crate::slice::data::Data;
@@ -24,6 +25,7 @@ pub const FOOL: usize = 3;
 /// Important item hints; the first DOUBLED of them get two stones.
 pub const ITEMS: usize = 8;
 pub const DOUBLED: usize = 3;
+pub const SOULS: usize = 3;
 /// Junk item hints, one stone each.
 pub const JUNK: usize = 4;
 /// Jokes, one stone each.
@@ -252,6 +254,10 @@ impl Plan {
 
 /// The hints for `slots` stones, in a shuffled order.
 pub fn mix(slots: usize, rng: &mut Rng, areas: Areas, items: Vec<Hint>, junk: Vec<Hint>) -> Vec<Said> {
+    mix_with(slots, rng, areas, items, Vec::new(), junk)
+}
+
+pub fn mix_with(slots: usize, rng: &mut Rng, areas: Areas, items: Vec<Hint>, souls: Vec<Hint>, junk: Vec<Hint>) -> Vec<Said> {
     if slots == 0 {
         return Vec::new();
     }
@@ -263,6 +269,7 @@ pub fn mix(slots: usize, rng: &mut Rng, areas: Areas, items: Vec<Hint>, junk: Ve
     let mut hero = hero.into_iter().map(Said::Hero);
     let mut fool = fool.into_iter().map(Said::Fool);
     let mut items = items.into_iter().map(Said::Item);
+    let mut souls: std::iter::Map<std::vec::IntoIter<Hint>, fn(Hint) -> Said> = souls.into_iter().map(Said::Item as fn(Hint) -> Said);
     let mut junk = junk.into_iter().map(Said::Item);
     let mut jokes = jokes.into_iter().map(Said::Joke);
     let mut p: Plan = Plan { rows: Vec::new(), room: slots };
@@ -275,13 +282,15 @@ pub fn mix(slots: usize, rng: &mut Rng, areas: Areas, items: Vec<Hint>, junk: Ve
     for (n, s) in items.by_ref().take(ITEMS).enumerate() {
         p.add(s, if n < DOUBLED { COPIES } else { 1 });
     }
+    for s in souls.by_ref().take(SOULS) {
+        p.add(s, 1);
+    }
     for s in junk.by_ref().take(JUNK) {
         p.add(s, 1);
     }
     for s in jokes.by_ref().take(JOKES) {
         p.add(s, 1);
     }
-    // Top up in turns, so no kind takes every spare stone.
     while p.room > 0 {
         let mut any: bool = false;
         let mut turn = |s: Option<Said>, copies: usize, p: &mut Plan| {
@@ -295,11 +304,11 @@ pub fn mix(slots: usize, rng: &mut Rng, areas: Areas, items: Vec<Hint>, junk: Ve
         turn(junk.next(), 1, &mut p);
         turn(jokes.next(), 1, &mut p);
         turn(items.next(), 1, &mut p);
+        turn(souls.next(), 1, &mut p);
         if !any {
             break;
         }
     }
-    // Every hint is told: give the single ones a second stone.
     for r in p.rows.iter_mut() {
         if p.room == 0 {
             break;
@@ -310,7 +319,6 @@ pub fn mix(slots: usize, rng: &mut Rng, areas: Areas, items: Vec<Hint>, junk: Ve
         }
     }
     let mut out: Vec<Said> = p.rows.iter().flat_map(|(s, n)| std::iter::repeat_n(s.clone(), *n)).collect();
-    // Only a seed with almost nothing to say gets here.
     let told: usize = out.len();
     while told > 0 && out.len() < slots {
         let s: Said = out[out.len() % told].clone();
@@ -320,14 +328,89 @@ pub fn mix(slots: usize, rng: &mut Rng, areas: Areas, items: Vec<Hint>, junk: Ve
     out
 }
 
-pub fn pick(d: &Data, seed: &SeedFile, slots: usize) -> Vec<Said> {
+fn soul_candidates(d: &Data, seed: &SeedFile) -> Res<(Vec<Hint>, Vec<Hint>)> {
+    let req: BS<String> = if crate::slice::data::away().items.is_empty() {
+        let (w, place): (World, Placement) = crate::slice::starts::rebuild(d, seed)?;
+        let sp: crate::spoiler::Spoiler = crate::spoiler::playthrough(&w, &place)?;
+        sp.required.into_iter().map(|l| w.locs[l].name.clone()).collect()
+    } else {
+        crate::slice::starts::rebuild(d, seed)
+            .ok()
+            .and_then(|(w, place)| {
+                let sp: crate::spoiler::Spoiler = crate::spoiler::playthrough(&w, &place).ok()?;
+                Some(sp.required.into_iter().map(|l| w.locs[l].name.clone()).collect())
+            })
+            .unwrap_or_default()
+    };
+    let mut seen: BS<(String, String)> = BS::new();
+    let mut need: Vec<Hint> = Vec::new();
+    let mut rest: Vec<Hint> = Vec::new();
+    for (loc, item) in &seed.placements {
+        if !crate::enemy_souls::is_item(item) {
+            continue;
+        }
+        let Some(place) = area_of(d, loc) else {
+            continue;
+        };
+        if seen.insert((item.clone(), place.clone())) {
+            let h: Hint = Hint { item: item_text(item), place };
+            if req.contains(loc) {
+                need.push(h);
+            } else {
+                rest.push(h);
+            }
+        }
+    }
+    for (item, place) in crate::slice::data::away().items {
+        if crate::enemy_souls::is_item(&item) && seen.insert((item.clone(), place.clone())) {
+            rest.push(Hint { item: item_text(&item), place });
+        }
+    }
+    Ok((need, rest))
+}
+
+fn regular_candidates(d: &Data, seed: &SeedFile) -> Vec<Hint> {
+    let mut seen: BS<(String, String)> = BS::new();
+    let mut out: Vec<Hint> = Vec::new();
+    let told = |item: &str| {
+        !crate::enemy_souls::is_item(item) && d.item(item).is_some_and(|i| i.adv && !SKIP.contains(&i.kind.as_str()) && !MINOR.contains(&item))
+    };
+    for (loc, item) in &seed.placements {
+        if !told(item) {
+            continue;
+        }
+        let Some(place) = area_of(d, loc) else {
+            continue;
+        };
+        if seen.insert((item.clone(), place.clone())) {
+            out.push(Hint { item: item_text(item), place });
+        }
+    }
+    for (item, place) in crate::slice::data::away().items {
+        if told(&item) && seen.insert((item.clone(), place.clone())) {
+            out.push(Hint { item: item_text(&item), place });
+        }
+    }
+    out
+}
+
+pub fn pick(d: &Data, seed: &SeedFile, slots: usize) -> Res<Vec<Said>> {
     if slots == 0 {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     let mut rng: Rng = Rng::from_text(&format!("{}/hints", seed.seed));
-    let items: Vec<Hint> = varied(candidates(d, seed), &mut rng);
+    let has_souls: bool = seed.placements.values().any(|i| crate::enemy_souls::is_item(i))
+        || crate::slice::data::away().items.iter().any(|(i, _)| crate::enemy_souls::is_item(i));
+    if !has_souls {
+        let items: Vec<Hint> = varied(candidates(d, seed), &mut rng);
+        let junk: Vec<Hint> = varied(junk(d, seed), &mut rng);
+        return Ok(mix(slots, &mut rng, areas(d, seed), items, junk));
+    }
+    let items: Vec<Hint> = varied(regular_candidates(d, seed), &mut rng);
+    let (need, rest): (Vec<Hint>, Vec<Hint>) = soul_candidates(d, seed)?;
+    let souls: Vec<Hint> = varied(need, &mut rng).into_iter().chain(varied(rest, &mut rng)).collect();
     let junk: Vec<Hint> = varied(junk(d, seed), &mut rng);
-    mix(slots, &mut rng, areas(d, seed), items, junk)
+    Ok(mix_with(slots, &mut rng, areas(d, seed), items, souls, junk))
 }
 
 /// The area a stone stands in: GOSSIP_KOKIRI_FOREST_01 -> KOKIRI_FOREST.
@@ -513,7 +596,7 @@ mod tests {
         let base: SeedFile = seed_of(&d, &[("shuffle_chests", "all")], "fortress");
         let (w, place) = crate::slice::starts::rebuild(&d, &base).unwrap();
         let fortress: Vec<String> = base.placements.keys().filter(|l| area_of(&d, l).as_deref() == Some("the Gerudo Fortress")).cloned().collect();
-        assert!(fortress.iter().any(|l| l == "GF Chest"), "{fortress:?}");
+        assert!(fortress.iter().any(|l| l == "GF Top Chest"), "{fortress:?}");
         for spot in &fortress {
             let mut s: SeedFile = base.clone();
             for l in &fortress {
@@ -627,7 +710,7 @@ mod tests {
                 }
             }
         }
-        let v: Vec<Said> = pick(&d, &seed, 40);
+        let v: Vec<Said> = pick(&d, &seed, 40).unwrap();
         assert_eq!(v.len(), 40);
         assert!(most(&v) <= COPIES);
         for s in &v {

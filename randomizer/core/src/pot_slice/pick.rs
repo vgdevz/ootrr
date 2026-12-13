@@ -132,7 +132,7 @@ mod tests {
         let (seen, free, left): (usize, Vec<LocId>, BM<String, usize>) = hive_run();
         assert_eq!((seen, free.len()), (7, 7), "{left:?}");
         assert!(free.iter().all(|i| d.pots.kind_of(&w.locs[*i].name) == Some(Kind::Hive)));
-        assert!(free.iter().all(|i| w.locs[*i].name.starts_with("Kak Hole Beehive ")));
+        assert!(free.iter().all(|i| w.locs[*i].name.starts_with("Kak Bombable Grotto Beehive ")));
         assert!(left.is_empty());
         assert_eq!(run("off", "off").0, 0);
         assert!(run("all", "all").2.iter().all(|n| d.pots.kind_of(n) != Some(Kind::Hive)));

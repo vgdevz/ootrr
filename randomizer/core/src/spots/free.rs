@@ -84,7 +84,7 @@ mod tests {
     fn every_row_owns_a_fresh_hash_and_a_ground_pickup() {
         let d: Data = Data::load().unwrap();
         let ls: Vec<Loc> = locs().unwrap();
-        assert_eq!(ls.len(), 98);
+        assert_eq!(ls.len(), 111);
         let mine: HS<u64> = ls.iter().map(|l| l.refs[0].hash).collect();
         assert_eq!(mine.len(), ls.len());
         for l in d.cat.locs.iter().filter(|l| !is(&d, &l.name)).chain(d.pots.locs.iter()) {
@@ -96,7 +96,7 @@ mod tests {
             assert!(is(&d, &l.name), "{}", l.name);
             assert!(pickups::is_world(d.cat.by_name(&l.name).unwrap()), "{}", l.name);
             assert_eq!(d.vanilla_of(&l.name), Some(l.vanilla.as_str()), "{}", l.name);
-            assert!(pickups::world_actor(&l.vanilla).is_some(), "{} {}", l.name, l.vanilla);
+            assert!(pickups::ground_actor(&l.vanilla).is_some(), "{} {}", l.name, l.vanilla);
             assert_eq!(crate::slice::copies::copies(&d, &l.name), 1, "{}", l.name);
         }
     }

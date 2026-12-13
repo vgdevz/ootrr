@@ -7,9 +7,7 @@
             "DMT Chest": "can_blast_or_smash",
             "DMT Freestanding PoH": "
                 is_adult and here(can_plant_bean and (plant_beans or Bombs or Progressive_Strength_Upgrade))",
-            "DMT GS Bean Patch": "
-                can_plant_bugs and can_child_attack and
-                (Bombs or Progressive_Strength_Upgrade or (logic_dmt_soil_gs and can_use(Boomerang)))",
+            "DMT GS Bean Patch": "(Progressive_Strength_Upgrade, 1)",
             "DMT GS Near Kak": "can_blast_or_smash",
             "DMT GS Above Dodongos Cavern": "(is_adult and (Megaton_Hammer or logic_trail_gs_lower) and can_get_night_gs) and armed_any",
             "Bean Plant Fairy": "

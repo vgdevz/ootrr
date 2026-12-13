@@ -208,19 +208,45 @@ impl Ainb {
             e[0x24..0x26].copy_from_slice(&(base as u16).to_le_bytes());
             e[0x26..0x28].copy_from_slice(&(srcs.len() as u16).to_le_bytes());
         }
+        let att_end: u32 = (self.att_idx.len() / 4) as u32;
+        e[0x20..0x24].copy_from_slice(&att_end.to_le_bytes());
         e[0x2c..0x3c].copy_from_slice(&guid(s.seed));
         let mut p: Param = Param { pe: [[0; 2]; 6], ioe: [[0; 4]; 6], pl: [[0; 2]; GROUPS], plugs: Vec::new() };
         for k in 0..6 {
-            p.pe[k][0] = (self.props[k].len() / PSZ[k]) as u32;
+            let pe_end: u32 = if self.atts.is_empty() {
+                (self.props[k].len() / PSZ[k]) as u32
+            } else {
+                self.params.last().map_or(0, |q| q.pe[k][0] + q.pe[k][1])
+            };
+            p.pe[k][0] = pe_end;
             p.ioe[k][0] = (self.ins[k].len() / INSZ[k]) as u32;
             p.ioe[k][2] = (self.outs[k].len() / OUTSZ[k]) as u32;
         }
-        for (k, name, v) in &s.props {
-            let nm: u32 = self.pool.add(name);
-            self.props[*k].extend_from_slice(&nm.to_le_bytes());
-            self.props[*k].extend_from_slice(&0u32.to_le_bytes());
-            self.props[*k].extend_from_slice(v);
-            p.pe[*k][1] += 1;
+        for k in 0..6 {
+            let mut add: Vec<u8> = Vec::new();
+            let mut n: u32 = 0;
+            for (pk, name, v) in &s.props {
+                if *pk == k {
+                    let nm: u32 = self.pool.add(name);
+                    add.extend_from_slice(&nm.to_le_bytes());
+                    add.extend_from_slice(&0u32.to_le_bytes());
+                    add.extend_from_slice(v);
+                    n += 1;
+                }
+            }
+            if n > 0 {
+                let at: usize = p.pe[k][0] as usize;
+                let off: usize = at * PSZ[k];
+                self.props[k].splice(off..off, add);
+                p.pe[k][1] = n;
+                for att in &mut self.atts {
+                    let ao: usize = 4 + 8 * k;
+                    let base: u32 = u32::from_le_bytes([att.blk[ao], att.blk[ao + 1], att.blk[ao + 2], att.blk[ao + 3]]);
+                    if base as usize >= at {
+                        att.blk[ao..ao + 4].copy_from_slice(&(base + n).to_le_bytes());
+                    }
+                }
+            }
         }
         let mut links: Vec<Plug> = Vec::new();
         for x in &s.ins {

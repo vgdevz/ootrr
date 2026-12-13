@@ -1,7 +1,7 @@
 use std::collections::BTreeMap as BM;
 use std::path::{Path as P, PathBuf as PB};
 
-use crate::boss_souls::{of_tag, Boss, BOSSES, POSES};
+use crate::boss_souls::{of_tag, Boss, POSES};
 use crate::byml::{Byml, Node};
 use crate::error::{Error as E, Res};
 use crate::pickup_pack::rows::{self, ACTOR_INFO};
@@ -253,8 +253,8 @@ pub fn unroot(raw: &[u8]) -> Res<Vec<u8>> {
 
 pub fn sources() -> Vec<String> {
     let mut v: Vec<String> = vec![pose_file(COMMON_ANIM), pose_file(POSES)];
-    v.extend(BOSSES.iter().map(|b| dict_pack(b.dict)));
-    for b in &BOSSES {
+    v.extend(crate::boss_souls::all().map(|b| dict_pack(b.dict)));
+    for b in crate::boss_souls::all() {
         let p: String = pose_file(b.poses);
         if !v.contains(&p) {
             v.push(p);
@@ -322,7 +322,16 @@ fn projects(n: Option<&Node>) -> Vec<String> {
 
 pub fn read_pose(pack: &[u8], table: &[u8], b: &Boss) -> Res<Pose> {
     let es: Vec<sarc::Entry> = sarc::parse(pack)?;
-    let own: Byml = Byml::parse(&sarc::get(&es, &info_file(b.dict)).ok_or_else(|| E::Msg(format!("soul model: {} has no model info", b.dict)))?.data)?;
+    let own_entry: &sarc::Entry = sarc::get(&es, &info_file(b.dict))
+        .or_else(|| {
+            let p: String = sarc::get(&es, &actor_file(b.dict))
+                .and_then(|e| Byml::parse(&e.data).ok())
+                .and_then(|y| y.root.get("Components").and_then(|c| c.get(MODEL_REF)).and_then(Node::as_str).map(unpacked))?;
+            sarc::get(&es, &p)
+        })
+        .or_else(|| es.iter().find(|e| e.name.starts_with("Component/ModelInfo/") && e.name.ends_with("_Dictionary.engine__component__ModelInfo.bgyml")))
+        .ok_or_else(|| E::Msg(format!("soul model: {} has no model info", b.dict)))?;
+    let own: Byml = Byml::parse(&own_entry.data)?;
     let mut variations: Node = own.root.get(VARIATIONS).cloned().ok_or_else(|| E::Msg(format!("soul model: {} has no pose", b.dict)))?;
     let from: String = format!("/{}/output/", b.poses);
     let to: String = format!("/{}/output/", pose_copy(b));
@@ -459,7 +468,7 @@ pub const TOKEN_WEAR: Wear = Wear { info: TOKEN_INFO, model: TOKEN, token: true 
 pub fn shelf_anims(list: &mut [Node]) -> bool {
     let mut hit: bool = false;
     for e in list.iter_mut() {
-        let tag: Option<String> = BOSSES.iter().map(|b| b.tag).find(|t| e.get(PROJECT_ROW).and_then(Node::as_str) == Some(ground_anim(t).as_str())).map(str::to_string);
+        let tag: Option<String> = crate::boss_souls::all().map(|b| b.tag).find(|t| e.get(PROJECT_ROW).and_then(Node::as_str) == Some(ground_anim(t).as_str())).map(str::to_string);
         if let Some(t) = tag {
             e.set(PROJECT_ROW, Node::Str(figure_anim(&t)));
             hit = true;
@@ -553,6 +562,7 @@ pub fn report(done: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::boss_souls::BOSSES;
 
     const ANIMS: &str = "Component/AnimationParam/Obj_Soul_Gohma.engine__component__AnimationParam.bgyml";
     const KIT_AS: &str = "?AS/Item_Common.root.asb";

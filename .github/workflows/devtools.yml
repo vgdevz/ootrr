@@ -1,0 +1,40 @@
+name: devtools
+
+on:
+  push:
+    branches:
+      - nightly
+    paths:
+      - "devtools/**"
+      - "randomizer/**"
+      - "data/**"
+      - "web/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/devtools.yml"
+  pull_request:
+    branches:
+      - nightly
+    paths:
+      - "devtools/**"
+      - "randomizer/**"
+      - "data/**"
+      - "web/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/devtools.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo test -p ootrr-devtools --profile ci --locked

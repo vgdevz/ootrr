@@ -46,6 +46,12 @@ pub fn attached(project: &str) -> String {
 }
 
 pub fn size_peer(path: &str) -> Option<String> {
+    if path == model_file(super::tcg_ring::PROJECT, SMALL_MODEL) {
+        return Some(model_file(SMALL_MODEL, SMALL_MODEL));
+    }
+    if path == attached(super::tcg_ring::PROJECT) {
+        return Some(attached(SMALL_MODEL));
+    }
     for (p, _) in [Kind::Small, Kind::Boss].into_iter().flat_map(painted) {
         let m: &str = model(p.kind);
         for project in [item_of(p), ring_of(p)].into_iter().flatten() {
@@ -64,7 +70,7 @@ pub fn size_peer(path: &str) -> Option<String> {
 }
 
 pub fn size_added(path: &str) -> Option<(String, u64)> {
-    let ring: bool = painted(Kind::Small).into_iter().filter_map(|(p, _)| ring_of(p)).any(|r| path == model_file(&r, SMALL_MODEL));
+    let ring: bool = painted(Kind::Small).into_iter().filter_map(|(p, _)| ring_of(p)).chain([super::tcg_ring::PROJECT.to_string()]).any(|r| path == model_file(&r, SMALL_MODEL));
     ring.then(|| (model_file(SMALL_MODEL, SMALL_MODEL), ring::SPARE as u64))
 }
 
@@ -347,5 +353,33 @@ mod tests {
             o.len()
         };
         assert_eq!(only, 12);
+    }
+
+    #[test]
+    fn every_dungeon_key_and_keyring_file_keeps_its_size_peer_and_its_added_room() {
+        let key: String = model_file(SMALL_MODEL, SMALL_MODEL);
+        for (p, _) in painted(Kind::Small) {
+            let (item, ring_name): (String, String) = (item_of(p).unwrap(), ring_of(p).unwrap());
+            for project in [&item, &ring_name] {
+                assert_eq!(size_peer(&model_file(project, SMALL_MODEL)), Some(key.clone()), "{project}");
+                assert_eq!(size_peer(&attached(project)), Some(attached(SMALL_MODEL)), "{project}");
+            }
+            assert_eq!(size_added(&model_file(&ring_name, SMALL_MODEL)), Some((key.clone(), ring::SPARE as u64)), "{ring_name}");
+            assert_eq!(size_added(&model_file(&item, SMALL_MODEL)), None, "{item}");
+        }
+        for (p, _) in painted(Kind::Boss) {
+            let item: String = item_of(p).unwrap();
+            assert_eq!(size_peer(&model_file(&item, BOSS_MODEL)), Some(model_file(BOSS_MODEL, BOSS_MODEL)), "{item}");
+            assert_eq!(size_peer(&attached(&item)), None, "{item}");
+            assert_eq!(size_added(&model_file(&item, BOSS_MODEL)), None, "{item}");
+        }
+    }
+
+    #[test]
+    fn the_treasure_chest_game_keyring_files_take_the_small_key_s_sizes_and_room_for_the_spare_shapes() {
+        let key: String = model_file(SMALL_MODEL, SMALL_MODEL);
+        assert_eq!(size_peer("Model/Item_KeyRing_Market.Obj_Dungeon_SmallKey.bfres.zs"), Some(key.clone()));
+        assert_eq!(size_peer("Model/Item_KeyRing_Market.anim.bfres.zs"), Some(attached(SMALL_MODEL)));
+        assert_eq!(size_added("Model/Item_KeyRing_Market.Obj_Dungeon_SmallKey.bfres.zs"), Some((key, ring::SPARE as u64)));
     }
 }

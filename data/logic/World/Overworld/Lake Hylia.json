@@ -13,13 +13,16 @@
             "LH Poe Chest": "is_adult and 'Water Temple Clear'",
             "LH Freestanding PoH": "
                 is_adult and (can_use(Scarecrow) or here(can_plant_bean))",
-            "LH Underwater Item": "is_child and can_dive",
+            "LH Ruto's Letter": "is_child and can_dive",
             "LH GS Bean Patch": "can_plant_bugs and can_child_attack",
             "LH GS Lab Wall": "
                 is_child and can_get_night_gs and
                 (Boomerang or (logic_lab_wall_gs and (Sticks or Kokiri_Sword)))",
-            "LH GS Small Island": "is_child and can_child_attack",
+            "LH GS Crawl Spot": "is_child and can_child_attack",
             "LH GS Tree": "can_use(Longshot) and can_get_night_gs",
+            "LH Poe Camp Pot 1": "is_child",
+            "LH Poe Camp Pot 2": "is_child",
+            "LH Poe Camp Pot 3": "is_child",
             "LH Lab Gossip Stone": "True",
             "LH Gossip Stone (Southeast)": "True",
             "LH Gossip Stone (Southwest)": "True",

@@ -752,7 +752,9 @@ mod tests {
         assert!(c.pinned() >= 162);
         for l in &c.locs {
             assert!(!l.ev.is_empty(), "{} has no evidence code", l.name);
-            assert_eq!(l.conf == Conf::Pool, l.ev == vec!["pool".to_string()], "{}", l.name);
+            // "verified" marks a row checked in game by hand; it is not calibration evidence.
+            let ev: Vec<&String> = l.ev.iter().filter(|e| *e != "verified").collect();
+            assert_eq!(l.conf == Conf::Pool, ev == vec!["pool"], "{}", l.name);
         }
         let known: Vec<String> = areas(&c);
         assert!(known.contains(&"DodongoCavern".to_string()));

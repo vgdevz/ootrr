@@ -27,8 +27,14 @@
             "GC Upper Staircase Pot 2": "True",
             "GC Upper Staircase Pot 3": "True",
             "GC Medigoron Pot": "can_blast_or_smash or Progressive_Strength_Upgrade",
+            "GC Lower Near Boulder Maze Pot 1": "True",
+            "GC Lower Near Boulder Maze Pot 2": "True",
+            # Beside the bed on the lower floor (2026-12-12 positions).
+            "GC Near Bed Pot 1": "True",
+            "GC Near Bed Pot 2": "is_child",
+            "GC Near Bed Pot (Adult)": "is_adult",
             "GC Boulder Maze Crate": "can_blast_or_smash and can_break_crate",
-            "GC GS Boulder Maze": "is_child and Bombs",
+            "GC GS Boulder Maze in Crate": "is_child and Bombs",
             "GC GS Center Platform": "can_use(Hookshot) and can_get_night_gs",
             "GC Maze Gossip Stone": "can_blast_or_smash",
             "GC Medigoron Gossip Stone": "can_blast_or_smash or Progressive_Strength_Upgrade",
@@ -85,7 +91,10 @@
             "GC Darunias Joy": "is_child and can_play(Sarias_Song)",
             "GC Darunia Pot 1": "True",
             "GC Darunia Pot 2": "True",
-            "GC Darunia Pot 3": "True"
+            "GC Darunia Pot 3": "True",
+            "GC Darunia's Room Pot 1": "is_child",
+            "GC Darunia's Room Pot 2": "is_child",
+            "GC Darunia's Room Pot 3": "is_child"
         },
         "exits": {
             "Goron City": "True",

@@ -80,7 +80,7 @@ pub const JUNK: [&str; 20] = [
     "Business Scrub Seed",
 ];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Hunt {
     pub count: u16,
     pub goal: u16,
@@ -146,7 +146,7 @@ impl Hunt {
             (true, false) => "Reaching the goal does not end the game: Zelda gives Ganon's Boss Key in the Light Arrows Cutscene, and you win by defeating Ganon.",
         };
         let mut s: String = format!(
-            "Triforce Hunt: {} Triforce Pieces are shuffled into chests and {} of them are needed. Each piece adds one to a saved counter and says how many you have. {end}",
+            "Triforce Hunt: {} Triforce Pieces are shuffled into the item pool and {} of them are needed. A piece can be anywhere an item can: in a chest, on the ground, in a pot, crate or other breakable, at a Gold Skulltula, on a shop shelf or from an NPC. Each piece adds one to a saved counter and says how many you have. {end}",
             self.count, self.goal
         );
         if let Some(n) = self.bridge {
@@ -253,17 +253,27 @@ pub fn goal_rule(over: &[(&str, &str)]) -> Option<String> {
     Some(format!("({LOGIC_ITEM}, {g})"))
 }
 
-pub fn spot_ok(d: &Data, name: &str) -> bool {
-    name != crate::slice::treasure::LOC && d.cat.by_name(name).is_some_and(|c| c.kind == "chest") && crate::slice::dungeon_items::chest_ok(d, name)
+/// Whether a piece may be placed at `l`: every spot with a [`Carry`] whose form the settings
+/// build (a shop deal needs shop deals on, a pickup spot a pickup the spot can take, a song spot
+/// keeps its song when songs stay at song spots).
+pub fn spot_ok(d: &Data, w: &World, p: &crate::slice::support::Plan, it: ItemId, l: LocId) -> bool {
+    let name: &str = &w.locs[l].name;
+    match carry(d, name) {
+        None => false,
+        Some(Carry::Chest) => true,
+        Some(Carry::Shop) => p.shops.on() && p.shops.deals(),
+        Some(Carry::Pickup) => crate::slice::generate::buildable(d, w, p, it, l),
+        Some(Carry::Gift) => !(p.songs == crate::slice::support::Songs::Own && d.song_ok(name)),
+    }
 }
 
-pub fn fill_pool(d: &Data, w: &World, h: Hunt, free: &[LocId], base: &mut Placement, seed: &str) -> Res<String> {
+pub fn fill_pool(w: &World, h: Hunt, free: &[LocId], base: &mut Placement, seed: &str, ok: &dyn Fn(ItemId, LocId) -> bool) -> Res<String> {
     let piece: ItemId = w.item(ITEM).ok_or_else(|| E::Msg(format!("{ITEM} is not in the logic item list")))?;
     let junk: Vec<ItemId> = JUNK.iter().filter_map(|n| w.item(n)).collect();
-    let spots: usize = free.iter().filter(|l| spot_ok(d, &w.locs[**l].name)).count();
+    let spots: usize = free.iter().filter(|l| ok(piece, **l)).count();
     if spots < usize::from(h.count) {
         return Err(E::Msg(format!(
-            "Triforce Hunt needs {} chests for its pieces but these settings shuffle only {spots} chests that can hold one; shuffle more chests or lower {COUNT}",
+            "Triforce Hunt needs {} spots for its pieces but these settings shuffle only {spots} spots that can hold one; shuffle more locations or lower {COUNT}",
             h.count
         )));
     }
@@ -324,10 +334,38 @@ pub fn chests(d: &Data, seed: &SeedFile) -> Res<BS<u64>> {
         if item != ITEM {
             continue;
         }
-        let c = d.cat.by_name(loc).filter(|c| c.kind == "chest").ok_or_else(|| E::Msg(format!("{ITEM} at {loc}, which is not a chest this build can credit")))?;
-        out.extend(c.refs.iter().map(|r| r.hash));
+        match carry(d, loc) {
+            Some(Carry::Chest) => {
+                let c = d.cat.by_name(loc).ok_or_else(|| E::Msg(format!("{ITEM} at {loc}, which is not in the catalog")))?;
+                out.extend(c.refs.iter().map(|r| r.hash));
+            }
+            Some(_) => {}
+            None => return Err(E::Msg(format!("{ITEM} at {loc}, which is no spot this build can credit a piece at"))),
+        }
     }
     Ok(out)
+}
+
+/// The NPC and scene gift grants that hand out a piece: (scene flow file, event index, event name).
+pub fn gifts(d: &Data, seed: &SeedFile) -> Vec<(String, usize, String)> {
+    let mut out: Vec<(String, usize, String)> = Vec::new();
+    for (loc, item) in &seed.placements {
+        if item != ITEM || carry(d, loc) != Some(Carry::Gift) {
+            continue;
+        }
+        let Some(l) = d.flow.by_name(loc) else { continue };
+        for e in l.edits.iter().filter(|e| e.role == "grant") {
+            for file in std::iter::once(&e.file).chain(e.also.iter()) {
+                out.push((file.clone(), e.index, e.event.clone()));
+            }
+        }
+    }
+    out
+}
+
+/// Whether a piece is placed where a pickup carries it.
+pub fn picked_up(d: &Data, seed: &SeedFile) -> bool {
+    seed.placements.iter().any(|(loc, item)| item == ITEM && carry(d, loc) == Some(Carry::Pickup))
 }
 
 fn text_of<'a>(n: &'a Node, k: &str) -> &'a str {
@@ -426,14 +464,12 @@ fn give(next: u16) -> Ev {
     Ev::Sub { next, params: Some(c), flow: String::new(), entry: ROOT_ENTRY.to_string() }
 }
 
-pub fn credit(f: &mut Flow, h: Hunt, end: &Ending) -> Res<()> {
-    if f.entries.iter().any(|e| e.name == ENTRY) {
-        return Ok(());
-    }
-    let pad: u16 = f.entries.iter().find(|e| e.name == ROOT_ENTRY).map(|e| e.pad).ok_or(E::Format("triforce: the chest flow has no Success_ entry"))?;
-    let (g, add): (u16, u16) = action_slot(f, HOLDER, ADD)?;
+/// The count ladder: one question per count, the count's line, the flags the count sets, and at
+/// the goal the end of the hunt. A count below the goal ends the ladder (`NONE`), so a call into
+/// [`COUNT_ENTRY`] returns to its caller. Returns the first question.
+fn ladder(f: &mut Flow, h: Hunt, end: &Ending) -> Res<u16> {
+    let (g, _): (u16, u16) = action_slot(f, HOLDER, ADD)?;
     let (q_actor, q): (u16, u16) = crate::start_state::query_slot(f, HOLDER, QUERY)?;
-    let (w, wt): (u16, u16) = action_slot(f, WAITER, WAIT)?;
     let (t, say): (u16, u16) = action_slot(f, TALKER, TALK)?;
     let (gs, save): (u16, u16) = action_slot(f, GAME, SAVE)?;
     let (_, banc): (u16, u16) = action_slot(f, GAME, BANC)?;
@@ -442,15 +478,12 @@ pub fn credit(f: &mut Flow, h: Hunt, end: &Ending) -> Res<()> {
     let base: usize = f.events.len();
     let n: usize = usize::from(h.count);
     let mut starts: Vec<usize> = Vec::with_capacity(n + 1);
-    let mut at: usize = base + 3;
+    let mut at: usize = base;
     for k in 1..=n {
         starts.push(at);
         at += 2 + h.sets_at(k as u16).len();
     }
     let after: usize = at;
-    push(f, Ev::Action { next: idx(base + 1)?, actor: g, act: add, params: Some(add_int(COUNTER.to_string())) })?;
-    push(f, give(idx(base + 2)?))?;
-    push(f, Ev::Action { next: idx(starts[0])?, actor: w, act: wt, params: Some(wait()) })?;
     for k in 1..=n {
         let start: usize = starts[k - 1];
         let above: u16 = if k < n { idx(starts[k])? } else { NONE };
@@ -472,11 +505,230 @@ pub fn credit(f: &mut Flow, h: Hunt, end: &Ending) -> Res<()> {
         push(f, Ev::Action { next: idx(after + 3)?, actor: ui, act: roll, params: None })?;
         push(f, Ev::Action { next: NONE, actor: gs, act: banc, params: end.banc.clone() })?;
     }
+    idx(base)
+}
+
+fn set_next(k: &mut Ev, to: u16) {
+    if let Ev::Action { next, .. } | Ev::Sub { next, .. } = k {
+        *next = to;
+    }
+}
+
+pub fn credit(f: &mut Flow, h: Hunt, end: &Ending) -> Res<()> {
+    if f.entries.iter().any(|e| e.name == ENTRY) {
+        return Ok(());
+    }
+    let pad: u16 = f.entries.iter().find(|e| e.name == ROOT_ENTRY).map(|e| e.pad).ok_or(E::Format("triforce: the chest flow has no Success_ entry"))?;
+    let (g, add): (u16, u16) = action_slot(f, HOLDER, ADD)?;
+    let (w, wt): (u16, u16) = action_slot(f, WAITER, WAIT)?;
+    let base: usize = f.events.len();
+    push(f, Ev::Action { next: idx(base + 1)?, actor: g, act: add, params: Some(add_int(COUNTER.to_string())) })?;
+    push(f, give(idx(base + 2)?))?;
+    let wait_at: u16 = push(f, Ev::Action { next: NONE, actor: w, act: wt, params: Some(wait()) })?;
+    let first: u16 = ladder(f, h, end)?;
+    set_next(&mut f.events[usize::from(wait_at)].kind, first);
     f.entries.push(Entry { name: ENTRY.to_string(), subs: vec![idx(base + 1)?], vars: Vec::new(), main: idx(base)?, pad });
     if let Some(m) = crate::dungeon_credit::sound(f).first() {
         return Err(E::Msg(format!("triforce: the chest flow is broken after the new entry, {m}")));
     }
     Ok(())
+}
+
+/// The entry every other carrier calls once its piece is shown and given: it adds one to the
+/// counter, waits for the write to land (a write is not readable in the same frame), then runs the
+/// count ladder. The chest's own entry ([`ENTRY`]) does the same around its give.
+pub const COUNT_ENTRY: &str = "OOTRR_TriforceCount";
+const HOOK: &str = "OOTRRTriforce";
+const ASK: &str = "EventQueryIsGameDataString64";
+
+fn hook_push(f: &mut Flow, kind: Ev) -> Res<u16> {
+    let i: u16 = idx(f.events.len())?;
+    f.events.push(crate::bfevfl::Event { name: format!("{HOOK}{i}"), kind });
+    Ok(i)
+}
+
+pub fn count_entry(f: &mut Flow, h: Hunt, end: &Ending) -> Res<()> {
+    if f.entries.iter().any(|e| e.name == COUNT_ENTRY) {
+        return Ok(());
+    }
+    let pad: u16 = f.entries.first().map(|e| e.pad).ok_or_else(|| E::Msg(format!("triforce: {} has no entry", f.name)))?;
+    let (g, add): (u16, u16) = action_slot(f, HOLDER, ADD)?;
+    let (w, wt): (u16, u16) = action_slot(f, WAITER, WAIT)?;
+    let base: usize = f.events.len();
+    push(f, Ev::Action { next: idx(base + 1)?, actor: g, act: add, params: Some(add_int(COUNTER.to_string())) })?;
+    let wait_at: u16 = push(f, Ev::Action { next: NONE, actor: w, act: wt, params: Some(wait()) })?;
+    let first: u16 = ladder(f, h, end)?;
+    set_next(&mut f.events[usize::from(wait_at)].kind, first);
+    f.entries.push(Entry { name: COUNT_ENTRY.to_string(), subs: Vec::new(), vars: Vec::new(), main: idx(base)?, pad });
+    Ok(())
+}
+
+/// A call into [`COUNT_ENTRY`] that goes on to `next`.
+pub fn count_call(f: &mut Flow, next: u16) -> Res<u16> {
+    hook_push(f, Ev::Sub { next, params: None, flow: String::new(), entry: COUNT_ENTRY.to_string() })
+}
+
+/// Lists every new call into [`COUNT_ENTRY`] among the subflow calls of the entries that reach
+/// it, as the game's own entries list theirs.
+pub fn list_calls(f: &mut Flow) {
+    let calls: Vec<u16> = (0..f.events.len())
+        .filter(|&i| matches!(&f.events[i].kind, Ev::Sub { entry, flow, .. } if entry == COUNT_ENTRY && flow.is_empty()))
+        .filter_map(|i| u16::try_from(i).ok())
+        .collect();
+    for k in 0..f.entries.len() {
+        let r: BS<u16> = crate::pickup_tiers::reach(&f.events, f.entries[k].main);
+        for c in &calls {
+            if r.contains(c) && !f.entries[k].subs.contains(c) {
+                f.entries[k].subs.push(*c);
+            }
+        }
+    }
+}
+
+fn hooked(f: &Flow) -> bool {
+    f.events.iter().any(|e| e.name.starts_with(HOOK))
+}
+
+fn ask_name(f: &mut Flow, data: &str, value: &str, hit: u16, miss: u16) -> Res<u16> {
+    let (a, q): (u16, u16) = crate::progressive::ensure(f, HOLDER, ASK)?;
+    let c: Cont = Cont { items: vec![("GameDataName".to_string(), Val::Str(data.to_string())), ("Index".to_string(), Val::Int(-1)), ("Value".to_string(), Val::Str(value.to_string()))] };
+    hook_push(f, Ev::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: hit }, Case { val: 1, ev: miss }], params: Some(c) })
+}
+
+/// After event `at` (whose next is `then`), asks whether `data` names one of `names`: a hit counts
+/// the piece and goes on to `then`, a miss goes straight on. Returns the first question.
+fn ask_then_count(f: &mut Flow, data: &str, names: &[String], then: u16, h: Hunt, end: &Ending) -> Res<u16> {
+    count_entry(f, h, end)?;
+    let call: u16 = count_call(f, then)?;
+    let mut miss: u16 = then;
+    for n in names.iter().rev() {
+        miss = ask_name(f, data, n, call, miss)?;
+    }
+    Ok(miss)
+}
+
+fn next_of(k: &Ev) -> Option<u16> {
+    match k {
+        Ev::Action { next, .. } | Ev::Sub { next, .. } => Some(*next),
+        _ => None,
+    }
+}
+
+/// The pickup get (crate::dungeon_packs::GETS): after its pouch add, a piece pickup counts.
+pub fn patch_get(f: &mut Flow, i: usize, name: &str, names: &[String], h: Hunt, end: &Ending) -> Res<()> {
+    let then: u16 = match f.events.get(i) {
+        Some(e) if e.name == name => next_of(&e.kind).ok_or_else(|| E::Msg(format!("triforce: {name} of {} is not an action", f.name)))?,
+        _ => return Err(E::Msg(format!("triforce: event {i} of {} is not the pouch add {name}, the game files differ", f.name))),
+    };
+    if hooked(f) {
+        return Ok(());
+    }
+    let first: u16 = ask_then_count(f, crate::dungeon_packs::PICKED, names, then, h, end)?;
+    set_next(&mut f.events[i].kind, first);
+    list_calls(f);
+    check(f)
+}
+
+/// The shop (crate::dungeon_packs::SHOP_FLOW): after each of its three grants, a piece deal counts.
+pub fn patch_shop(f: &mut Flow, h: Hunt, end: &Ending) -> Res<()> {
+    if hooked(f) {
+        return Ok(());
+    }
+    let grants: Vec<usize> = crate::dungeon_packs::shop_grants(f);
+    if grants.len() != crate::dungeon_packs::SHOP_GRANTS {
+        return Err(E::Msg(format!("triforce: the shop flow grants {} times and not {}, the game files differ", grants.len(), crate::dungeon_packs::SHOP_GRANTS)));
+    }
+    let names: Vec<String> = vec![crate::triforce_look::PACK.to_string()];
+    for g in grants {
+        let then: u16 = next_of(&f.events[g].kind).ok_or(E::Format("triforce: a shop grant has no next"))?;
+        let first: u16 = ask_then_count(f, crate::dungeon_packs::ON_SALE, &names, then, h, end)?;
+        set_next(&mut f.events[g].kind, first);
+    }
+    list_calls(f);
+    check(f)
+}
+
+pub fn shop_file(raw: &[u8], h: Hunt, end: &Ending) -> Res<Vec<u8>> {
+    let mut b: Bf = Bf::parse(raw)?;
+    let f: &mut Flow = b.flows.first_mut().ok_or(E::Format("triforce: the shop flow file holds no flow"))?;
+    patch_shop(f, h, end)?;
+    let out: Vec<u8> = b.write()?;
+    if Bf::parse(&out)? != b {
+        return Err(E::Format("triforce: the written shop flow does not parse back to the edited model"));
+    }
+    Ok(out)
+}
+
+/// A grant of an NPC or scene gift (crate::gift_keys::spot): the grant shows the piece and hands
+/// it over as it would any item, then the piece counts. A one time Business Scrub sale counts
+/// only once bought (crate::gift_keys::only_if_bought).
+pub fn patch_gift(f: &mut Flow, index: usize, event: &str, h: Hunt, end: &Ending) -> Res<()> {
+    let e = f.events.get(index).ok_or_else(|| E::Msg(format!("triforce: event index {index} of {} is out of range", f.name)))?;
+    if e.name != event {
+        return Err(E::Msg(format!("triforce: event {index} of {} is named {} and not {event}, the game files differ", f.name, e.name)));
+    }
+    let (then, sold): (u16, Option<&str>) = match &e.kind {
+        Ev::Sub { next, entry, .. } => (*next, crate::gift_keys::sale_flag(entry)),
+        Ev::Action { next, .. } => (*next, None),
+        _ => return Err(E::Msg(format!("triforce: {event} in {} is not a give, the game files differ", f.name))),
+    };
+    if matches!(f.events.get(usize::from(then)).map(|x| &x.kind), Some(Ev::Sub { entry, .. }) if entry == COUNT_ENTRY) {
+        return Ok(());
+    }
+    count_entry(f, h, end)?;
+    let mut first: u16 = count_call(f, then)?;
+    if let Some(flag) = sold {
+        first = crate::gift_keys::only_if_bought(f, flag, first, then)?;
+    }
+    set_next(&mut f.events[index].kind, first);
+    list_calls(f);
+    check(f)
+}
+
+fn check(f: &Flow) -> Res<()> {
+    match crate::dungeon_credit::sound(f).first() {
+        Some(m) => Err(E::Msg(format!("triforce: {} is broken after the count hook, {m}", f.name))),
+        None => Ok(()),
+    }
+}
+
+/// Where a piece can be, and how the build credits it there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Carry {
+    /// A chest: its own entry ([`ENTRY`]) through the chest's get event.
+    Chest,
+    /// A ground spot, a breakable or a Gold Skulltula: the piece's pickup
+    /// (crate::triforce_look::PACK), counted in the pickup get.
+    Pickup,
+    /// A shop deal: the pickup on a shelf, counted in the shop flow.
+    Shop,
+    /// An NPC or scene gift with a grant: counted after the grant.
+    Gift,
+}
+
+pub const TRADE: &str = "trade";
+
+fn grants(d: &Data, name: &str) -> bool {
+    d.flow.by_name(name).is_some_and(|l| l.edits.iter().any(|e| e.role == "grant"))
+}
+
+pub fn carry(d: &Data, name: &str) -> Option<Carry> {
+    if name == crate::slice::treasure::LOC || crate::flow_extra::trade::is(name) || d.flow.by_name(name).is_some_and(|l| l.cat == TRADE) {
+        return None;
+    }
+    if d.cat.by_name(name).is_some_and(|c| c.kind == "chest") {
+        return crate::slice::dungeon_items::chest_ok(d, name).then_some(Carry::Chest);
+    }
+    if crate::shops::is_loc(name) {
+        return Some(Carry::Shop);
+    }
+    if crate::slice::skulls::is_skull(d, name) || d.pots.has(name) || d.cat.by_name(name).is_some_and(crate::slice::pickups::on_ground) {
+        return Some(Carry::Pickup);
+    }
+    if crate::gift_keys::spot(d, name) && d.flow_ok(name) && crate::slice::chest_targets::is_sale(d, name) && grants(d, name) {
+        return Some(Carry::Gift);
+    }
+    None
 }
 
 pub fn flow_file(raw: &[u8], h: Hunt, end: &Ending) -> Res<Vec<u8>> {
@@ -532,6 +784,34 @@ fn late(rf: &mut Romfs, work: &std::path::Path, more: &mut Vec<Out>, path: &str,
     let have = |p: &str| -> Option<Vec<u8>> { std::fs::read(p.split('/').fold(work.to_path_buf(), |a, s| a.join(s))).ok() };
     more.push(crate::qol::edit_zs(rf, &have, path, f)?);
     Ok(())
+}
+
+/// The pickup gets count a picked up piece (any of its pickup forms).
+pub fn stage_gets(rf: &mut Romfs, late: &mut Vec<Out>, work: &std::path::Path, h: Hunt) -> Res<()> {
+    let end: Ending = ending(rf)?;
+    let names: Vec<String> = crate::triforce_look::pickup_names().to_vec();
+    for (flow, i, name) in crate::dungeon_packs::GETS {
+        crate::story_skip::stage_late(rf, late, work, flow, |b: &mut Bf| {
+            let f: &mut Flow = b.flows.iter_mut().find(|f| f.name == flow).ok_or_else(|| E::Msg(format!("triforce: no {flow} flow")))?;
+            patch_get(f, i, name, &names, h, &end)
+        })?;
+    }
+    Ok(())
+}
+
+/// The NPC and scene gifts that hand out a piece count it after their grant.
+pub fn stage_gifts(rf: &mut Romfs, files: &mut Vec<crate::flow_locations::StagedFile>, gifts: &[(String, usize, String)], h: Hunt) -> Res<()> {
+    if gifts.is_empty() {
+        return Ok(());
+    }
+    let end: Ending = ending(rf)?;
+    let mut c: crate::item_window::Cache = crate::item_window::Cache::new();
+    for (file, i, ev) in gifts {
+        let here: &str = file.strip_suffix(".bfevfl").unwrap_or(file);
+        let f: &mut Flow = c.flow_mut(rf, files, here)?;
+        patch_gift(f, *i, ev, h, &end)?;
+    }
+    c.store(rf, files)
 }
 
 pub fn stage(rf: &mut Romfs, h: Hunt, work: &std::path::Path, more: &mut Vec<Out>) -> Res<()> {
@@ -762,6 +1042,166 @@ mod tests {
         for flag in [BRIDGE_FLAG, LACS_FLAG] {
             assert!(bools.iter().any(|r| r.get("Hash") == Some(&Node::U32(crate::ap::saved::hash(flag)))), "{flag}");
         }
+    }
+
+    fn hunt_everywhere() -> Settings {
+        let mut s: Settings = Settings::default();
+        s.set(SETTING, crate::settings::Value::Bool(true)).unwrap();
+        s.set(COUNT, crate::settings::Value::Int(30)).unwrap();
+        s.set(GOAL, crate::settings::Value::Int(20)).unwrap();
+        for (k, v) in [(crate::slice::skulls::SETTING, crate::slice::skulls::ALL), ("shuffle_shops", "deals_4"), ("shuffle_pots", "all"), ("shuffle_freestanding_items", "all")] {
+            s.set(k, crate::settings::Value::s(v)).unwrap();
+        }
+        s
+    }
+
+    #[test]
+    fn a_piece_goes_to_every_kind_of_spot_and_its_pickup_builds() {
+        use std::collections::BTreeMap as BM;
+        let d: Data = Data::load().unwrap();
+        let s: Settings = hunt_everywhere();
+        let p: crate::slice::support::Plan = crate::slice::support::plan(&s).unwrap();
+        let w: World = crate::slice::logic::world_with(&d, &p.logic()).unwrap();
+        let piece: ItemId = w.item(ITEM).unwrap();
+        let mut by: BM<Carry, usize> = BM::new();
+        for l in 0..w.locs.len() {
+            if crate::slice::generate::allowed(&d, &w, &p, piece, l as LocId) {
+                *by.entry(carry(&d, &w.locs[l].name).unwrap()).or_default() += 1;
+            }
+        }
+        for c in [Carry::Chest, Carry::Pickup, Carry::Shop, Carry::Gift] {
+            assert!(by.get(&c).copied().unwrap_or(0) > 0, "no {c:?} takes a piece: {by:?}");
+        }
+        assert!(!crate::slice::generate::allowed(&d, &w, &p, piece, w.loc(crate::slice::treasure::LOC).unwrap()));
+        let pk: crate::slice::key_spots::Pick = crate::slice::key_spots::resolve(&d, ITEM, None).unwrap();
+        assert_eq!(pk, crate::triforce_look::pick());
+        assert_eq!(crate::slice::key_spots::resolve_kit(&d, ITEM, None).unwrap(), pk);
+        assert!(pk.kit_spec().is_ok() && pk.hang_with().is_ok());
+        for n in crate::triforce_look::pickup_names() {
+            assert!(crate::slice::key_spots::own_identity(&n), "{n}");
+        }
+        assert_eq!(crate::shops::jobs::deal(&d, ITEM, None, 40).unwrap(), crate::shelf::What::Deal { item: crate::triforce_look::PACK.to_string(), price: 40, model: None });
+        let mut off: Settings = s.clone();
+        off.set(SETTING, crate::settings::Value::Bool(false)).unwrap();
+        let po: crate::slice::support::Plan = crate::slice::support::plan(&off).unwrap();
+        let wo: World = crate::slice::logic::world_with(&d, &po.logic()).unwrap();
+        let pc: ItemId = wo.item(ITEM).unwrap();
+        assert!(!(0..wo.locs.len()).any(|l| crate::slice::generate::allowed(&d, &wo, &po, pc, l as LocId)), "no piece without the hunt");
+    }
+
+    #[test]
+    fn hunts_generate_with_pieces_beyond_chests() {
+        use std::collections::BTreeMap as BM;
+        let d: Data = Data::load().unwrap();
+        let s: Settings = hunt_everywhere();
+        let mut by: BM<Carry, usize> = BM::new();
+        for n in 0..4 {
+            let g = crate::slice::generate::generate_data(&d, &s, &format!("pieces everywhere {n}"), &crate::slice::generate::GenOpts::default()).unwrap();
+            let placed: Vec<&String> = g.seed_file.placements.iter().filter(|(_, i)| *i == ITEM).map(|(l, _)| l).collect();
+            assert_eq!(placed.len(), 30);
+            for l in placed {
+                *by.entry(carry(&d, l).unwrap_or_else(|| panic!("a piece at {l}, which has no carrier"))).or_default() += 1;
+            }
+            assert!(chests(&d, &g.seed_file).is_ok());
+            let _ = gifts(&d, &g.seed_file);
+        }
+        eprintln!("pieces by carrier over 4 seeds: {by:?}");
+        assert!(by.keys().any(|c| *c != Carry::Chest), "every piece still went to a chest: {by:?}");
+    }
+
+    fn count_calls(f: &Flow, from: u16) -> usize {
+        crate::pickup_tiers::reach(&f.events, from).iter().filter(|i| matches!(&f.events[**i as usize].kind, Ev::Sub { entry, .. } if entry == COUNT_ENTRY)).count()
+    }
+
+    fn count_entry_ok(f: &Flow, h: Hunt) {
+        let e: &Entry = f.entries.iter().find(|e| e.name == COUNT_ENTRY).unwrap();
+        assert_eq!(name_of(f, e.main), ADD);
+        let w: u16 = next_of(f, e.main);
+        assert_eq!(name_of(f, w), WAIT);
+        let q: u16 = next_of(f, w);
+        assert!(matches!(f.events[q as usize].kind, Ev::Switch { .. }));
+        let text: String = f.events.iter().map(|e| format!("{:?}\n", e.kind)).collect();
+        for k in 1..=h.count {
+            assert!(text.contains(&label(k)), "{k}");
+        }
+    }
+
+    #[test]
+    fn the_pickup_get_and_the_shop_count_a_piece_and_go_on() {
+        let Some(root) = real() else {
+            return;
+        };
+        let mut rf: Romfs = Romfs::open(&root).unwrap();
+        let end: Ending = ending(&mut rf).unwrap();
+        let h: Hunt = Hunt::new(5, 3);
+        let names: Vec<String> = crate::triforce_look::pickup_names().to_vec();
+        for (flow, i, name) in crate::dungeon_packs::GETS {
+            let mut b: Bf = Bf::parse(&rf.read_zs(&format!("Event/EventFlow/{flow}.bfevfl.zs")).unwrap()).unwrap();
+            let f: &mut Flow = b.flows.iter_mut().find(|f| f.name == flow).unwrap();
+            let then: u16 = next_of(f, i as u16);
+            patch_get(f, i, name, &names, h, &end).unwrap();
+            let first: u16 = next_of(f, i as u16);
+            assert_ne!(first, then, "{flow}");
+            // Each pickup name asks once; a hit calls the count, which goes on to the old next.
+            let mut q: u16 = first;
+            for n in &names {
+                let Ev::Switch { cases, params, .. } = &f.events[q as usize].kind else { panic!("{flow}: {n} is not asked") };
+                assert!(format!("{params:?}").contains(n.as_str()), "{flow}: {params:?}");
+                let hit: u16 = cases.iter().find(|c| c.val == 0).unwrap().ev;
+                assert!(matches!(&f.events[hit as usize].kind, Ev::Sub { entry, next, .. } if entry == COUNT_ENTRY && *next == then), "{flow}");
+                q = cases.iter().find(|c| c.val == 1).unwrap().ev;
+            }
+            assert_eq!(q, then, "{flow}: a miss goes straight on");
+            count_entry_ok(f, h);
+            assert!(f.entries.iter().any(|e| e.subs.iter().any(|s| matches!(&f.events[*s as usize].kind, Ev::Sub { entry, .. } if entry == COUNT_ENTRY))), "{flow}: the call is listed");
+            let again: Bf = b.clone();
+            let f2: &mut Flow = b.flows.iter_mut().find(|f| f.name == flow).unwrap();
+            patch_get(f2, i, name, &names, h, &end).unwrap();
+            assert_eq!(b, again, "{flow}: a second hook changes nothing");
+            let out: Vec<u8> = b.write().unwrap();
+            assert_eq!(Bf::parse(&out).unwrap(), b);
+        }
+        let raw: Vec<u8> = rf.read_zs(crate::dungeon_packs::SHOP_FLOW).unwrap();
+        let out: Vec<u8> = shop_file(&raw, h, &end).unwrap();
+        let b: Bf = Bf::parse(&out).unwrap();
+        let f: &Flow = &b.flows[0];
+        count_entry_ok(f, h);
+        for g in crate::dungeon_packs::shop_grants(f) {
+            assert_eq!(count_calls(f, next_of(f, g as u16)), 1, "grant {g} reaches one count call");
+        }
+        assert_eq!(shop_file(&out, h, &end).unwrap(), out);
+    }
+
+    #[test]
+    fn a_gift_counts_after_its_grant_once() {
+        let Some(root) = real() else {
+            return;
+        };
+        let mut rf: Romfs = Romfs::open(&root).unwrap();
+        let end: Ending = ending(&mut rf).unwrap();
+        let d: Data = Data::load().unwrap();
+        let h: Hunt = Hunt::new(5, 3);
+        let mut seen: usize = 0;
+        for l in d.flow.locs.iter().filter(|l| carry(&d, &l.name) == Some(Carry::Gift)).take(12) {
+            for e in l.edits.iter().filter(|e| e.role == "grant") {
+                let path: String = format!("Event/EventFlow/{}.zs", e.file);
+                let Ok(raw) = rf.read_zs(&path) else { continue };
+                let mut b: Bf = Bf::parse(&raw).unwrap();
+                let Some(f) = b.flows.iter_mut().find(|f| f.events.get(e.index).is_some_and(|x| x.name == e.event)) else { continue };
+                let then: u16 = next_of(f, e.index as u16);
+                patch_gift(f, e.index, &e.event, h, &end).unwrap();
+                let first: u16 = next_of(f, e.index as u16);
+                assert!(count_calls(f, first) >= 1, "{}: {} reaches no count", l.name, e.event);
+                assert!(crate::pickup_tiers::reach(&f.events, first).contains(&then) || then == NONE, "{}: the grant no longer goes on", l.name);
+                count_entry_ok(f, h);
+                let snap: Vec<crate::bfevfl::Event> = f.events.clone();
+                patch_gift(f, e.index, &e.event, h, &end).unwrap();
+                assert_eq!(f.events, snap, "{}: counted twice", l.name);
+                assert_eq!(Bf::parse(&b.write().unwrap()).unwrap(), b);
+                seen += 1;
+            }
+        }
+        assert!(seen > 0, "no gift grant was checked");
     }
 
     #[test]

@@ -163,9 +163,9 @@ mod tests {
     fn the_freestanding_catalog_counts_are_pinned() {
         let d: Data = Data::load().unwrap();
         let by = |k: &str, c: Conf| d.cat.locs.iter().filter(|l| l.kind == k && l.conf == c && !crate::spots::free::is(&d, &l.name)).count();
-        assert_eq!(d.cat.locs.iter().filter(|l| crate::spots::free::is(&d, &l.name)).count(), 98);
+        assert_eq!(d.cat.locs.iter().filter(|l| crate::spots::free::is(&d, &l.name)).count(), 111);
         assert_eq!((by("heart", Conf::Item), by("heart", Conf::Forced), by("heart", Conf::Pool)), (7, 8, 0));
-        assert_eq!((by("freestanding", Conf::Item), by("freestanding", Conf::Forced), by("freestanding", Conf::Pool)), (0, 2, 15));
+        assert_eq!((by("freestanding", Conf::Item), by("freestanding", Conf::Forced), by("freestanding", Conf::Pool)), (0, 10, 7));
         let gap: Vec<&crate::catalog::GapRem> = d.cat.gap_rem.iter().filter(|g| g.kind == "freestanding").collect();
         // 2026-12-02 (#209): the 17 Kokiri Forest gap rows were the free spots and left the report.
         assert_eq!(gap.len(), 97);

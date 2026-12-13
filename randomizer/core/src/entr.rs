@@ -28,8 +28,12 @@ pub fn choose(s: &Settings, w: &mut World, seed: &str, pool: &Placement, free: &
     }
 }
 
+pub fn gate_key(k: &str) -> bool {
+    !k.starts_with(crate::boss_shuffle::KEY) && !crate::grotto_shuffle::is_key(k)
+}
+
 pub fn restore(w: &mut World, m: &BM<String, String>) -> Res<()> {
-    if m.is_empty() {
+    if !m.keys().any(|k| gate_key(k)) {
         return Ok(());
     }
     let l: Layout = Layout::from_map(m)?;
@@ -193,12 +197,12 @@ mod tests {
     fn a_child_or_an_adult_with_the_door_open_makes_the_same_dungeon_entrance_seeds_as_before() {
         let d: Data = Data::load().unwrap();
         let want: [(&str, &str, u64); 6] = [
-            ("child", "a", 0x6733_ee65_7f6b_2288),
-            ("child", "b", 0x54ff_8dfb_c07f_93c5),
-            ("child", "c", 0x8db0_d4de_a345_f9f2),
-            ("adult", "a", 0x2148_aa3f_9745_0537),
-            ("adult", "b", 0x60e9_0f4e_27f6_874f),
-            ("adult", "c", 0xa329_cef6_5683_7d31),
+            ("child", "a", 0x3c17_27d0_c4db_4e3a),
+            ("child", "b", 0xf08b_d26d_9566_d854),
+            ("child", "c", 0xf60d_35a9_eb4c_ee29),
+            ("adult", "a", 0x8f33_30d7_ad64_efce),
+            ("adult", "b", 0x89b3_e2c3_64af_3efe),
+            ("adult", "c", 0xd125_e629_0c38_2bca),
         ];
         let mut got: Vec<(&str, &str, u64)> = Vec::new();
         for (age, seed, _) in want {

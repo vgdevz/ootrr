@@ -223,7 +223,7 @@ mod tests {
     fn the_judge_refuses_every_unsafe_pot_for_its_own_reason() {
         let d: Data = data();
         let mut l: Loc = loc("", Conf::Forced);
-        l.name = "KF Know it All House Pot 1".to_string();
+        l.name = "KF Outside Know it All House Pot 2".to_string();
         let ok: Vec<Peek> = vec![pk("Obj_Pot_A_01", "", "", false)];
         let row: Vec<Option<i64>> = vec![Some(88)];
         assert_eq!(judge(&d, &l, Kind::Pot, &ok, false, &row), State::Eligible);

@@ -371,7 +371,7 @@ pub(crate) mod tests {
     #[test]
     fn each_scrub_gets_its_own_line_with_the_live_price() {
         assert_eq!(label("DMC Deku Scrub"), "OOTRR_Scrub_DMCDekuScrub");
-        assert_ne!(label("DMC Deku Scrub"), label("HF Deku Scrub Grotto"));
+        assert_ne!(label("DMC Deku Scrub"), label("HF Paradox Deku Scrub Grotto"));
         let t: Vec<Tok> = compose(&msbt::from_markup("Longshot").unwrap(), true).unwrap();
         let s: String = msbt::to_markup(&t);
         assert!(s.contains("Longshot") && s.contains(PRICE_TAG), "{s}");
@@ -790,8 +790,8 @@ pub(crate) mod tests {
 
     use crate::wallet_prices::Weights;
 
-    const PRICED: [&str; 6] = ["DMC Deku Scrub", "LW Deku Scrub Near Bridge", "LW Deku Scrub Grotto Front", "HF Deku Scrub Grotto", "GC Medigoron", "DMT Great Fairy Reward"];
-    const CHEAP: [i32; 24] = [55, 35, 60, 40, 45, 15, 60, 15, 80, 5, 0, 35, 30, 60, 15, 25, 15, 85, 20, 40, 25, 5, 40, 0];
+    const PRICED: [&str; 6] = ["DMC Deku Scrub", "LW Deku Scrub Near Bridge", "LW Deku Scrub Grotto Front", "HF Paradox Deku Scrub Grotto", "GC Medigoron", "DMT Great Fairy Reward"];
+    const CHEAP: [i32; 24] = [55, 35, 60, 40, 45, 15, 60, 15, 80, 20, 0, 35, 30, 60, 15, 15, 15, 85, 20, 40, 25, 40, 40, 0];
     const EVEN: Weights = Weights { w: [25, 25, 25, 25], affordable: false };
 
     fn roll(seed: &str, loc: &str, k: &str) -> u64 {
@@ -877,7 +877,7 @@ pub(crate) mod tests {
                 }
             }
             if p.rewards.on {
-                assert!(want.contains_key(&label("HF Deku Scrub Grotto")), "{n}: the field grotto scrub has no written price");
+                assert!(want.contains_key(&label("HF Paradox Deku Scrub Grotto")), "{n}: the field grotto scrub has no written price");
             }
             let m: Mode = p.rewards.merchant_prices;
             if let Some(v) = price(m, &sf.seed, "GC Medigoron").filter(|_| p.rewards.medigoron) {

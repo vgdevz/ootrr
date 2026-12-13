@@ -41,12 +41,13 @@ impl Schema {
         match (s.kind, x) {
             (Kind::Toggle, Value::Bool(b)) => p.push(*b as u8),
             (Kind::Choice, Value::Str(c)) => {
-                let i: usize = s.choice_index(c).ok_or(Error::Format("choice vanished during encoding"))?;
+                let i: usize = s.choice_wire(c).ok_or(Error::Format("choice vanished during encoding"))?;
                 put_varint(&mut p, i as u64);
             }
             (Kind::Number, Value::Int(n)) => put_varint(&mut p, zig(*n)),
             (Kind::Multi, Value::Set(xs)) if s.ticked => {
-                let off: Vec<usize> = (0..s.choices.len()).filter(|i| !xs.contains(&s.choices[*i].id)).collect();
+                let mut off: Vec<usize> = s.choices.iter().enumerate().filter(|(_, c)| !xs.contains(&c.id)).map(|(i, c)| c.wire.unwrap_or(i)).collect();
+                off.sort();
                 put_varint(&mut p, off.len() as u64);
                 for i in off {
                     put_varint(&mut p, i as u64);
@@ -55,7 +56,7 @@ impl Schema {
             (Kind::Multi, Value::Set(xs)) => {
                 put_varint(&mut p, xs.len() as u64);
                 for c in xs {
-                    let i: usize = s.choice_index(c).ok_or(Error::Format("choice vanished during encoding"))?;
+                    let i: usize = s.choice_wire(c).ok_or(Error::Format("choice vanished during encoding"))?;
                     put_varint(&mut p, i as u64);
                 }
             }
@@ -104,7 +105,7 @@ impl Schema {
             }
             Kind::Choice => {
                 let i: u64 = r.varint()?;
-                match s.choices.get(i as usize).filter(|_| i < s.choices.len() as u64) {
+                match u32::try_from(i).ok().and_then(|c| s.choice_by_wire(c)) {
                     Some(c) => Some(Value::Str(c.id.clone())),
                     None => {
                         w.push(format!("setting {} has an unknown choice {i}, default used", s.id));
@@ -129,7 +130,7 @@ impl Schema {
                 let mut xs: Vec<String> = Vec::new();
                 for _ in 0..c {
                     let i: u64 = r.varint()?;
-                    match s.choices.get(i as usize).filter(|_| i < s.choices.len() as u64) {
+                    match u32::try_from(i).ok().and_then(|code| s.choice_by_wire(code)) {
                         Some(c) => xs.push(c.id.clone()),
                         None => w.push(format!("setting {} has an unknown choice {i}, skipped", s.id)),
                     }
@@ -209,6 +210,7 @@ impl Schema {
         let mut trade: Option<bool> = None;
         let mut skulls: Option<u64> = None;
         let mut skulls_set: bool = false;
+        let mut mix: Option<crate::enemy_rando::swap_mix::Mix> = None;
         while !r.done() {
             let num: u64 = r.varint()?;
             let len: u64 = r.varint()?;
@@ -223,6 +225,7 @@ impl Schema {
             match self.by_num(num as u16) {
                 None if num as u16 == crate::open_world::trade_shuffle::OLD.0 => trade = Some(p == [1]),
                 None if num as u16 == crate::slice::skulls::OLD.0 => skulls = Some(Rd::new(p).varint()?),
+                None if num as u16 == crate::enemy_rando::swap_mix::OLD.0 => mix = crate::enemy_rando::swap_mix::old_index(Rd::new(p).varint()?),
                 None => match super::list::retired_num(num as u16) {
                     Some(id) => w.push(format!("setting number {num} ({id}) was removed, its value is ignored")),
                     None => w.push(format!("unknown setting number {num} ignored")),
@@ -239,6 +242,7 @@ impl Schema {
         crate::door_gate::legacy(&mut v, chosen);
         crate::open_world::trade_shuffle::merge_old(&mut v, trade, &mut w);
         crate::slice::skulls::merge_old(&mut v, skulls, skulls_set);
+        crate::enemy_rando::swap_mix::merge_old(&mut v, mix, &mut w);
         self.normalize(&mut v);
         self.validate(&v)?;
         Ok((v, w))
@@ -689,5 +693,80 @@ mod tests {
         assert_eq!(new.decode(&t).unwrap().0.get("places"), Some(&Value::set(&["a", "d"])));
         let none: String = old.encode(&vals(&old, &[("places", Value::set(&[]))])).unwrap();
         assert_eq!(new.decode(&none).unwrap().0.get("places"), Some(&Value::set(&["d"])));
+    }
+
+    #[test]
+    fn reordered_choices_with_wire_preserve_encoded_bytes_and_round_trip() {
+        let orig: Schema = Schema {
+            version: 1,
+            groups: vec![Group { id: "g".into(), label: "G".into(), tip: "t".into() }],
+            settings: vec![
+                Setting::choice(1, "mode", "g", "Mode", "off")
+                    .tip("t")
+                    .opt("off", "Off", "")
+                    .opt("a", "A", "")
+                    .opt("b", "B", ""),
+                Setting::multi(2, "boxes", "g", "Boxes")
+                    .tip("t")
+                    .opt("x", "X", "")
+                    .opt("y", "Y", "")
+                    .opt("z", "Z", "")
+                    .all_ticked(),
+            ],
+        };
+        let reordered: Schema = Schema {
+            version: 1,
+            groups: vec![Group { id: "g".into(), label: "G".into(), tip: "t".into() }],
+            settings: vec![
+                Setting::choice(1, "mode", "g", "Mode", "off")
+                    .tip("t")
+                    .opt("off", "Off", "")
+                    .wire_code(0)
+                    .opt("c", "C", "")
+                    .wire_code(3)
+                    .opt("b", "B", "")
+                    .wire_code(2)
+                    .opt("a", "A", "")
+                    .wire_code(1),
+                Setting::multi(2, "boxes", "g", "Boxes")
+                    .tip("t")
+                    .opt("z", "Z", "")
+                    .wire_code(2)
+                    .opt("x", "X", "")
+                    .wire_code(0)
+                    .opt("y", "Y", "")
+                    .wire_code(1)
+                    .all_ticked(),
+            ],
+        };
+        assert_eq!(reordered.problems(), Vec::<String>::new());
+        for choice in ["off", "a", "b"] {
+            let v_orig: Vals = vals(&orig, &[("mode", Value::s(choice))]);
+            let v_re: Vals = vals(&reordered, &[("mode", Value::s(choice))]);
+            let t_orig: String = orig.encode(&v_orig).unwrap();
+            let t_re: String = reordered.encode(&v_re).unwrap();
+            assert_eq!(t_orig, t_re, "{choice}");
+            let (back_re, w_re): (Vals, Vec<String>) = reordered.decode(&t_orig).unwrap();
+            assert!(w_re.is_empty(), "{choice}: {w_re:?}");
+            assert_eq!(back_re.get("mode"), Some(&Value::s(choice)), "{choice}");
+            let (back_orig, w_orig): (Vals, Vec<String>) = orig.decode(&t_re).unwrap();
+            assert!(w_orig.is_empty(), "{choice}: {w_orig:?}");
+            assert_eq!(back_orig.get("mode"), Some(&Value::s(choice)), "{choice}");
+        }
+        let v_c: Vals = vals(&reordered, &[("mode", Value::s("c"))]);
+        let t_c: String = reordered.encode(&v_c).unwrap();
+        let (back_c, w_c): (Vals, Vec<String>) = reordered.decode(&t_c).unwrap();
+        assert!(w_c.is_empty(), "{w_c:?}");
+        assert_eq!(back_c.get("mode"), Some(&Value::s("c")));
+        for on in [&["x", "z"][..], &["y"], &[]] {
+            let v_orig: Vals = vals(&orig, &[("boxes", Value::set(on))]);
+            let v_re: Vals = vals(&reordered, &[("boxes", Value::set(on))]);
+            let t_orig: String = orig.encode(&v_orig).unwrap();
+            let t_re: String = reordered.encode(&v_re).unwrap();
+            assert_eq!(t_orig, t_re, "{on:?}");
+            let (back, w): (Vals, Vec<String>) = reordered.decode(&t_orig).unwrap();
+            assert!(w.is_empty(), "{on:?}: {w:?}");
+            assert_eq!(back.get("boxes"), v_re.get("boxes"), "{on:?}");
+        }
     }
 }

@@ -330,7 +330,7 @@ pub(crate) fn rings(root: &std::path::Path, base: &std::path::Path, d: &Data, pl
 fn every_key_in_a_keysanity_mod_wears_its_dungeon_s_colour() {
     let Some(root) = real() else { return };
     let d: Data = Data::load().unwrap();
-    let (mut m, g): (Mod, Generated) = build(&root, &d, &wide("keysanity", "keysanity"), "key colours 1", &[]);
+    let (mut m, g): (Mod, Generated) = build(&root, &d, &wide("keysanity", "keysanity"), "key colours 2", &[]);
     audit(&mut m, &d, &g);
     let shelves: usize = m.table(ACTOR_INFO).root.as_arr().unwrap().iter().filter(|r| rows::id(r).is_some_and(|i| i.starts_with("Shop_OOTRR_")) && text(r, PROJECT).starts_with(super::ITEM_SMALL)).count();
     assert!(shelves > 0, "no shop sells a key in this seed, pick another one");

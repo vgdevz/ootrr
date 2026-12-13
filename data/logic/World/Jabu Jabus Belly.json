@@ -4,7 +4,9 @@
         "dungeon": "Jabu Jabus Belly",
         "exits": {
             "Zoras Fountain": "True",
-            "Jabu Jabus Belly Main": "can_use_projectile",
+            "Jabu Jabus Belly Main": "
+                (is_adult and (Bow or Hookshot or can_use(Boomerang) or can_use(Slingshot))) or
+                (is_child and (Slingshot or Boomerang))",
             "Farores Wind Warp": "can_use(Farores_Wind)"
         }
     },
@@ -28,7 +30,7 @@
             "Jabu Jabus Belly Basement Switch Room Pot 3": "True",
             "Jabu Jabus Belly GS Water Switch Room": "True",
             "Jabu Jabus Belly GS Lobby Basement Lower": "can_use(Boomerang) or can_use(Hookshot)",
-            "Jabu Jabus Belly GS Lobby Basement Upper": "can_use(Boomerang) or can_use(Hookshot)",
+            "Jabu Jabus Belly GS Before Octorok Room": "can_use(Boomerang) or can_use(Hookshot)",
             "Fairy Pot": "has_bottle"
         },
         "exits": {
@@ -67,7 +69,7 @@
         "savewarp": "Zoras Fountain -> Jabu Jabus Belly Beginning",
         "locations": {
             # Could have a trick to allow (is_adult or can_child_attack) for hitting the skulltula through the wall
-            "Jabu Jabus Belly GS Near Boss": "can_use_projectile or can_use(Dins_Fire)"
+            "Jabu Jabus Belly GS Before Boss Climbable Wall": "can_use_projectile or can_use(Dins_Fire)"
         },
         "exits": {
             # Back the way it came: rooms 17, 4 and Big Octo's room lead to the depths.

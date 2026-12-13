@@ -27,6 +27,14 @@ pub fn add(d: &Data, p: &Plan, w: &mut World, seed: &str) -> Res<()> {
             w.start.push((i, 1));
         }
     }
+    if p.enemy_souls_mode.on() && p.starting_enemy_souls > 0 {
+        for b in crate::enemy_souls::starting_souls_for(seed, p.enemy_souls_mode, p.starting_enemy_souls) {
+            let i: ItemId = w.item(b.item).ok_or_else(|| E::Msg(format!("{} is not in the logic item list", b.item)))?;
+            if !w.start.iter().any(|(id, _)| *id == i) {
+                w.start.push((i, 1));
+            }
+        }
+    }
     Ok(())
 }
 
@@ -36,13 +44,15 @@ pub fn rebuild(d: &Data, seed: &SeedFile) -> Res<(World, Placement)> {
     let lay: Option<crate::shops::Layout> = crate::shops::seed::layout(seed)?;
     let owned: Option<Data> = lay.as_ref().map(|l| crate::shops::logic::data_with(d, l)).transpose()?;
     let d: &Data = owned.as_ref().unwrap_or(d);
-    let priced: Vec<(String, i32)> = crate::wallet_prices::priced(d, &p, &seed.seed);
-    let mut w: World = crate::slice::logic::world_for(d, &p.logic(), lay.as_ref(), &priced)?;
+    let foes: Vec<crate::enemy_rando::swap_plando::Entry> = crate::enemy_rando::swap_plando::parse_all(&seed.enemies)?;
+    let mut w: World = crate::slice::generate::world_for(d, &p, lay.as_ref(), &seed.seed, &foes)?.0;
     if crate::slice::generate::settle_keys(d, &mut p, &w) {
-        w = crate::slice::logic::world_for(d, &p.logic(), lay.as_ref(), &priced)?;
+        w = crate::slice::generate::world_for(d, &p, lay.as_ref(), &seed.seed, &foes)?.0;
     }
     add(d, &p, &mut w, &seed.seed)?;
     crate::entr::restore(&mut w, &seed.entrances)?;
+    crate::boss_shuffle::restore(&mut w, &seed.entrances)?;
+    crate::grotto_shuffle::restore(&mut w, &seed.entrances)?;
     crate::spawn::restore(&mut w, &seed.spawns)?;
     let mut place: Placement = vanilla_place(&w, d)?;
     if crate::start_items::pool::active(&p) {

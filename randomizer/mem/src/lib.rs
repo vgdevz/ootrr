@@ -1,5 +1,6 @@
 pub mod game;
 pub mod gdm;
+pub mod place;
 pub mod reader;
 pub mod procmaps;
 pub mod snap;

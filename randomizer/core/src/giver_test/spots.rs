@@ -30,7 +30,7 @@ pub struct Spot {
 
 pub const SPOTS: [Spot; 9] = [
     Spot { name: "the chest of KF Midos Top Left Chest", file: LAND, ids: &[12786193094758345086], kind: Some("Obj_TBox_A_01"), at: [-48.353, 111.516, -22.149], turn: Some(69.7), floor: None },
-    Spot { name: "the pot of KF House of Twins Pot 1", file: LAND, ids: &[15406610986108637956], kind: Some("Obj_Pot_A_01"), at: [-61.484, 112.813, -29.082], turn: Some(65.5), floor: None },
+    Spot { name: "the pot of KF Outside Know it All House Pot 1", file: LAND, ids: &[15406610986108637956], kind: Some("Obj_Pot_A_01"), at: [-61.484, 112.813, -29.082], turn: Some(65.5), floor: None },
     Spot { name: "the item of KF Sarias House Recovery Heart 1", file: LAND, ids: &[8217415107461137996, 11501932305561522817], kind: None, at: [-1.694, 110.540, -10.688], turn: None, floor: Some(111.764175) },
     Spot { name: "the Kokiri of the story give", file: MAP, ids: &[619224767235411499], kind: Some(story::NPC), at: KID, turn: Some(KID_TURN), floor: None },
     Spot { name: "his first standing place", file: MAP, ids: &[2830701510092353486], kind: Some("AnchorAction1"), at: KID, turn: Some(KID_TURN), floor: None },

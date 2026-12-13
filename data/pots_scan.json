@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "game": "oot-remake:38d503c73736b4f4",
+  "game": "oot-remake:07207bcc58d99aff",
   "files": [
     "Banc/BottomOfTheWell/BottomOfTheWell_Dynamic.bcett.byml.zs",
     "Banc/BottomOfTheWell/BottomOfTheWell_Static.bcett.byml.zs",
@@ -12,6 +12,7 @@
     "Banc/ForestTemple/ForestTemple_Dynamic.bcett.byml.zs",
     "Banc/ForestTemple/ForestTemple_Static.bcett.byml.zs",
     "Banc/GerudoFortress/GerudoFortress_Adult_Dynamic.bcett.byml.zs",
+    "Banc/GerudoFortress/GerudoFortress_Adult_Static.bcett.byml.zs",
     "Banc/GoronCity/GoronCity_Adult_Dynamic.bcett.byml.zs",
     "Banc/GoronCity/GoronCity_Adult_Static.bcett.byml.zs",
     "Banc/GoronCity/GoronCity_Child_Dynamic.bcett.byml.zs",
@@ -49,27 +50,31 @@
   ],
   "locations": [
     {
-      "name": "Bottom of the Well Basement Pot 10",
+      "name": "Bottom of the Well Basement Beneath Keese Locked Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Basement Pot 11",
+      "name": "Bottom of the Well Basement Beneath Keese Locked Room Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Basement Pot 12",
+      "name": "Bottom of the Well Basement Near Pond Pot",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Basement Pot 4",
+      "name": "Bottom of the Well Center Right Underwater Pot",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Basement Pot 5",
+      "name": "Bottom of the Well Deku Baba Locked Room Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Basement Pot 6",
+      "name": "Bottom of the Well Front Left Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Bottom of the Well Front Left Pot 2",
       "state": "eligible"
     },
     {
@@ -77,19 +82,55 @@
       "state": "eligible"
     },
     {
+      "name": "Bottom of the Well Left Side Pot 2",
+      "state": "eligible"
+    },
+    {
       "name": "Bottom of the Well Left Side Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Near Entrance Pot 1",
+      "name": "Bottom of the Well Left Underwater Pot",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Near Entrance Pot 2",
+      "name": "Bottom of the Well Underwater Near Entrance 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Bottom of the Well Underwater Near Entrance 4",
+      "state": "eligible"
+    },
+    {
+      "name": "DMC Near GC Pot 1",
       "state": "eligible"
     },
     {
       "name": "DMC Near GC Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Dodongos Cavern 1 Eye Switch Fire Room Left Side Pot",
+      "state": "eligible"
+    },
+    {
+      "name": "Dodongos Cavern 2 Eye Switches Fire Room Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Dodongos Cavern Baby Dodongos Room Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Dodongos Cavern Baby Dodongos Room Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Dodongos Cavern Before Lower Lizalfos Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Dodongos Cavern Before Lower Lizalfos Pot 2",
       "state": "eligible"
     },
     {
@@ -101,11 +142,11 @@
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Double Eye Switch Room Pot 2",
+      "name": "Dodongos Cavern Blade Room Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Last Block Pot 4",
+      "name": "Dodongos Cavern Lower Lizalfos Cave Pot 1",
       "state": "eligible"
     },
     {
@@ -122,30 +163,6 @@
     },
     {
       "name": "Dodongos Cavern Lower Lizalfos Pot 4",
-      "state": "eligible"
-    },
-    {
-      "name": "Dodongos Cavern Right Side Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Dodongos Cavern Right Side Pot 3",
-      "state": "eligible"
-    },
-    {
-      "name": "Dodongos Cavern Right Side Pot 4",
-      "state": "eligible"
-    },
-    {
-      "name": "Dodongos Cavern Right Side Pot 5",
-      "state": "eligible"
-    },
-    {
-      "name": "Dodongos Cavern Right Side Pot 6",
-      "state": "eligible"
-    },
-    {
-      "name": "Dodongos Cavern Single Eye Switch Room Pot 2",
       "state": "eligible"
     },
     {
@@ -269,23 +286,23 @@
       "state": "eligible"
     },
     {
-      "name": "GC Darunia Pot 1",
+      "name": "GC Darunia's Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "GC Darunia Pot 2",
+      "name": "GC Darunia's Room Pot 2",
       "state": "eligible"
     },
     {
-      "name": "GC Darunia Pot 3",
+      "name": "GC Darunia's Room Pot 3",
       "state": "eligible"
     },
     {
-      "name": "GC Lower Staircase Pot 1",
+      "name": "GC Lower Near Boulder Maze Pot 1",
       "state": "eligible"
     },
     {
-      "name": "GC Lower Staircase Pot 2",
+      "name": "GC Lower Near Boulder Maze Pot 2",
       "state": "eligible"
     },
     {
@@ -293,15 +310,15 @@
       "state": "eligible"
     },
     {
-      "name": "GC Upper Staircase Pot 1",
+      "name": "GC Near Bed Pot (Adult)",
       "state": "eligible"
     },
     {
-      "name": "GC Upper Staircase Pot 2",
+      "name": "GC Near Bed Pot 1",
       "state": "eligible"
     },
     {
-      "name": "GC Upper Staircase Pot 3",
+      "name": "GC Near Bed Pot 2",
       "state": "eligible"
     },
     {
@@ -310,7 +327,7 @@
     },
     {
       "name": "GF Hideout Hole Pot",
-      "state": "pooled"
+      "state": "eligible"
     },
     {
       "name": "Ganons Castle Fire Trial Pot 1",
@@ -361,6 +378,14 @@
       "state": "eligible"
     },
     {
+      "name": "HC Entrance Gate Tower Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "HC Entrance Gate Tower Pot 2",
+      "state": "eligible"
+    },
+    {
       "name": "HC Storms Grotto Pot 1",
       "state": "eligible"
     },
@@ -369,15 +394,15 @@
       "state": "eligible"
     },
     {
-      "name": "HC Storms Grotto Pot 3",
-      "state": "eligible"
-    },
-    {
-      "name": "HC Storms Grotto Pot 4",
+      "name": "HF Cow Grotto Pot 1",
       "state": "eligible"
     },
     {
       "name": "HF Cow Grotto Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "HF West of Castle Crate",
       "state": "eligible"
     },
     {
@@ -386,7 +411,11 @@
     },
     {
       "name": "Hideout Kitchen Pot 1",
-      "state": "pooled"
+      "state": "eligible"
+    },
+    {
+      "name": "Hideout Kitchen Pot 2",
+      "state": "eligible"
     },
     {
       "name": "Ice Cavern Hall Pot 1",
@@ -437,6 +466,18 @@
       "state": "eligible"
     },
     {
+      "name": "Jabu Jabus Belly Basement 2 Octoroks Pot 1",
+      "state": "special"
+    },
+    {
+      "name": "Jabu Jabus Belly Basement 2 Octoroks Pot 2",
+      "state": "special"
+    },
+    {
+      "name": "Jabu Jabus Belly Basement 2 Octoroks Pot 3",
+      "state": "special"
+    },
+    {
       "name": "Jabu Jabus Belly Basement 2 Octoroks Pot 4",
       "state": "eligible"
     },
@@ -445,51 +486,59 @@
       "state": "eligible"
     },
     {
-      "name": "KF House of Twins Pot 1",
+      "name": "Jabu Jabus Belly Basement Switch Room Pot 2",
+      "state": "special"
+    },
+    {
+      "name": "Jabu Jabus Belly Basement Switch Room Pot 3",
+      "state": "special"
+    },
+    {
+      "name": "KF Outside House of Twins Pot 1",
       "state": "eligible"
     },
     {
-      "name": "KF House of Twins Pot 2",
+      "name": "KF Outside House of Twins Pot 2",
       "state": "eligible"
     },
     {
-      "name": "KF Know it All House Pot 1",
+      "name": "KF Outside Know it All House Pot 1",
       "state": "eligible"
     },
     {
-      "name": "KF Know it All House Pot 2",
+      "name": "KF Outside Know it All House Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Kak Bombable Grotto Beehive 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Kak Bombable Grotto Beehive 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Kak Bombable Grotto Beehive 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Kak Bombable Grotto Beehive 4",
+      "state": "eligible"
+    },
+    {
+      "name": "Kak Bombable Grotto Beehive 5",
+      "state": "eligible"
+    },
+    {
+      "name": "Kak Bombable Grotto Beehive 6",
+      "state": "eligible"
+    },
+    {
+      "name": "Kak Bombable Grotto Beehive 7",
       "state": "eligible"
     },
     {
       "name": "Kak Guard Tower Pot",
-      "state": "eligible"
-    },
-    {
-      "name": "Kak Hole Beehive 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Kak Hole Beehive 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Kak Hole Beehive 3",
-      "state": "eligible"
-    },
-    {
-      "name": "Kak Hole Beehive 4",
-      "state": "eligible"
-    },
-    {
-      "name": "Kak Hole Beehive 5",
-      "state": "eligible"
-    },
-    {
-      "name": "Kak Hole Beehive 6",
-      "state": "eligible"
-    },
-    {
-      "name": "Kak Hole Beehive 7",
       "state": "eligible"
     },
     {
@@ -509,14 +558,6 @@
       "state": "eligible"
     },
     {
-      "name": "Kak Near Odd Medicine Building Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Kak Near Odd Medicine Building Pot 2",
-      "state": "eligible"
-    },
-    {
       "name": "Kak Near Potion Shop Pot 1",
       "state": "eligible"
     },
@@ -529,59 +570,79 @@
       "state": "eligible"
     },
     {
+      "name": "Kak Outside Granny Shop Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Kak Outside Granny Shop Pot 2",
+      "state": "eligible"
+    },
+    {
       "name": "Kak Outside Impa's House Pot",
       "state": "eligible"
     },
     {
-      "name": "LLR Child Crate",
+      "name": "LH Poe Camp Pot 1",
       "state": "eligible"
     },
     {
-      "name": "LLR Front Pot 3",
+      "name": "LH Poe Camp Pot 2",
       "state": "eligible"
     },
     {
-      "name": "LLR Front Pot 4",
+      "name": "LH Poe Camp Pot 3",
       "state": "eligible"
     },
     {
-      "name": "LLR Rain Shed Pot 1",
+      "name": "LLR Scrub Grotto Pot 1",
       "state": "eligible"
     },
     {
-      "name": "LLR Rain Shed Pot 2",
+      "name": "LLR Scrub Grotto Pot 2",
       "state": "eligible"
     },
     {
-      "name": "LLR Rain Shed Pot 3",
+      "name": "LLR Scrub Grotto Pot 3",
       "state": "eligible"
     },
     {
-      "name": "LLR Talons House Pot 1",
+      "name": "LLR Scrub Grotto Pot 4",
       "state": "eligible"
     },
     {
-      "name": "LLR Talons House Pot 2",
+      "name": "Market Back Alley Pot 1",
       "state": "eligible"
     },
     {
-      "name": "LLR Talons House Pot 3",
+      "name": "Market Back Alley Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Market Dog Lady House Crate",
+      "name": "Market Back Alley Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Market Guard House Adult Pot 10",
-      "state": "unmapped"
-    },
-    {
-      "name": "Market Guard House Adult Pot 8",
+      "name": "Market Guard House Adult Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Market Guard House Adult Pot 9",
+      "name": "Market Guard House Adult Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Market Guard House Adult Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Market Guard House Child Crate 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Market Guard House Child Crate 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Market Guard House Child Crate 3",
       "state": "eligible"
     },
     {
@@ -765,15 +826,19 @@
       "state": "eligible"
     },
     {
-      "name": "Market Man in Green House Pot 1",
+      "name": "Market Guard House GS Crate",
       "state": "eligible"
     },
     {
-      "name": "Market Man in Green House Pot 2",
+      "name": "Market Terrace Above Chu Gallery Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Market Man in Green House Pot 3",
+      "name": "Market Terrace Above Chu Gallery Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Market Terrace Above Chu Gallery Pot 3",
       "state": "eligible"
     },
     {
@@ -973,23 +1038,23 @@
       "state": "eligible"
     },
     {
-      "name": "ZD Pot 1",
+      "name": "ZD (Complete Water Temple) Near Diving Minigame Adult Pot 1",
       "state": "eligible"
     },
     {
-      "name": "ZD Pot 2",
+      "name": "ZD (Complete Water Temple) Near Diving Minigame Adult Pot 2",
       "state": "eligible"
     },
     {
-      "name": "ZD Pot 3",
+      "name": "ZD (Complete Water Temple) Near Diving Minigame Adult Pot 3",
       "state": "eligible"
     },
     {
-      "name": "ZD Pot 4",
+      "name": "ZD Near Diving Minigame Pot 1",
       "state": "eligible"
     },
     {
-      "name": "ZD Pot 5",
+      "name": "ZD Near Diving Minigame Pot 2",
       "state": "eligible"
     },
     {

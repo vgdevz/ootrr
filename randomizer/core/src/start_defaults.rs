@@ -25,6 +25,7 @@ pub enum Edit {
     /// Rewrites a computed flag's formula: (op, referenced flag name) terms, op 0 = read a Bool.
     Exp(String, Vec<(i32, String)>),
     ExpValue(String, usize, i64),
+    NewExp(String, Vec<(i32, String)>),
 }
 
 pub fn key(name: &str) -> u32 {
@@ -212,7 +213,18 @@ pub fn apply_one(y: &mut Byml, e: &Edit) -> Res<bool> {
         Edit::Grant(a, n) => grant(y, a, *n),
         Edit::Exp(n, t) => set_exp(y, n, t),
         Edit::ExpValue(n, i, v) => set_exp_value(y, n, *i, *v),
+        Edit::NewExp(n, t) => new_exp(y, n, t),
     }
+}
+
+fn new_exp(y: &mut Byml, name: &str, terms: &[(i32, String)]) -> Res<bool> {
+    if kind_of(y, key(name)).is_none() {
+        let first: &str = terms.iter().map(|(_, f)| f.as_str()).find(|f| !f.is_empty()).ok_or_else(|| Error::Msg(format!("start defaults: the formula of {name} reads no flag")))?;
+        let seed: Vec<Node> = vec![crate::bool_exp::tok(crate::bool_exp::OP_BOOL, Some(u64::from(key(first))))];
+        crate::bool_exp::add(y, &[(name.to_string(), seed)], "start defaults")?;
+    }
+    set_exp(y, name, terms)?;
+    Ok(true)
 }
 
 pub fn apply(y: &mut Byml, edits: &[Edit]) -> Res<usize> {

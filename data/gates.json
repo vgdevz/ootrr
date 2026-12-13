@@ -1,0 +1,5646 @@
+{
+  "BottomOfTheWell/BottomOfTheWell_Level_Room_03Prefab_c5fb": {
+    "map": "BottomOfTheWell",
+    "room": 3,
+    "module": "BottomOfTheWell_Level_Room_03Prefab_c5fb",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "2c08c85b0d10adc6",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "567c65bed3f241c5",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "5db2353b1404ca4e",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "97504ecb13d634e3",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "b6f3d31562590b92",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "c1de10fac4d9d93a",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "BottomOfTheWell/BottomOfTheWell_Level_Room_06_Prefab_9f8c": {
+    "map": "BottomOfTheWell",
+    "room": 8,
+    "module": "BottomOfTheWell_Level_Room_06_Prefab_9f8c",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Bottom of the Well Lens of Truth Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "5afc6f2344890f50",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "95c6281cedf26cef",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "db1aae25332f1f71",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "ed5409a38cbd9502",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "f3c1457e878575cf",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "CrumblingGanonCastle/CrumblingGanonCastle_Prefab_235a": {
+    "map": "GanonCastle",
+    "room": null,
+    "module": "CrumblingGanonCastle_Prefab_235a",
+    "timed": true,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "34945c06ddf34f46",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "4b139a2d7a540629",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "kept room: the timed escape from the collapsing castle: its Stalfos return, and More enemies skips the map too"
+  },
+  "CrumblingGanonCastle/CrumblingGanonCastle_Prefab_5b8c": {
+    "map": "GanonCastle",
+    "room": null,
+    "module": "CrumblingGanonCastle_Prefab_5b8c",
+    "timed": true,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "0372b23ba087916e",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "0b17d40b8761de3a",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "4198c9d0c266c651",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "8a4b7adfb015a9ae",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "c21e328b20128432",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "d1197a81aea1b090",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "e8ef4fbac298a5ff",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "kept room: the timed escape from the collapsing castle (ReDeads that only appear in the climax)"
+  },
+  "CrumblingGanonCastle/CrumblingGanonCastle_Prefab_60bb": {
+    "map": "GanonCastle",
+    "room": null,
+    "module": "CrumblingGanonCastle_Prefab_60bb",
+    "timed": true,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "058be97d2c95de11",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "06b3a9f4f6b4c5ab",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "2252cf78e6ded64b",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "40220d8659bdd00a",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "4468bdd399fd0637",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "51fd0e40a3108b2b",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "5d3ab7539454657e",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "9b0d8de881a974a8",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "adaf93acdb453529",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "af82141f5ef1db44",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "bff32e6288147a73",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "every guard is kept for its own reason: Cutscene prop in the Ganon's Castle escape, can't be interacted with"
+  },
+  "DeathMountainCrater_Adult/HidingHole_Level_Hole_25_Prefab_784f": {
+    "map": "DeathMountainCrater",
+    "room": null,
+    "module": "HidingHole_Level_Hole_25_Prefab_784f",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "DMC Hammer Grotto Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "35d9643b196ce72d",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "ba2897381b33841c",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "DeathMountainCrater_Child/HidingHole_Level_Hole_25_Prefab_784f": {
+    "map": "DeathMountainCrater",
+    "room": null,
+    "module": "HidingHole_Level_Hole_25_Prefab_784f",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "DMC Hammer Grotto Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "415771e254ea6b6a",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "f04b57e715d9c818",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "DeathMountainTrail_Adult/HidingHole_Level_Hole_15_Prefab_96c7": {
+    "map": "DeathMountainTrail",
+    "room": null,
+    "module": "HidingHole_Level_Hole_15_Prefab_96c7",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "1fbcf412c0a42dab",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "5cbe9596ad156b75",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "b5d8ac55bcfb3dc3",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "db135620a238615a",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "f2c5c028fcf25e1e",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "DeathMountainTrail_Child/HidingHole_Level_Hole_15_Prefab_96c7": {
+    "map": "DeathMountainTrail",
+    "room": null,
+    "module": "HidingHole_Level_Hole_15_Prefab_96c7",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "0a6904d1a27c6157",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "7c24105ef26ff1ba",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "9d132207d433d726",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "d18c6f15cb596020",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "e66e45bcac1adae2",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "DesertColossus_Adult/HidingHole_Level_Hole_34_Prefab_05de": {
+    "map": "DesertColossus",
+    "room": null,
+    "module": "HidingHole_Level_Hole_34_Prefab_05de",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Colossus Grotto Beamos Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "1fb8e72052e7163a",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "3aa7a8ebe1bed714",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "463a11ce235257c4",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "4b28364f2d38220f",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "6cb11fd96af0346f",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "e323e21b0d9e20ba",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "DesertColossus_Child/HidingHole_Level_Hole_34_Prefab_05de": {
+    "map": "DesertColossus",
+    "room": null,
+    "module": "HidingHole_Level_Hole_34_Prefab_05de",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Colossus Grotto Beamos Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "3f3006c86431b57b",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "6488303da2d99fa0",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "67ba1fe3d1b31bfe",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "b846608897049b15",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "c93b6d9121bfc44c",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "d33baec4f0c793b5",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "DodongoCavern/DodongoCavern_Level_Room_16_Prefab_e9f3": {
+    "map": "DodongoCavern",
+    "room": 16,
+    "module": "DodongoCavern_Level_Room_16_Prefab_e9f3",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Dodongos Cavern Upper Lizalfos Chest"
+      ],
+      "exits": [],
+      "entries": [
+        "Dodongos Cavern Before Upper Lizalfos -> Dodongos Cavern Upper Lizalfos",
+        "Dodongos Cavern Far Bridge -> Dodongos Cavern Upper Lizalfos"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "155ce1b2ba5028cf",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "23456e4b5b005315",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "DodongoCavern/Gimmick_DodongoCavern_MiddleBoss01_2807": {
+    "map": "DodongoCavern",
+    "room": 5,
+    "module": "Gimmick_DodongoCavern_MiddleBoss01_2807",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Dodongos Cavern Lower Lizalfos Chest"
+      ],
+      "exits": [],
+      "entries": [
+        "Dodongos Cavern Lobby -> Dodongos Cavern Lower Right Side",
+        "Dodongos Cavern Torch Room -> Dodongos Cavern Lower Right Side"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "01fa0074fddbc182",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "9cbd9c524b24df87",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "FireTemple/FireTemple_Level_Room_03_Prefab_df07": {
+    "map": "FireTemple",
+    "room": 3,
+    "module": "FireTemple_Level_Room_03_Prefab_df07",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Fire Temple Flare Dancer Chest"
+      ],
+      "exits": [],
+      "entries": [
+        "Fire Temple Lower -> Fire Temple Lower Locked Door"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "ebc4852cbd574191",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "FireTemple/FireTemple_Level_Room_08_Prefab_eaab": {
+    "map": "FireTemple",
+    "room": 8,
+    "module": "FireTemple_Level_Room_08_Prefab_eaab",
+    "timed": false,
+    "opens": null,
+    "watches": [
+      {
+        "placement": "6a372fa5317e633f",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "8d321a438fafb3d9",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "9effe2166a308420",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "a0091eecc6f34d37",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "FireTemple/FireTemple_Level_Room_15_Prefab_e334": {
+    "map": "FireTemple",
+    "room": 15,
+    "module": "FireTemple_Level_Room_15_Prefab_e334",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Fire Temple Boss Key Chest",
+        "Fire Temple Flare Dancer Chest",
+        "Fire Temple GS Behind Hammer Boulder Before Flare Dancer BK Chest"
+      ],
+      "exits": [],
+      "entries": [
+        "Fire Temple Lower -> Fire Temple Lower Locked Door"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "524d8f690c11944a",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "7955892af6fcf0a2",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "8515bd766b65e010",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "a36a08d01e93953c",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "f8119818b5e22a95",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "fc367bdaeb7524ef",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "FireTemple/FireTemple_Level_Room_16_Prefab_82f8": {
+    "map": "FireTemple",
+    "room": 16,
+    "module": "FireTemple_Level_Room_16_Prefab_82f8",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "01c3318694586f9c",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "033a297f54acf7ed",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "183abc158edb3a84",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "34ca8b61e979579b",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "460cfbb46eea7096",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "6c99489c06ac01b2",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "9f0e0fef7795076f",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "cf7a5b1251302066",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "d83f3a9604aad4aa",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "dcbcfa1cf4cf712a",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "FireTemple/FireTemple_Level_Room_24_Prefab_44c0": {
+    "map": "FireTemple",
+    "room": 24,
+    "module": "FireTemple_Level_Room_24_Prefab_44c0",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Fire Temple Flame Maze Far Side -> Fire Temple Upper"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "f4abfb38bdc1276c",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ForestTemple/ForestTemple_Level_Room_02_Prefab_7182": {
+    "map": "ForestTemple",
+    "room": 2,
+    "module": "ForestTemple_Level_Room_02_Prefab_7182",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Forest Temple Amy and Meg"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "daa00fb5d8406818",
+        "reads": [
+          "Dead",
+          "IsReceiveAimTerror"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ForestTemple/ForestTemple_Level_Room_06_Prefab_61dc": {
+    "map": "ForestTemple",
+    "room": 4,
+    "module": "ForestTemple_Level_Room_06_Prefab_61dc",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Forest Temple First Stalfos Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "16bf797c856ddcc9",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "921691d2cb1ba63b",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ForestTemple/ForestTemple_Level_Room_06_Prefab_6b8c": {
+    "map": "ForestTemple",
+    "room": 17,
+    "module": "ForestTemple_Level_Room_06_Prefab_6b8c",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Forest Temple Bow Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "551f0ba3582714ea",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "d8eddfbe6a1d8c7b",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "eb8b927a5e5f64dc",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ForestTemple/ForestTemple_Level_Room_12_Prefab_5266": {
+    "map": "ForestTemple",
+    "room": 16,
+    "module": "ForestTemple_Level_Room_12_Prefab_5266",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Forest Temple Red Poe Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "0cc4a965c5f407fa",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "124c4eb93f9f58b0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ForestTemple/ForestTemple_Level_Room_13_Prefab_48cb": {
+    "map": "ForestTemple",
+    "room": 18,
+    "module": "ForestTemple_Level_Room_13_Prefab_48cb",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Forest Temple Blue Poe Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "137683de37a18db6",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "fa5d28c798924c0d",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: every guard is kept for its own reason: A Poe sister, goes with the Forest Temple pictures, A ghost in a Forest Temple picture, not an enemy"
+  },
+  "ForestTemple/ForestTemple_Level_Room_16_Prefab_90d8": {
+    "map": "ForestTemple",
+    "room": 25,
+    "module": "ForestTemple_Level_Room_16_Prefab_90d8",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Forest Temple Amy and Meg"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "0990b181d8f4b622",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "29b1a8e6dd216650",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ForestTemple/ForestTemple_Level_Room_18_Prefab_d8e6": {
+    "map": "ForestTemple",
+    "room": 22,
+    "module": "ForestTemple_Level_Room_18_Prefab_d8e6",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Forest Temple Floormaster Chest"
+      ],
+      "exits": [],
+      "entries": [
+        "Forest Temple Straightened Hall -> Forest Temple Outside Upper Ledge"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "d43b64999c272d7c",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ForestTemple/ForestTemple_Level_Room_21_Prefab_eac1": {
+    "map": "ForestTemple",
+    "room": 21,
+    "module": "ForestTemple_Level_Room_21_Prefab_eac1",
+    "timed": false,
+    "opens": null,
+    "watches": [
+      {
+        "placement": "7dec2b22d4367a1b",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "ad0b4c3f79a8d2b5",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: the kill only sets a flag that nothing is seen to read",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ForestTemple/ForestTemple_Level_Room_22_Prefab_c724": {
+    "map": "ForestTemple",
+    "room": 29,
+    "module": "ForestTemple_Level_Room_22_Prefab_c724",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Phantom Ganon"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "077c01e24c959871",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "285d33275b089b4e",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "3a80273ed020a52e",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "6c33d7661fab5dd6",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "every guard is left as it is"
+  },
+  "ForestTemple/ForestTemple_Level_Room_23_Prefab_7e31": {
+    "map": "ForestTemple",
+    "room": 11,
+    "module": "ForestTemple_Level_Room_23_Prefab_7e31",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "4d7e47789c6f2627",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_01_7087": {
+    "map": "GerudoFortress",
+    "room": null,
+    "module": "GerudoFortress_Common_Level_CarpenterSet_01_7087",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Hideout 1 Torch Jail Gerudo Key"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "2e80b41e9ebe9343",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: every guard is kept for its own reason: Guards a carpenter, story reasons"
+  },
+  "GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_02_328b": {
+    "map": "GerudoFortress",
+    "room": null,
+    "module": "GerudoFortress_Common_Level_CarpenterSet_02_328b",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Hideout 2 Torches Jail Gerudo Key"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "2cdf6faa5bb18cd9",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: every guard is kept for its own reason: Guards a carpenter, story reasons"
+  },
+  "GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_03_0f43": {
+    "map": "GerudoFortress",
+    "room": null,
+    "module": "GerudoFortress_Common_Level_CarpenterSet_03_0f43",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Hideout 3 Torches Jail Gerudo Key"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "ffd23a4fb97172e3",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: every guard is kept for its own reason: Guards a carpenter, story reasons"
+  },
+  "GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_04_1b17": {
+    "map": "GerudoFortress",
+    "room": null,
+    "module": "GerudoFortress_Common_Level_CarpenterSet_04_1b17",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Hideout 4 Torches Jail Gerudo Key"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "be8cc954382545d3",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: every guard is kept for its own reason: Guards a carpenter, story reasons"
+  },
+  "GerudoFortress_Adult/GerudoFortress_Level_Room_02_5d06": {
+    "map": "GerudoFortress",
+    "room": null,
+    "module": "GerudoFortress_Level_Room_02_5d06",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "c3a2509caa6a291a",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "GerudoTrainingGround/GerudoTrainingGround_Level_Room_01_Prefab_dd8b": {
+    "map": "GerudoTrainingGround",
+    "room": 1,
+    "module": "GerudoTrainingGround_Level_Room_01_Prefab_dd8b",
+    "timed": true,
+    "opens": {
+      "locations": [
+        "Gerudo Training Ground Stalfos Chest"
+      ],
+      "exits": [
+        "Gerudo Training Ground Lobby -> Gerudo Training Ground Boulder Room"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "616fc451aa0773c2",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "aa5bb8f42e25b8ef",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "ae9492a5cba255ac",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "fc0e11f3bbc80a83",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "GerudoTrainingGround/GerudoTrainingGround_Level_Room_03_Prefab_9aa9": {
+    "map": "GerudoTrainingGround",
+    "room": 3,
+    "module": "GerudoTrainingGround_Level_Room_03_Prefab_9aa9",
+    "timed": true,
+    "opens": {
+      "locations": [
+        "Gerudo Training Ground Before Heavy Block Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "179c11d66d11584d",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "4701ac950da685ba",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "5c68565daaa00f8f",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "75ea604bc3edb8b3",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "7c4da02c124c27df",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "885322e72c3749e9",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "eb851e9f9e513d1a",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "eeec48c556250c8d",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "GerudoTrainingGround/GerudoTrainingGround_Level_Room_05_Prefab_0136": {
+    "map": "GerudoTrainingGround",
+    "room": 5,
+    "module": "GerudoTrainingGround_Level_Room_05_Prefab_0136",
+    "timed": true,
+    "opens": {
+      "locations": [
+        "Gerudo Training Ground Hammer Room Clear Chest",
+        "Gerudo Training Ground Hammer Room Switch Chest"
+      ],
+      "exits": [],
+      "entries": [
+        "Gerudo Training Ground Lava Room Front -> Gerudo Training Ground Hammer Room",
+        "Gerudo Training Ground Lava Room Back -> Gerudo Training Ground Hammer Room",
+        "Gerudo Training Ground Eye Statue Lower -> Gerudo Training Ground Hammer Room"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "5dc030aa22a9ffa0",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "abf57f930bd44998",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "c163e64f2d60393b",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "ebd23f380f965bb7",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "GerudoTrainingGround/GerudoTrainingGround_Level_Room_07_Prefab_13f4": {
+    "map": "GerudoTrainingGround",
+    "room": 7,
+    "module": "GerudoTrainingGround_Level_Room_07_Prefab_13f4",
+    "timed": true,
+    "opens": {
+      "locations": [
+        "Gerudo Training Ground Beamos Chest"
+      ],
+      "exits": [
+        "Gerudo Training Ground Lobby -> Gerudo Training Ground Lava Room Front"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "27cbb357d566f0a0",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "a6aa0af23fc39f5a",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "ad051e44b41ff806",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "GerudoTrainingGround/GerudoTrainingGround_Level_Room_09_Prefab_7295": {
+    "map": "GerudoTrainingGround",
+    "room": 9,
+    "module": "GerudoTrainingGround_Level_Room_09_Prefab_7295",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "411d64312650d522",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "c5a683a08b56c83b",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "GerudoTrainingGround/GerudoTrainingGround_Level_Room_10_Prefab_8aa0": {
+    "map": "GerudoTrainingGround",
+    "room": 10,
+    "module": "GerudoTrainingGround_Level_Room_10_Prefab_8aa0",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Gerudo Training Ground Heavy Block Fifth Chest",
+        "Gerudo Training Ground Heavy Block First Chest",
+        "Gerudo Training Ground Heavy Block Fourth Chest",
+        "Gerudo Training Ground Heavy Block Second Chest",
+        "Gerudo Training Ground Heavy Block Third Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "04395edbb6af96a9",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "aa2d82a821884e6e",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "dfee12fb90c7343a",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "GerudoValley_Adult/HidingHole_Level_Hole_32_Prefab_cc81": {
+    "map": "GerudoValley",
+    "room": null,
+    "module": "HidingHole_Level_Hole_32_Prefab_cc81",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "3861be82956e5493",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "5eccc95f1d7647b5",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "6e2c5ffef7abc5b6",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "GerudoValley_Child/HidingHole_Level_Hole_32_Prefab_cc81": {
+    "map": "GerudoValley",
+    "room": null,
+    "module": "HidingHole_Level_Hole_32_Prefab_cc81",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "8915b6e533dae1fb",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "a77085caa2baf052",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "a7980793fddf48e6",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "Graveyard_Adult/RoyalFamilyTomb_Common_eea8": {
+    "map": "Graveyard",
+    "room": null,
+    "module": "RoyalFamilyTomb_Common_eea8",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Graveyard Royal Familys Tomb Chest",
+        "Song from Royal Familys Tomb"
+      ],
+      "exits": [],
+      "entries": [
+        "Graveyard -> Graveyard Royal Familys Tomb"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "2c5344aa5c222122",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "7fdbd27c11f2e642",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "872a90fd372ab15a",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "ad07f740d5917d08",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "Graveyard_Child/RoyalFamilyTomb_Common_eea8": {
+    "map": "Graveyard",
+    "room": null,
+    "module": "RoyalFamilyTomb_Common_eea8",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Graveyard Royal Familys Tomb Chest",
+        "Song from Royal Familys Tomb"
+      ],
+      "exits": [],
+      "entries": [
+        "Graveyard -> Graveyard Royal Familys Tomb"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "30843dad7976f0fa",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "62a0218c021047f1",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "9b68efc6a861c030",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "b8a209d8a2f24c4d",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "HyruleField_Adult/HidingHole_Level_Hole_03_Prefab_596b": {
+    "map": "HyruleField",
+    "room": null,
+    "module": "HidingHole_Level_Hole_03_Prefab_596b",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "24c0f175a8f66a37",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "HyruleField_Adult/HidingHole_Level_Hole_05_Prefab_2926": {
+    "map": "HyruleField",
+    "room": null,
+    "module": "HidingHole_Level_Hole_05_Prefab_2926",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "HF Storms Grotto Near Kakariko Redead Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "647526c5a3969bd4",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "7150665e29c7b4f4",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "HyruleField_Adult/HidingHole_Level_Hole_06_Prefab_595b": {
+    "map": "HyruleField",
+    "room": null,
+    "module": "HidingHole_Level_Hole_06_Prefab_595b",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "d1085e191c34dfc8",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "HyruleField_Adult/HidingHole_Level_Hole_07_Prefab_131c": {
+    "map": "HyruleField",
+    "room": null,
+    "module": "HidingHole_Level_Hole_07_Prefab_131c",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "f4f5be47384440cb",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "HyruleField_Child/HidingHole_Level_Hole_03_Prefab_596b": {
+    "map": "HyruleField",
+    "room": null,
+    "module": "HidingHole_Level_Hole_03_Prefab_596b",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "bee2f96a24f42b0a",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "HyruleField_Child/HidingHole_Level_Hole_05_Prefab_2926": {
+    "map": "HyruleField",
+    "room": null,
+    "module": "HidingHole_Level_Hole_05_Prefab_2926",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "HF Storms Grotto Near Kakariko Redead Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "9f9e01b1af38fc50",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "c377414e21712d70",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "HyruleField_Child/HidingHole_Level_Hole_06_Prefab_595b": {
+    "map": "HyruleField",
+    "room": null,
+    "module": "HidingHole_Level_Hole_06_Prefab_595b",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "bf3e93709091a49e",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "HyruleField_Child/HidingHole_Level_Hole_07_Prefab_131c": {
+    "map": "HyruleField",
+    "room": null,
+    "module": "HidingHole_Level_Hole_07_Prefab_131c",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "71f7a4beb586811d",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "HyruleField_Child/HyruleField_Child_Level_Prefab_29fc": {
+    "map": "HyruleField",
+    "room": null,
+    "module": "HyruleField_Child_Level_Prefab_29fc",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "HF GS South Scrub Area Grotto"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "72b6e53cd0b0cdb1",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "IceCavern/IceCavern_Level_Room_01_Prefab_38f7": {
+    "map": "IceCavern",
+    "room": 1,
+    "module": "IceCavern_Level_Room_01_Prefab_38f7",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Ice Cavern Beginning -> Ice Cavern Spinning Scythe Room"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "0d91c16e19a8d11e",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "3c5e8c2264345204",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "7e9ca9e397557518",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "IceCavern/IceCavern_Level_Room_04_Prefab_2b51": {
+    "map": "IceCavern",
+    "room": 10,
+    "module": "IceCavern_Level_Room_04_Prefab_2b51",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Ice Cavern Iron Boots Chest"
+      ],
+      "exits": [],
+      "entries": [
+        "Ice Cavern Behind Ice Walls -> Ice Cavern End"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "d6b7c249e2fea293",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "InsideGanonCastle/InsideGanonCastle_Level_Room_02_Prefab_f5b3": {
+    "map": "InsideGanonCastle",
+    "room": 2,
+    "module": "InsideGanonCastle_Level_Room_02_Prefab_f5b3",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Ganons Castle Forest Trial Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "57232133bebcbd40",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "d8a6681ce4c4b4ea",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "InsideGanonCastle/InsideGanonCastle_Level_Room_12_Prefab_6f15": {
+    "map": "InsideGanonCastle",
+    "room": 12,
+    "module": "InsideGanonCastle_Level_Room_12_Prefab_6f15",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Ganons Castle Light Trial Invisible Enemies Chest"
+      ],
+      "exits": [],
+      "entries": [
+        "Ganons Castle Main -> Ganons Castle Light Trial"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "25df4046561d2f54",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "6c076e3bb1614d72",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "732049a8a14ceb24",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "b846716cb9424adf",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "InsideGanonCastle/InsideGanonCastle_Level_Room_17_Prefab_396d": {
+    "map": "InsideGanonCastle",
+    "room": 17,
+    "module": "InsideGanonCastle_Level_Room_17_Prefab_396d",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "01d23f46e30c2c85",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "164b76c70f673f9b",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "216a1a0c23fe2a45",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "2a457ff51d695e73",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "5def27ea37279e39",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "7a31decf81854833",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "7bbfd5f0fee1df36",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "9360737c9b818fbd",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "98c0b68d138afa85",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "d4983cde9534a161",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "f12b951fe45ab14a",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "fb671b27190cbe84",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths (the Defeat_Ganon event flow only makes them appear when a fake sun switch is hit)",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "InsideGanonCastle/InsideGanonCastle_Level_Room_17_Prefab_94b3": {
+    "map": "InsideGanonCastle",
+    "room": 17,
+    "module": "InsideGanonCastle_Level_Room_17_Prefab_94b3",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Ganons Castle Spirit Trial Crystal Switch Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "16ad0a48fa885da2",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "2dbdca0357821c33",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "InsideGanonCastle/InsideGanonCastle_Level_Room_20_Prefab_d2ed": {
+    "map": "InsideGanonCastle",
+    "room": 20,
+    "module": "InsideGanonCastle_Level_Room_20_Prefab_d2ed",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Ganons Tower Boss Key Chest"
+      ],
+      "exits": [
+        "Ganons Castle Tower -> Ganons Castle Tower Below Boss"
+      ],
+      "entries": [
+        "Ganons Castle Main -> Ganons Castle Tower",
+        "Farores Wind Warp -> Ganons Castle Tower"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "7630f82c1de2b52e",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "f4fa6f881116cdf3",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "InsideGanonCastle/InsideGanonCastle_Level_Room_22_Prefab_f5f8": {
+    "map": "InsideGanonCastle",
+    "room": 22,
+    "module": "InsideGanonCastle_Level_Room_22_Prefab_f5f8",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Ganons Tower Boss Key Chest"
+      ],
+      "exits": [
+        "Ganons Castle Tower -> Ganons Castle Tower Below Boss"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "42e984907f639cad",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "667f356682c6155a",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "InsideGanonCastle/InsideGanonCastle_Level_Room_24_Prefab_6066": {
+    "map": "InsideGanonCastle",
+    "room": 24,
+    "module": "InsideGanonCastle_Level_Room_24_Prefab_6066",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Ganons Tower Boss Key Chest"
+      ],
+      "exits": [
+        "Ganons Castle Tower -> Ganons Castle Tower Below Boss"
+      ],
+      "entries": [
+        "Ganons Castle Main -> Ganons Castle Tower",
+        "Farores Wind Warp -> Ganons Castle Tower"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "489228920fa0060b",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "6b81391bef01efe8",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_06_Prefab_336b": {
+    "map": "InsideJabuJabuBelly",
+    "room": 6,
+    "module": "InsideJabuJabuBelly_Level_Room_06_Prefab_336b",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Jabu Jabus Belly Depths -> Jabu Jabus Belly Past Big Octo"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "e86cb93bc02db550",
+        "reads": [
+          "IsDeathEventPlay",
+          "ReverseRotate",
+          "Rotate"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "untested"
+  },
+  "InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_08_Prefab_da71": {
+    "map": "InsideJabuJabuBelly",
+    "room": 8,
+    "module": "InsideJabuJabuBelly_Level_Room_08_Prefab_da71",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Jabu Jabus Belly Depths -> Jabu Jabus Belly Past Big Octo"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "00318ae0175d94a1",
+        "reads": [
+          "Dead",
+          "IsWaitState"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "315d3ae3f96db58c",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "dc2c5f2130084b8c",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: kept room: a Jabu tentacle room: its module reads IsWaitState"
+  },
+  "InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_09_Prefab_32ab": {
+    "map": "InsideJabuJabuBelly",
+    "room": 9,
+    "module": "InsideJabuJabuBelly_Level_Room_09_Prefab_32ab",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Jabu Jabus Belly Boomerang Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "3810f14b8e15a6c1",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "472e145ca0c9f529",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "c496d4373a9d7f3e",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "e654ab3bfc05c0d9",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_10_Prefab_5540": {
+    "map": "InsideJabuJabuBelly",
+    "room": 10,
+    "module": "InsideJabuJabuBelly_Level_Room_10_Prefab_5540",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Jabu Jabus Belly Main -> Jabu Jabus Belly Depths"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "15e6223d49a03d63",
+        "reads": [
+          "IsDeadNotDelay",
+          "IsWaitState"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: kept room: a Jabu tentacle room: its module reads IsWaitState; every guard is kept for its own reason: Its death clears a tentacle blocking the way elsewhere"
+  },
+  "InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_11_Prefab_3361": {
+    "map": "InsideJabuJabuBelly",
+    "room": 11,
+    "module": "InsideJabuJabuBelly_Level_Room_11_Prefab_3361",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Jabu Jabus Belly Main -> Jabu Jabus Belly Depths"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "2e34efb745d49505",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "3725aa60dde551a6",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "61128541d15e99d4",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "e3de86ad3e5f9078",
+        "reads": [
+          "Dead",
+          "IsWaitState"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "f991e1c978ab4c95",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: the room opened with five Wolfos, but DieObstacleTentacle_Blue stayed 0: the blue tentacle blocking the way elsewhere may stay"
+  },
+  "InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_12_Prefab_1d03": {
+    "map": "InsideJabuJabuBelly",
+    "room": 12,
+    "module": "InsideJabuJabuBelly_Level_Room_12_Prefab_1d03",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Jabu Jabus Belly Compass Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "21fcd12aca67cc22",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "33edf14d7e19adc1",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "3716f5d5afc4aee3",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "3fd610e2262b5ab9",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "42633b45e3e539be",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "6793e7a54ec99307",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "b4b11a85bb200f01",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "cdaa8e29999a2b15",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "f1f846db3b3ddf73",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "InsideTheDekuTree/InsideTheDekuTree_Level_Room_A_Prefab_66a2": {
+    "map": "InsideTheDekuTree",
+    "room": 0,
+    "module": "InsideTheDekuTree_Level_Room_A_Prefab_66a2",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "0293d137329d8d91",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "25e1714259d371a1",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "e098f6643e3f6005",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "KokiriForest_Adult/HidingHole_Level_Hole_01_Prefab_8f2e": {
+    "map": "KokiriForest",
+    "room": null,
+    "module": "HidingHole_Level_Hole_01_Prefab_8f2e",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "783b8992ce40cc03",
+        "reads": [
+          "IsAllSpotLightOff",
+          "IsSpotLightOn"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "7e432fa8180b1382",
+        "reads": [
+          "Dead",
+          "IsAllSpotLightOff",
+          "IsSpotLightOn"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "f5f713563d5db41f",
+        "reads": [
+          "IsAllSpotLightOff",
+          "IsSpotLightOn"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "every guard is kept for its own reason: Part of the Deku Scrub brothers minigame, a Deku Scrub or its leaf prop: not an ordinary enemy"
+  },
+  "KokiriForest_Child/HidingHole_Level_Hole_01_Prefab_8f2e": {
+    "map": "KokiriForest",
+    "room": null,
+    "module": "HidingHole_Level_Hole_01_Prefab_8f2e",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "1ecd1043f21dc0b2",
+        "reads": [
+          "IsAllSpotLightOff",
+          "IsSpotLightOn"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "8af1fb9d49d1185c",
+        "reads": [
+          "IsAllSpotLightOff",
+          "IsSpotLightOn"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "a46d124b198abdc1",
+        "reads": [
+          "Dead",
+          "IsAllSpotLightOff",
+          "IsSpotLightOn"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "every guard is kept for its own reason: Part of the Deku Scrub brothers minigame, a Deku Scrub or its leaf prop: not an ordinary enemy"
+  },
+  "SacredForestMeadow_Adult/HidingHole_Level_Hole_21_Prefab_6c91": {
+    "map": "SacredForestMeadow",
+    "room": null,
+    "module": "HidingHole_Level_Hole_21_Prefab_6c91",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "SFM Wolfos Grotto Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "5e3d1dcec452f0fd",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "8831c7d633ff5c3d",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "SacredForestMeadow_Adult/SacredForestMeadow_Adult_Prefab_3b74": {
+    "map": "SacredForestMeadow",
+    "room": null,
+    "module": "SacredForestMeadow_Adult_Prefab_3b74",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "4c269f430bf0ff99",
+        "reads": [
+          "Logic_Alive"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "SacredForestMeadow_Child/Gimmick_DefeatEnemy_Open_03_c235": {
+    "map": "SacredForestMeadow",
+    "room": null,
+    "module": "Gimmick_DefeatEnemy_Open_03_c235",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "SFM Entryway -> Sacred Forest Meadow"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "82e1f3f2e79cdd94",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "SacredForestMeadow_Child/HidingHole_Level_Hole_21_Prefab_6c91": {
+    "map": "SacredForestMeadow",
+    "room": null,
+    "module": "HidingHole_Level_Hole_21_Prefab_6c91",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "SFM Wolfos Grotto Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "296bca0720ab2c6f",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "80c7f07df88e6030",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ShadowTemple/ShadowTemple_Level_Room_B1F_C_Prefab_95d1": {
+    "map": "ShadowTemple",
+    "room": 3,
+    "module": "ShadowTemple_Level_Room_B1F_C_Prefab_95d1",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Shadow Temple Map Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "1eb355d5ec718e75",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "72ae1363f5f734fa",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "fe14030826f02f2e",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ShadowTemple/ShadowTemple_Level_Room_B1F_D_Prefab_8ce8": {
+    "map": "ShadowTemple",
+    "room": 4,
+    "module": "ShadowTemple_Level_Room_B1F_D_Prefab_8ce8",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Shadow Temple Hover Boots Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "0804b2459cc25fd9",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "24dad098801ca2cb",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "3917ee828d1c3f45",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "3c4a91ddcb66579a",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "435e9e950cbb2c5d",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "4d9d48a7207fdd11",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "5bcbcf1cc0d56a13",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ShadowTemple/ShadowTemple_Level_Room_B2F_B_Prefab_3238": {
+    "map": "ShadowTemple",
+    "room": 7,
+    "module": "ShadowTemple_Level_Room_B2F_B_Prefab_3238",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Shadow Temple Compass Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "4093cb0e670d2c01",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "9e3d5b6579caa457",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: every guard is kept for its own reason: A Gibdo in a coffin stays as it is"
+  },
+  "ShadowTemple/ShadowTemple_Level_Room_B3FB4F_D_Prefab_3462": {
+    "map": "ShadowTemple",
+    "room": 10,
+    "module": "ShadowTemple_Level_Room_B3FB4F_D_Prefab_3462",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Shadow Temple GS Invisible Blades Room",
+        "Shadow Temple Invisible Blades Invisible Chest",
+        "Shadow Temple Invisible Blades Visible Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "1c2e21b8307eaa25",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "b8f919610656d262",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "d6936c470ce10426",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "e054114ca68f1a49",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ShadowTemple/ShadowTemple_Level_Room_B3FB4F_F_Prefab_6cf3": {
+    "map": "ShadowTemple",
+    "room": 13,
+    "module": "ShadowTemple_Level_Room_B3FB4F_F_Prefab_6cf3",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Shadow Temple Invisible Spikes -> Shadow Temple Wind Tunnel"
+      ],
+      "entries": [
+        "Shadow Temple Invisible Spikes -> Shadow Temple Wind Tunnel",
+        "Shadow Temple After Wind -> Shadow Temple Wind Tunnel"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "687d9f8fc2a66530",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "6a094e28f9f1261d",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "daf60389b03332ec",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "eaee25f9c22524f5",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: the room's place behind the key door is not proven"
+  },
+  "ShadowTemple/ShadowTemple_Level_Room_B3FB4F_H_Prefab_2671": {
+    "map": "ShadowTemple",
+    "room": 15,
+    "module": "ShadowTemple_Level_Room_B3FB4F_H_Prefab_2671",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Shadow Temple Wind Tunnel -> Shadow Temple After Wind"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "08ba8b12d7df10cb",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "440a59367dbd98d3",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ShadowTemple/ShadowTemple_Level_Room_B3FB4F_I_Prefab_ff08": {
+    "map": "ShadowTemple",
+    "room": 16,
+    "module": "ShadowTemple_Level_Room_B3FB4F_I_Prefab_ff08",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Shadow Temple After Wind Enemy Chest",
+        "Shadow Temple After Wind Hidden Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "9d5b52febbc87f14",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "e212915b8d50fcc7",
+        "reads": [
+          "Dead",
+          "IsDeadNotDelay"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: every guard is kept for its own reason: A Gibdo in a coffin stays as it is"
+  },
+  "ShadowTemple/ShadowTemple_Level_Room_B3FB4F_J_Prefab_0d87": {
+    "map": "ShadowTemple",
+    "room": 17,
+    "module": "ShadowTemple_Level_Room_B3FB4F_J_Prefab_0d87",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "333a59b46b74422f",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "74d22224d4c1f770",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: the boat sails and docks on Departure without waiting for the Stalfos; their death only sets DreamWorld_DefeatStalfos (unread) and switches challenge step BattleOnShip back to MeetBoss",
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "every guard is kept for its own reason: The Shadow Temple ship's two Stalfos, story reasons"
+  },
+  "ShadowTemple/ShadowTemple_Level_Room_B3FB4F_L_Prefab_96ae": {
+    "map": "ShadowTemple",
+    "room": 21,
+    "module": "ShadowTemple_Level_Room_B3FB4F_L_Prefab_96ae",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Shadow Temple Invisible Floormaster Chest"
+      ],
+      "exits": [],
+      "entries": [
+        "Shadow Temple Boat -> Shadow Temple Beyond Boat"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "94218796c2fd990e",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "ShadowTemple/ShadowTemple_Level_Room_B3FB4F_M_Prefab_dd4b": {
+    "map": "ShadowTemple",
+    "room": 19,
+    "module": "ShadowTemple_Level_Room_B3FB4F_M_Prefab_dd4b",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "2cc20d41f844420e",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "4461679699662532",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "SpiritTemple/SpiritTemple_Level_Room_02_Prefab_7258": {
+    "map": "SpiritTemple",
+    "room": 1,
+    "module": "SpiritTemple_Level_Room_02_Prefab_7258",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Spirit Temple Lobby -> Child Spirit Temple Beyond Metal Bridges",
+        "Spirit Temple Lobby -> Child Spirit Before Locked Door"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "0dd2a1950388164c",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "1dd1b5f2fdfa4ebe",
+        "reads": [
+          "Dead",
+          "IsSleep"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "aebf6a6bacaad2bd",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "b3c932fa61b390d5",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "d6a640e6a41d6bfd",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "SpiritTemple/SpiritTemple_Level_Room_03_Prefab_e2d9": {
+    "map": "SpiritTemple",
+    "room": 2,
+    "module": "SpiritTemple_Level_Room_03_Prefab_e2d9",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "0607908c0bc81f0b",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "3012e6a831bf64c5",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "SpiritTemple/SpiritTemple_Level_Room_04_03_Prefab_cba7": {
+    "map": "SpiritTemple",
+    "room": 3,
+    "module": "SpiritTemple_Level_Room_04_03_Prefab_cba7",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "88469fe528b25caa",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "untested"
+  },
+  "SpiritTemple/SpiritTemple_Level_Room_12_Prefab_036c": {
+    "map": "SpiritTemple",
+    "room": 11,
+    "module": "SpiritTemple_Level_Room_12_Prefab_036c",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Spirit Temple Silver Gauntlets Chest"
+      ],
+      "exits": [
+        "Spirit Temple Central Chamber -> Desert Colossus Hands"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "6e0f7c7c3a1593c4",
+        "reads": [
+          "Dead",
+          "IsBattle",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "SpiritTemple/SpiritTemple_Level_Room_19_Prefab_c32c": {
+    "map": "SpiritTemple",
+    "room": 18,
+    "module": "SpiritTemple_Level_Room_19_Prefab_c32c",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "4ea801cbd839959f",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "SpiritTemple/SpiritTemple_Level_Room_22_01_Prefab_7277": {
+    "map": "SpiritTemple",
+    "room": 21,
+    "module": "SpiritTemple_Level_Room_22_01_Prefab_7277",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Spirit Temple Anubis Room -> Spirit Temple Beyond Anubis Room"
+      ],
+      "entries": [
+        "Spirit Temple Anubis Room -> Spirit Temple Beyond Anubis Room"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "3698ad7b07eec05e",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "602182eceb4277a0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "afea6c78fd74fbdb",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "d182cfa4dd559382",
+        "reads": [
+          "Dead"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "SpiritTemple/SpiritTemple_Level_Room_23_Prefab_b55c": {
+    "map": "SpiritTemple",
+    "room": 22,
+    "module": "SpiritTemple_Level_Room_23_Prefab_b55c",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Spirit Temple Hallway Left Invisible Chest",
+        "Spirit Temple Hallway Right Invisible Chest",
+        "Spirit Temple Mirror Shield Chest"
+      ],
+      "exits": [],
+      "entries": [
+        "Spirit Temple Anubis Room -> Spirit Temple Beyond Anubis Room"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "4ba55f82dad67729",
+        "reads": [
+          "Dead",
+          "IsPreDeath"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "5013e9967f71bb13",
+        "reads": [
+          "Dead",
+          "IsPreDeath"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "b42b1b750470fad3",
+        "reads": [
+          "Dead",
+          "IsPreDeath",
+          "Logic_Alive"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "kept room: the Armos step-switch room: its module reads IsSleep, which only an Armos node has; every guard is kept for its own reason: The Spirit Temple room 22 Armos are part of a puzzle"
+  },
+  "SpiritTemple/SpiritTemple_Level_Room_25_Prefab_1804": {
+    "map": "SpiritTemple",
+    "room": 24,
+    "module": "SpiritTemple_Level_Room_25_Prefab_1804",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Spirit Temple Mirror Shield Chest"
+      ],
+      "exits": [],
+      "entries": [
+        "Spirit Temple Anubis Room -> Spirit Temple Beyond Anubis Room"
+      ]
+    },
+    "watches": [
+      {
+        "placement": "b3407d11a768ae6c",
+        "reads": [
+          "Dead",
+          "IsBattle",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "SpiritTemple/SpiritTemple_Level_Room_30_Prefab_21e0": {
+    "map": "SpiritTemple",
+    "room": 29,
+    "module": "SpiritTemple_Level_Room_30_Prefab_21e0",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Spirit Temple Boss Key Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "2f272eab478c992f",
+        "reads": [
+          "Dead",
+          "IsAttack"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: every guard is kept for its own reason: A fake door, not an enemy"
+  },
+  "SpiritTemple/SpiritTemple_Level_Room_33_Prefab_b8ec": {
+    "map": "SpiritTemple",
+    "room": 32,
+    "module": "SpiritTemple_Level_Room_33_Prefab_b8ec",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Spirit Temple Big Mirror Room -> Spirit Temple Before Boss"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "c0da347b6bad5545",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: every guard is kept for its own reason: Nabooru's Iron Knuckle, story reasons"
+  },
+  "SpiritTemple/SpiritTemple_Level_Room_34_Prefab_90de": {
+    "map": "SpiritTemple",
+    "room": 33,
+    "module": "SpiritTemple_Level_Room_34_Prefab_90de",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Twinrova"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "3e55fddd33d177b4",
+        "reads": [
+          "IsEnableFireField",
+          "IsEnableIceField"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "every guard is left as it is"
+  },
+  "WaterTemple/WaterTemple_Level_Room_02_Prefab_b51d": {
+    "map": "WaterTemple",
+    "room": 2,
+    "module": "WaterTemple_Level_Room_02_Prefab_b51d",
+    "timed": false,
+    "opens": null,
+    "watches": [
+      {
+        "placement": "263bdbdc0e801b68",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "5eee4fec87940cc0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "ae096987198c2824",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "c49f1804fd042fa4",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: the kill only sets a flag that nothing is seen to read",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "WaterTemple/WaterTemple_Level_Room_06_Prefab_4b17": {
+    "map": "WaterTemple",
+    "room": 6,
+    "module": "WaterTemple_Level_Room_06_Prefab_4b17",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "31aae5d1692e5529",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "8439586825894188",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "87376287b68eff0b",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "c06bdc295c9c04ac",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "e01e13b2d518bb12",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "f7e48e7ca54be316",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: the kill only sets a flag that nothing is seen to read",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "WaterTemple/WaterTemple_Level_Room_10_Prefab_5812": {
+    "map": "WaterTemple",
+    "room": 10,
+    "module": "WaterTemple_Level_Room_10_Prefab_5812",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "1f3a866c017dbf42",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "addb2f749646fa73",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "bb20b521e933092a",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: the kill only sets a flag that nothing is seen to read",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "WaterTemple/WaterTemple_Level_Room_14_Prefab_d46b": {
+    "map": "WaterTemple",
+    "room": 14,
+    "module": "WaterTemple_Level_Room_14_Prefab_d46b",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "2076c25e2dd6c8dc",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "3dae107c456eb5b6",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "6bf4ac4b4d48bcb9",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "9ffbe1e3f2b37eb4",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "c42439d58130197c",
+        "reads": [],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: nothing reads these enemies' deaths",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "WaterTemple/WaterTemple_Level_Room_15_Prefab_692d": {
+    "map": "WaterTemple",
+    "room": 15,
+    "module": "WaterTemple_Level_Room_15_Prefab_692d",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "04a5e7a54cfee0b2",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "ad38cd0218194092",
+        "reads": [],
+        "counted": false
+      },
+      {
+        "placement": "e793836a093ced12",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": false,
+    "not_a_gate_reason": "not a gate: the kill only sets a flag that nothing is seen to read",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "WaterTemple/WaterTemple_Level_Room_18_Prefab_944d": {
+    "map": "WaterTemple",
+    "room": 18,
+    "module": "WaterTemple_Level_Room_18_Prefab_944d",
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Water Temple Torches Chest"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "2ee9779f4f50fbb0",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "6a94d24eb4fdb673",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      },
+      {
+        "placement": "9aadac42596b8380",
+        "reads": [
+          "Dead"
+        ],
+        "counted": false
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
+  },
+  "WaterTemple/WaterTemple_Level_Room_22_Prefab_84cd": {
+    "map": "WaterTemple",
+    "room": 22,
+    "module": "WaterTemple_Level_Room_22_Prefab_84cd",
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Water Temple Falling Platform Room -> Water Temple Dark Link Region"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "4974202072beaec6",
+        "reads": [
+          "Dead",
+          "IsBattling",
+          "IsDeathEventPlay"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: Wolfos death does not clear the room (no cutscene, door shut)"
+  },
+  "extra/gate_01": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "SacredForestMeadow",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [
+        "Song from Saria",
+        "SFM Saria Gossip Stone"
+      ],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/01/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "the passage out of the Sacred Forest Meadow's scrub lane",
+      "map": "SacredForestMeadow_Child",
+      "walls": [
+        [
+          [
+            -8.13,
+            114.46,
+            -82.57
+          ],
+          [
+            -5.03,
+            114.47,
+            -82.57
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Scrub_Mad",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -6.4,
+          103.81,
+          -53.4
+        ],
+        "half": [
+          10.0,
+          10.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_02": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "DeathMountainTrail",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [
+        "DMT GS Bean Patch"
+      ],
+      "exits": [
+        "Kak Behind Gate -> Death Mountain",
+        "Death Mountain -> Dodongos Cavern Beginning",
+        "Death Mountain -> DMT Storms Grotto"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/02/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "the Death Mountain Trail below the Dodongo's Cavern path",
+      "map": "DeathMountainTrail_Child",
+      "walls": [
+        [
+          [
+            -52.85,
+            106.91,
+            -2.46
+          ],
+          [
+            -47.86,
+            106.93,
+            -0.56
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Dodongo",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -54.67,
+          104.8,
+          6.39
+        ],
+        "half": [
+          9.974363,
+          2.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_03": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "ZoraRiver",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "ZR Front -> Zora River"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/03/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "Zora's River before the Bean Seller",
+      "map": "ZoraRiver_Child",
+      "walls": [
+        [
+          [
+            -60.62,
+            100.11,
+            -8.67
+          ],
+          [
+            -64.0,
+            99.85,
+            -7.09
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Lizalfos",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -64.05,
+          98.71,
+          -14.09
+        ],
+        "half": [
+          2.4812033,
+          2.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_04": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "ZoraRiver",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Zora River -> ZR Front"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/04/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "Zora's River, the second narrows",
+      "map": "ZoraRiver_Child",
+      "walls": [
+        [
+          [
+            -25.79,
+            107.46,
+            -23.17
+          ],
+          [
+            -23.86,
+            107.72,
+            -26.27
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Lizalfos",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -18.84,
+          105.01,
+          -18.5
+        ],
+        "half": [
+          2.0,
+          5.9985266
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_05": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "ZoraRiver",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "ZR Front -> Zora River"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/05/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/05/1",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "Zora's River, the upper narrows",
+      "map": "ZoraRiver_Child",
+      "walls": [
+        [
+          [
+            61.43,
+            108.87,
+            -21.08
+          ],
+          [
+            60.85,
+            108.64,
+            -14.65
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Lizalfos",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          34.73,
+          105.31,
+          -24.81
+        ],
+        "half": [
+          10.0,
+          10.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_06": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "KokiriForest",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Kokiri Forest -> KF Outside Deku Tree"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "2aeff97ee0b5388c",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "fc29187ae9e8945e",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "the path from Kokiri Forest to the Deku Tree",
+      "map": "KokiriForest_Child",
+      "walls": [
+        [
+          [
+            45.09,
+            113.77,
+            -26.27
+          ],
+          [
+            45.43,
+            112.83,
+            -19.5
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": null,
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": true,
+      "held": false,
+      "spot": [
+        38.26,
+        113.25,
+        -17.34
+      ],
+      "zone": {
+        "center": [
+          38.26,
+          112.25,
+          -17.34
+        ],
+        "half": [
+          3.271854,
+          10.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_07": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "LostWood",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": null,
+    "watches": [
+      {
+        "placement": "extra/gate/07/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: held in gates.rs (HELD = [7]), never built or played; trace when it is released",
+    "barrier": {
+      "name": "the Lost Woods, east passage",
+      "map": "LostWood_Child",
+      "walls": [
+        [
+          [
+            28.81,
+            100.18,
+            -50.21
+          ],
+          [
+            28.86,
+            100.23,
+            -45.78
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Wolfos",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": true,
+      "zone": {
+        "center": [
+          19.39,
+          98.67,
+          -48.13
+        ],
+        "half": [
+          5.830385,
+          10.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_09": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "LostWood",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Kokiri Forest -> Lost Woods"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/09/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "the Lost Woods, both doors of the small room",
+      "map": "LostWood_Child",
+      "walls": [
+        [
+          [
+            -4.49,
+            100.3,
+            2.16
+          ],
+          [
+            -4.45,
+            100.19,
+            -2.56
+          ]
+        ],
+        [
+          [
+            4.48,
+            100.26,
+            -1.96
+          ],
+          [
+            4.52,
+            100.26,
+            2.08
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Stalfos",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          0.0,
+          98.87,
+          -0.5
+        ],
+        "half": [
+          0.88258606,
+          10.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_11": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "Market",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Market -> Market Entrance"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/11/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "the ruined Market, south entrance",
+      "map": "Market_Adult",
+      "walls": [
+        [
+          [
+            0.65,
+            102.04,
+            52.21
+          ],
+          [
+            -4.51,
+            102.07,
+            52.27
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_DeadHand",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -1.67,
+          99.07,
+          32.58
+        ],
+        "half": [
+          10.0,
+          10.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_12": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "GerudoValley",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "GV Fortress Side -> Gerudo Fortress"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/12/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/12/1",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "Gerudo Valley, the way on to the fortress",
+      "map": "GerudoValley_Adult",
+      "walls": [
+        [
+          [
+            10.82,
+            98.0,
+            0.76
+          ],
+          [
+            11.23,
+            98.0,
+            -6.52
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Stalfos",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          21.14,
+          97.18,
+          -3.23
+        ],
+        "half": [
+          6.0265555,
+          10.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_13": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "HyruleField",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Hyrule Field -> Gerudo Valley"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/13/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "Hyrule Field, the way to Gerudo Valley",
+      "map": "HyruleField_Adult",
+      "walls": [
+        [
+          [
+            -251.35,
+            136.64,
+            206.06
+          ],
+          [
+            -246.42,
+            135.53,
+            187.44
+          ]
+        ]
+      ],
+      "sink": 0.5,
+      "radius": 10.0,
+      "guard_kind": "Enemy_IronKnuckle_Silver",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -214.24,
+          128.62,
+          194.89
+        ],
+        "half": [
+          10.0,
+          10.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_14": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "DeathMountainCrater",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "DMC Ladder Area Nearby -> DMC Lower Nearby"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/14/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "Death Mountain Crater, the west ledge by the Deku Scrub",
+      "map": "DeathMountainCrater_Adult",
+      "walls": [
+        [
+          [
+            -28.0,
+            119.35,
+            33.0
+          ],
+          [
+            -16.5,
+            119.4,
+            33.0
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 5.0,
+      "guard_kind": "Enemy_Dodongo",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -21.5,
+          118.39,
+          38.5
+        ],
+        "half": [
+          2.0,
+          2.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_15": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "DeathMountainTrail",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [
+        "DMT GS Bean Patch"
+      ],
+      "exits": [
+        "Death Mountain -> Goron City",
+        "Death Mountain -> Death Mountain Summit",
+        "Death Mountain -> Dodongos Cavern Beginning",
+        "Death Mountain -> DMT Storms Grotto"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/15/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "Death Mountain Trail, the way up past the junction",
+      "map": "DeathMountainTrail_Child",
+      "walls": [
+        [
+          [
+            -16.99,
+            122.43,
+            -29.2
+          ],
+          [
+            -12.0,
+            122.58,
+            -29.2
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Dodongo",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -14.0,
+          122.61,
+          -23.7
+        ],
+        "half": [
+          2.0,
+          2.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_16": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "DeathMountainTrail",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [
+        "DMT GS Bean Patch",
+        "DMT GS Above Dodongos Cavern",
+        "DMT Freestanding PoH"
+      ],
+      "exits": [
+        "Death Mountain -> Goron City",
+        "Death Mountain -> Death Mountain Summit",
+        "Death Mountain -> Dodongos Cavern Beginning",
+        "Death Mountain -> DMT Storms Grotto"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/16/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/16/1",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/16/2",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/16/3",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "Death Mountain Trail, the way up past the junction",
+      "map": "DeathMountainTrail_Adult",
+      "walls": [
+        [
+          [
+            -16.82,
+            122.28,
+            -29.2
+          ],
+          [
+            -12.0,
+            122.54,
+            -29.2
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Dodongo",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -14.0,
+          122.13,
+          -23.7
+        ],
+        "half": [
+          2.0,
+          2.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_17": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "Graveyard",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Graveyard Warp Pad Region -> Shadow Temple Entryway"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/17/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/17/1",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/17/2",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "the Graveyard, the way to the Shadow Temple",
+      "map": "Graveyard_Child",
+      "walls": [
+        [
+          [
+            72.35,
+            108.56,
+            0.62
+          ],
+          [
+            72.35,
+            108.46,
+            4.34
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Poe",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          66.85,
+          107.64,
+          2.5
+        ],
+        "half": [
+          2.0,
+          2.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_18": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "Graveyard",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Graveyard Warp Pad Region -> Shadow Temple Entryway"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/18/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/18/1",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/18/2",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "the Graveyard, the way to the Shadow Temple",
+      "map": "Graveyard_Adult",
+      "walls": [
+        [
+          [
+            72.35,
+            108.56,
+            0.62
+          ],
+          [
+            72.35,
+            108.46,
+            4.34
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Poe",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          66.85,
+          108.03,
+          2.5
+        ],
+        "half": [
+          2.0,
+          2.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_19": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "HyruleField",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Hyrule Field -> Lake Hylia"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/19/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/19/1",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/19/2",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "Hyrule Field, the way down to Lake Hylia",
+      "map": "HyruleField_Child",
+      "walls": [
+        [
+          [
+            -104.13,
+            139.6,
+            371.34
+          ],
+          [
+            -61.78,
+            139.6,
+            401.59
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Lizalfos",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -80.6,
+          140.11,
+          374.0
+        ],
+        "half": [
+          10.0,
+          2.7031195
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_20": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "HyruleField",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Hyrule Field -> Lon Lon Ranch"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/20/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/20/1",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      },
+      {
+        "placement": "extra/gate/20/2",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "Lon Lon Ranch, the north gate",
+      "map": "HyruleField_Child",
+      "walls": [
+        [
+          [
+            -65.5,
+            150.0,
+            183.5
+          ],
+          [
+            -56.5,
+            150.0,
+            184.5
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_Stalfos",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -60.5,
+          149.02,
+          168.0
+        ],
+        "half": [
+          10.0,
+          10.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_21": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "HyruleField",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/21/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: opens not traced yet",
+    "barrier": {
+      "name": "Lake Hylia, the bridge by the laboratory",
+      "map": "HyruleField_Child",
+      "walls": [
+        [
+          [
+            -168.3,
+            137.6,
+            428.0
+          ],
+          [
+            -158.6,
+            137.3,
+            428.0
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_LikeLike",
+      "more_kind": null,
+      "loose": [
+        [
+          -157.0,
+          139.0,
+          419.0
+        ],
+        [
+          -157.0,
+          139.0,
+          423.5
+        ],
+        [
+          -164.0,
+          139.5,
+          418.0
+        ],
+        [
+          -160.0,
+          140.5,
+          424.0
+        ]
+      ],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -161.0,
+          136.05,
+          419.5
+        ],
+        "half": [
+          10.0,
+          5.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_22": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "HyruleField",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/22/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": false,
+    "guards_cannot_be_swapped_reason": "needs fixing: opens not traced yet",
+    "barrier": {
+      "name": "Lake Hylia, the bridge by the laboratory",
+      "map": "HyruleField_Adult",
+      "walls": [
+        [
+          [
+            -168.3,
+            137.6,
+            428.0
+          ],
+          [
+            -158.6,
+            137.3,
+            428.0
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_LikeLike",
+      "more_kind": null,
+      "loose": [
+        [
+          -157.0,
+          139.0,
+          419.0
+        ],
+        [
+          -157.0,
+          139.0,
+          423.5
+        ],
+        [
+          -164.0,
+          139.5,
+          418.0
+        ],
+        [
+          -160.0,
+          140.5,
+          424.0
+        ]
+      ],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          -161.0,
+          136.02,
+          419.5
+        ],
+        "half": [
+          10.0,
+          5.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  },
+  "extra/gate_23": {
+    "source": "extra",
+    "setting": "enemy_gates",
+    "map": "InsideGanonCastle",
+    "room": null,
+    "module": null,
+    "timed": false,
+    "opens": {
+      "locations": [],
+      "exits": [
+        "Ganons Castle Lobby -> Ganons Castle Main"
+      ],
+      "entries": []
+    },
+    "watches": [
+      {
+        "placement": "extra/gate/23/0",
+        "reads": [
+          "Dead",
+          "Logic_Alive"
+        ],
+        "counted": true
+      }
+    ],
+    "requires": null,
+    "is_gate": true,
+    "not_a_gate_reason": null,
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
+    "barrier": {
+      "name": "Ganon's Castle, the north exit of the first round room",
+      "map": "InsideGanonCastle",
+      "walls": [
+        [
+          [
+            -4.0,
+            110.3,
+            60.0
+          ],
+          [
+            4.0,
+            110.3,
+            60.0
+          ]
+        ]
+      ],
+      "sink": 0.0,
+      "radius": 10.0,
+      "guard_kind": "Enemy_C_DarkLink",
+      "more_kind": null,
+      "loose": [],
+      "scale": 1.0,
+      "closed_forest_only": false,
+      "held": false,
+      "zone": {
+        "center": [
+          0.0,
+          109.3,
+          76.0
+        ],
+        "half": [
+          10.0,
+          10.0
+        ],
+        "height": 8.0,
+        "yaw": 0.0
+      }
+    }
+  }
+}

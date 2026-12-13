@@ -96,12 +96,15 @@ fn cut() -> Error {
     Error::Format("byml: truncated or out of range")
 }
 
+const HASH_MAP: u8 = 0x20;
+
 struct Rd<'a> {
     b: &'a [u8],
     be: bool,
     keys: Vec<String>,
     strs: Vec<String>,
     left: Cell<usize>,
+    skip: bool,
 }
 
 impl<'a> Rd<'a> {
@@ -209,6 +212,7 @@ impl<'a> Rd<'a> {
             0xD5 => Ok(Node::U64(self.wide(o)?)),
             0xD6 => Ok(Node::F64(f64::from_bits(self.wide(o)?))),
             0xFF => Ok(Node::Null),
+            HASH_MAP if self.skip => Ok(Node::Null),
             _ => Err(Error::Msg(format!("byml: unsupported node type 0x{t:02X}"))),
         }
     }
@@ -524,6 +528,14 @@ impl Wr<'_> {
 
 impl Byml {
     pub fn parse(b: &[u8]) -> Res<Byml> {
+        Byml::parse_with(b, false)
+    }
+
+    pub fn view(b: &[u8]) -> Res<Node> {
+        Ok(Byml::parse_with(b, true)?.root)
+    }
+
+    fn parse_with(b: &[u8], skip: bool) -> Res<Byml> {
         let be: bool = match b.get(..2) {
             Some(m) if m == b"YB" => false,
             Some(m) if m == b"BY" => true,
@@ -535,6 +547,7 @@ impl Byml {
             keys: Vec::new(),
             strs: Vec::new(),
             left: Cell::new(MAX_NODES),
+            skip,
         };
         let version: u16 = r.num(2, 2)? as u16;
         let ko: usize = r.num(4, 4)? as usize;
@@ -642,6 +655,19 @@ mod tests {
             assert_eq!(Byml::parse(&b).unwrap(), a);
             assert_eq!(Byml::parse(&b).unwrap().write().unwrap(), b);
         }
+    }
+
+    #[test]
+    fn a_view_passes_over_a_hash_map_and_a_parse_refuses_it() {
+        let y: Byml = Byml { root: Node::Map(vec![("a".into(), Node::U32(7)), ("b".into(), Node::U32(0))]), version: 7, big: false };
+        let mut b: Vec<u8> = y.write().unwrap();
+        let at: usize = u32::from_le_bytes([b[12], b[13], b[14], b[15]]) as usize + 4 + 8 + 3;
+        assert_eq!(b[at], 0xD3);
+        b[at] = HASH_MAP;
+        assert!(Byml::parse(&b).is_err());
+        let n: Node = Byml::view(&b).unwrap();
+        assert_eq!(n.get("a"), Some(&Node::U32(7)));
+        assert_eq!(n.get("b"), Some(&Node::Null));
     }
 
     #[test]

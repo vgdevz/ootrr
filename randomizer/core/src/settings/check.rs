@@ -162,7 +162,8 @@ impl Schema {
             out.push(format!("setting {n} has choices but is a {}", s.kind.name()));
         }
         let mut cids: Set<&str> = Set::new();
-        for c in &s.choices {
+        let mut wires: Set<usize> = Set::new();
+        for (i, c) in s.choices.iter().enumerate() {
             if !id_ok(&c.id) {
                 out.push(format!("setting {n} choice id {:?} is malformed", c.id));
             }
@@ -171,6 +172,13 @@ impl Schema {
             }
             if c.label.is_empty() {
                 out.push(format!("setting {n} choice {} has no label", c.id));
+            }
+            let w: usize = c.wire.unwrap_or(i);
+            if u32::try_from(w).is_err() {
+                out.push(format!("setting {n} choice {} wire code {w} is invalid", c.id));
+            }
+            if !wires.insert(w) {
+                out.push(format!("setting {n} choice {} wire code {w} is duplicated", c.id));
             }
         }
         if s.kind == Kind::Number && s.min > s.max {
@@ -267,5 +275,31 @@ mod tests {
         assert!(!id_ok("9a"));
         assert!(!id_ok("a-b"));
         assert!(!id_ok("A"));
+    }
+
+    #[test]
+    fn duplicate_choice_wire_codes_are_reported() {
+        let collision: Setting = Setting::choice(1, "a", "g", "A", "x")
+            .tip("t")
+            .opt("x", "X", "")
+            .wire_code(1)
+            .opt("y", "Y", "");
+        let p: Vec<String> = one(vec![collision]).problems();
+        assert!(p.iter().any(|m| m.contains("wire code 1 is duplicated")), "{p:?}");
+        let explicit_dup: Setting = Setting::choice(1, "a", "g", "A", "x")
+            .tip("t")
+            .opt("x", "X", "")
+            .wire_code(2)
+            .opt("y", "Y", "")
+            .wire_code(2);
+        let p2: Vec<String> = one(vec![explicit_dup]).problems();
+        assert!(p2.iter().any(|m| m.contains("wire code 2 is duplicated")), "{p2:?}");
+        let ok: Setting = Setting::choice(1, "a", "g", "A", "x")
+            .tip("t")
+            .opt("x", "X", "")
+            .wire_code(1)
+            .opt("y", "Y", "")
+            .wire_code(0);
+        assert_eq!(one(vec![ok]).problems(), Vec::<String>::new());
     }
 }

@@ -67,6 +67,7 @@ export class Host {
     this.async = !!o.async;
     this.reader = o.reader;
     this.log = o.log || (() => {});
+    this.args = o.args || ["ootrr", "serve", "--stdio"];
     this.root = new Dir(null, false);
     dir_at(this.root, OUT);
     dir_at(this.root, DATA);
@@ -82,7 +83,7 @@ export class Host {
     const out = [];
     const err = new TextDecoder();
     const wasi = new Wasi({
-      args: ["ootrr", "serve", "--stdio"],
+      args: this.args,
       env: [`OOTRR_STDIO_TOKEN=${tok}`, `OOTRR_DATA_DIR=/${DATA}`],
       root: this.root,
       async: this.async,

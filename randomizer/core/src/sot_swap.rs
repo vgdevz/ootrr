@@ -111,7 +111,7 @@ pub fn gate(d: &crate::door_gate::Opts) -> Vec<Vec<Check>> {
     let mut v: Vec<Vec<Check>> = vec![vec![flag(crate::door_gate::OPENED)]];
     if !d.song {
         v.push(match d.need {
-            crate::door_gate::Need::Vanilla => vec![exp(crate::door_gate::FIRE_EXP), exp(crate::door_gate::WATER_EXP)],
+            crate::door_gate::Need::Vanilla => vec![exp(crate::boss_kills::DODONGO), exp(crate::boss_kills::BARINADE)],
             crate::door_gate::Need::Stones => vec![exp(crate::door_gate::REQ_EXP)],
         });
     }

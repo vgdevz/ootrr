@@ -22,9 +22,9 @@
                 (skip_child_zelda or at('Hyrule Castle Grounds', is_child and Weird_Egg))",
             "LLR Epona Hurdle Wonderitem 1": "can_ride_epona",
             "LLR Epona Hurdle Wonderitem 2": "can_ride_epona",
-            "LLR GS Tree": "is_child and can_bonk",
+            "LLR Tree GS": "is_child and can_bonk",
             "LLR GS House Window": "can_use(Boomerang) and can_get_night_gs",
-            "LLR GS Tower": "can_use(Boomerang) and can_get_night_gs"
+            "LLR Tower Vines GS": "can_use(Boomerang) and can_get_night_gs"
         },
         "exits": {
             "Hyrule Field": "True",

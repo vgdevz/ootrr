@@ -152,7 +152,7 @@ Confidence levels in the `conf` field:
 | DMC Deku Scrub | scrub_sale | scene | unsupported | Piece of Heart | Enemy_Scrub_Business_Common 155 |
 | LW Deku Scrub Near Bridge | scrub_sale | item | unsupported | Deku Stick Capacity | Enemy_Scrub_Business_Common 165, Enemy_Scrub_Business_Common 167, Enemy_Scrub_Business_Common 325 |
 | LW Deku Scrub Grotto Front | scrub_sale | item | unsupported | Deku Nut Capacity | Enemy_Scrub_Business_Common 168, Enemy_Scrub_Business_Common 170 |
-| HF Deku Scrub Grotto | scrub_sale | item | supported | Piece of Heart | Enemy_Scrub_Business_Common 386 |
+| HF Paradox Deku Scrub Grotto | scrub_sale | item | supported | Piece of Heart | Enemy_Scrub_Business_Common 386 |
 | Dodongos Cavern Business Scrub | scrub_menu | scene | unsupported | Deku Nuts (5) |  |
 | Bottom of the Well Business Scrub | scrub_menu | scene | unsupported | Deku Nuts (5) |  |
 | Shadow Temple Business Scrub | scrub_menu | scene | unsupported | Deku Nuts (5) |  |

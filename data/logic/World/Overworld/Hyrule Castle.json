@@ -15,6 +15,8 @@
         "hint": "HYRULE_CASTLE",
         "locations": {
             "HC Malon Egg": "True",
+            "HC Entrance Gate Tower Pot 1": "True",
+            "HC Entrance Gate Tower Pot 2": "True",
             "HC Castle Torch Wonderitem 1": "can_use(Slingshot)",
             "HC Castle Torch Wonderitem 2": "can_use(Slingshot)",
             "HC Castle Moat Wonderitem 1": "True",
@@ -27,7 +29,7 @@
             "HC Castle Moat Wonderitem 8": "True",
             "HC Castle Moat Wonderitem 9": "True",
             "HC Castle Moat Wonderitem 10": "True",
-            "HC GS Tree": "can_child_attack and can_bonk",
+            "HC GS Garden Tree": "can_child_attack and can_bonk",
             "HC Malon Gossip Stone": "True",
             "HC Rock Wall Gossip Stone": "True",
             "Gossip Stone Fairy": "can_summon_gossip_fairy and has_bottle",

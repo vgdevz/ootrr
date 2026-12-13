@@ -66,7 +66,7 @@
   ],
   "chests": [
     {
-      "name": "Bottom of the Well Back Left Bombable Chest",
+      "name": "Bottom of the Well Back Left Fake Wall Chest",
       "state": "eligible"
     },
     {
@@ -82,7 +82,7 @@
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Front Center Bombable Chest",
+      "name": "Bottom of the Well Front Center Crawl Underwater Chest",
       "state": "eligible"
     },
     {
@@ -90,7 +90,7 @@
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Invisible Chest",
+      "name": "Bottom of the Well Invisible High Chest",
       "state": "eligible"
     },
     {
@@ -130,7 +130,7 @@
       "state": "event"
     },
     {
-      "name": "Deku Tree Compass Room Side Chest",
+      "name": "Deku Tree Compass Room Crawl Spot High Chest",
       "state": "eligible"
     },
     {
@@ -186,7 +186,7 @@
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Big Lava Room Lower Open Door Chest",
+      "name": "Fire Temple Big Lava Room Lower Left Jail Chest",
       "state": "eligible"
     },
     {
@@ -194,15 +194,15 @@
       "state": "event"
     },
     {
-      "name": "Fire Temple Boulder Maze Lower Chest",
+      "name": "Fire Temple Boulder Maze Lower Right Jail Chest",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Boulder Maze Shortcut Chest",
+      "name": "Fire Temple Boulder Maze Shortcut Jail Chest",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Boulder Maze Side Room Chest",
+      "name": "Fire Temple Boulder Maze Lower Left Jail Chest",
       "state": "event"
     },
     {
@@ -210,7 +210,7 @@
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Compass Chest",
+      "name": "Fire Temple Fire and Boulder Maze Outside Jail Chest",
       "state": "eligible"
     },
     {
@@ -218,11 +218,11 @@
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Highest Goron Chest",
+      "name": "Fire Temple Highest Jail Chest",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Map Chest",
+      "name": "Fire Temple Eye Switch Door Chest",
       "state": "event"
     },
     {
@@ -230,7 +230,7 @@
       "state": "event"
     },
     {
-      "name": "Fire Temple Near Boss Chest",
+      "name": "Fire Temple Near Boss Jail Chest",
       "state": "eligible"
     },
     {
@@ -310,7 +310,7 @@
       "state": "eligible"
     },
     {
-      "name": "GF Chest",
+      "name": "GF Top Chest",
       "state": "eligible"
     },
     {
@@ -470,7 +470,7 @@
       "state": "eligible"
     },
     {
-      "name": "Graveyard Dampe Race High Rupee Chest",
+      "name": "Graveyard Dampe Race High Rupee Chest (Unshuffled)",
       "state": "event"
     },
     {
@@ -478,7 +478,7 @@
       "state": "event"
     },
     {
-      "name": "Graveyard Dampe Race Low Rupee Chest",
+      "name": "Graveyard Dampe Race Low Rupee Chest (Unshuffled)",
       "state": "event"
     },
     {
@@ -486,7 +486,7 @@
       "state": "eligible"
     },
     {
-      "name": "Graveyard Shield Grave Chest",
+      "name": "Graveyard Redead Grave Chest",
       "state": "eligible"
     },
     {
@@ -562,7 +562,7 @@
       "state": "eligible"
     },
     {
-      "name": "KF West Ledge Chest",
+      "name": "LW Bridge Bean Chest Above Scrub",
       "state": "eligible"
     },
     {

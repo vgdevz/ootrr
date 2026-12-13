@@ -72,10 +72,11 @@ pub fn of(d: &Data, name: &str) -> Option<Carrier> {
 }
 
 pub fn verdict(s: &Spot) -> Option<bool> {
-    if !s.p.souls.on() || !crate::boss_souls::is_item(s.item) {
+    let enemy: bool = crate::enemy_souls::is_item(s.item);
+    if enemy && !s.p.enemy_souls || !enemy && (!s.p.souls.on() || !crate::boss_souls::is_item(s.item)) {
         return None;
     }
-    if !crate::boss_souls::active(s.p.souls, s.item) || of(s.d, s.name).is_none() {
+    if !enemy && !crate::boss_souls::active(s.p.souls, s.item) || of(s.d, s.name).is_none() {
         return Some(false);
     }
     if crate::shops::is_loc(s.name) && (!s.p.shops.on() || !s.p.shops.deals()) {

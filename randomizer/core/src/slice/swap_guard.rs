@@ -140,7 +140,7 @@ mod tests {
         let mut seed: SeedFile = g.seed_file;
         let spots: [(&str, &str, &str); 2] = [
             (crate::slice::pickups::KEY_SPOTS[0], "Rupees (20)", "Obj_Rupee_Red"),
-            ("LH Underwater Item", "Rupees (50)", "Obj_Rupee_Purple"),
+            ("LH Ruto's Letter", "Rupees (50)", "Obj_Rupee_Purple"),
         ];
         for (at, item, _) in spots {
             let from: String = seed.placements.iter().find(|(l, i)| i.as_str() == item && !spots.iter().any(|x| x.0 == l.as_str())).map(|(l, _)| l.clone()).unwrap();

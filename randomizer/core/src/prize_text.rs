@@ -285,7 +285,7 @@ mod tests {
         assert!(dampe.body.contains("a Progressive Hookshot") && !dampe.body.contains("5 rupees") && !dampe.body.contains("Ice Trap"), "{}", dampe.body);
         let kokiri: &Edit = eds.iter().find(|e| e.file == data::KOKIRI && e.key == "Talk_21_2").unwrap();
         assert!(kokiri.body.contains("a Progressive Bow") && !kokiri.body.contains("5 rupees"), "{}", kokiri.body);
-        let raw: SeedFile = seed(&[("GC Darunia Pot 3", crate::frost::TRAP), ("KF Kokiri Sword Chest", crate::frost::TRAP)]);
+        let raw: SeedFile = seed(&[("GC Near Bed Pot 2", crate::frost::TRAP), ("KF Kokiri Sword Chest", crate::frost::TRAP)]);
         let (prep, traps): (SeedFile, Vec<crate::frost::Trap>) = crate::frost::prepare(&raw).unwrap();
         assert_eq!(prep.cold.len(), traps.len());
         let eds2: Vec<Edit> = plan::edits(&d, &prep, true, &NpcOpts::default(), true);

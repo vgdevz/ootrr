@@ -1,10 +1,9 @@
 {
   "format": 1,
-  "game": "oot-remake:924abc193a24f708",
+  "game": "oot-remake:8a46de7ec529c2c3",
   "files": [
     "Banc/BottomOfTheWell/BottomOfTheWell_Dynamic.bcett.byml.zs",
     "Banc/BottomOfTheWell/BottomOfTheWell_Static.bcett.byml.zs",
-    "Banc/DeathMountainCrater/DeathMountainCrater_Adult_Dynamic.bcett.byml.zs",
     "Banc/DeathMountainCrater/DeathMountainCrater_Child_Dynamic.bcett.byml.zs",
     "Banc/DeathMountainCrater/DeathMountainCrater_Child_Static.bcett.byml.zs",
     "Banc/DodongoCavern/DodongoCavern_Dynamic.bcett.byml.zs",
@@ -19,12 +18,10 @@
     "Banc/HyruleCastle/HyruleCastle_Static.bcett.byml.zs",
     "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
     "Banc/HyruleField/HyruleField_Adult_Static.bcett.byml.zs",
-    "Banc/HyruleField/HyruleField_Child_Dynamic.bcett.byml.zs",
     "Banc/IceCavern/IceCavern_Dynamic.bcett.byml.zs",
     "Banc/IceCavern/IceCavern_Static.bcett.byml.zs",
     "Banc/InsideGanonCastle/InsideGanonCastle_Static.bcett.byml.zs",
     "Banc/InsideJabuJabuBelly/InsideJabuJabuBelly_Static.bcett.byml.zs",
-    "Banc/Market/Market_Adult_Static.bcett.byml.zs",
     "Banc/Market/Market_Child_Static.bcett.byml.zs",
     "Banc/ShadowTemple/ShadowTemple_Dynamic.bcett.byml.zs",
     "Banc/ShadowTemple/ShadowTemple_Static.bcett.byml.zs",
@@ -54,79 +51,87 @@
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Fake Walls Remake Pot 1",
+      "name": "Bottom of the Well Basement Beneath Fire Keese Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Fake Walls Remake Pot 2",
+      "name": "Bottom of the Well Basement Beneath Fire Keese Room Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Fake Walls Remake Pot 3",
+      "name": "Bottom of the Well Basement Exit Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Fake Walls Remake Pot 4",
+      "name": "Bottom of the Well Basement Exit Pot 4",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Fake Walls Remake Pot 5",
+      "name": "Bottom of the Well Center Skulltula Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Fake Walls Remake Pot 6",
+      "name": "Bottom of the Well Center Skulltula Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Fake Walls Remake Pot 7",
+      "name": "Bottom of the Well Deadhand Area First Floor Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Fake Walls Remake Pot 8",
+      "name": "Bottom of the Well Deadhand Area Second Floor Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Fake Walls Remake Pot 9",
+      "name": "Bottom of the Well Deadhand Area Second Floor Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Locked Doors Remake Pot 1",
+      "name": "Bottom of the Well Deadhand Area Second Floor Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Locked Doors Remake Pot 2",
+      "name": "Bottom of the Well Deku Baba Locked Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Locked Doors Remake Pot 3",
+      "name": "Bottom of the Well Deku Baba Locked Room Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Behind Locked Doors Remake Pot 4",
+      "name": "Bottom of the Well Entrance Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Main Area Remake Pot 1",
+      "name": "Bottom of the Well Entrance Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Main Area Remake Pot 2",
+      "name": "Bottom of the Well Front Center Underwater Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Main Area Remake Pot 3",
+      "name": "Bottom of the Well Gibdo Room Lower Right Coffin Pot",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Main Area Remake Pot 4",
+      "name": "Bottom of the Well Gibdo Room Upper Left Coffin Pot",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Main Area Remake Pot 5",
+      "name": "Bottom of the Well Like Like Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Main Area Remake Pot 6",
+      "name": "Bottom of the Well Underwater Middle Left Pot",
+      "state": "eligible"
+    },
+    {
+      "name": "Bottom of the Well Underwater Near Entrance 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Bottom of the Well Underwater Near Entrance 2",
       "state": "eligible"
     },
     {
@@ -150,63 +155,59 @@
       "state": "eligible"
     },
     {
-      "name": "DMC Lower Nearby Adult Remake Pot 1",
+      "name": "DMC Upper Child Crate",
       "state": "eligible"
     },
     {
-      "name": "DMC Upper Local Child Remake Crate 1",
+      "name": "DMC Upper Child GS Crate",
       "state": "eligible"
     },
     {
-      "name": "DMC Upper Local Child Remake Crate 2",
+      "name": "Dodongos Cavern 1 Eye Switch Fire Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Before Boss Remake Pot 1",
+      "name": "Dodongos Cavern 1 Eye Switch Fire Room Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Before Boss Remake Pot 2",
+      "name": "Dodongos Cavern 2 Eye Switches Fire Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Before Boss Remake Pot 3",
+      "name": "Dodongos Cavern Before Boss Upper Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Before Boss Remake Pot 4",
+      "name": "Dodongos Cavern Before Boss Upper Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Before Upper Lizalfos Remake Pot 1",
+      "name": "Dodongos Cavern Blade Room Behind Pushable Block Pot",
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Climb Remake Pot 1",
+      "name": "Dodongos Cavern Lower Lizalfos Cave Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Climb Remake Pot 2",
+      "name": "Dodongos Cavern Lower Lizalfos Cave Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Climb Remake Pot 3",
+      "name": "Dodongos Cavern Staircase Pot 4",
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Lower Right Side Remake Pot 1",
+      "name": "Dodongos Cavern Torch Room Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Mouth Remake Pot 1",
+      "name": "Dodongos Cavern Upper Lizalfos Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Dodongos Cavern Upper Lizalfos Remake Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Dodongos Cavern Upper Lizalfos Remake Pot 2",
+      "name": "Dodongos Cavern Upper Lizalfos Pot 2",
       "state": "eligible"
     },
     {
@@ -250,35 +251,35 @@
       "state": "eligible"
     },
     {
-      "name": "Forest Temple Block Push Room Remake Pot 1",
+      "name": "Forest Temple Block Push Room Left Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Forest Temple Block Push Room Remake Pot 2",
+      "name": "Forest Temple Block Push Room Left Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Forest Temple Block Push Room Remake Pot 3",
+      "name": "Forest Temple Block Push Room Left Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Forest Temple Central Area Remake Pot 1",
+      "name": "Forest Temple First Stalfos Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Forest Temple Central Area Remake Pot 2",
+      "name": "Forest Temple First Stalfos Room Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Forest Temple Frozen Eye Switch Room Remake Pot 1",
+      "name": "Forest Temple Frozen Eye Switch Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Forest Temple Outdoors High Balconies Remake Pot 1",
+      "name": "Forest Temple Outdoors Well Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Forest Temple Outdoors High Balconies Remake Pot 2",
+      "name": "Forest Temple Outdoors Well Pot 2",
       "state": "eligible"
     },
     {
@@ -382,15 +383,31 @@
       "state": "eligible"
     },
     {
-      "name": "HC Storms Grotto Remake Pot 1",
+      "name": "HC Courtyard Entrance Pot 1",
       "state": "eligible"
     },
     {
-      "name": "HC Storms Grotto Remake Pot 2",
+      "name": "HC Courtyard Entrance Pot 2",
       "state": "eligible"
     },
     {
-      "name": "HF Cow Grotto Adult Remake Crate 1",
+      "name": "HF Tektike Grotto Underwater Crate 1",
+      "state": "eligible"
+    },
+    {
+      "name": "HF Tektike Grotto Underwater Crate 2",
+      "state": "eligible"
+    },
+    {
+      "name": "HF Tektike Grotto Underwater Crate 3",
+      "state": "eligible"
+    },
+    {
+      "name": "HF West of Castle Poe Camp Crate",
+      "state": "eligible"
+    },
+    {
+      "name": "HF Wetlands Grotto Adult Crate",
       "state": "eligible"
     },
     {
@@ -434,14 +451,6 @@
       "state": "eligible"
     },
     {
-      "name": "Hideout Kitchen Adult Remake Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Hyrule Field Adult Remake Crate 1",
-      "state": "eligible"
-    },
-    {
       "name": "Ice Cavern Behind Ice Walls Remake Pot 1",
       "state": "eligible"
     },
@@ -482,63 +491,15 @@
       "state": "eligible"
     },
     {
-      "name": "King Dodongo Boss Room Remake Pot 1",
+      "name": "King Dodongo Before Boss Lower Pot",
       "state": "eligible"
     },
     {
-      "name": "LH Lab Adult Remake Crate 1",
+      "name": "LH Lab Adult Underwater Crate",
       "state": "eligible"
     },
     {
-      "name": "Lake Hylia Child Remake Crate 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Lon Lon Ranch Adult Remake Crate 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Lon Lon Ranch Adult Remake Crate 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Lon Lon Ranch Child Remake Crate 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Lon Lon Ranch Child Remake Crate 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Lon Lon Ranch Child Remake Crate 3",
-      "state": "eligible"
-    },
-    {
-      "name": "Market Guard House Adult Remake Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Market Guard House Child Remake Crate 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Market Guard House Child Remake Crate 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Market Guard House Child Remake Crate 3",
-      "state": "eligible"
-    },
-    {
-      "name": "Market Guard House Child Remake Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Market Guard House Child Remake Pot 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Market Guard House Child Remake Pot 3",
+      "name": "Market Guard House Child Pot 45",
       "state": "eligible"
     },
     {

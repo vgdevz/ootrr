@@ -3,15 +3,22 @@
         "region_name": "Hyrule Field",
         "scene": "Hyrule Field",
         "hint": "HYRULE_FIELD",
+        "events": {
+            # Navi's fairy note beside the rocks chest east of the cow grotto hole. Only the adult
+            # map has it.
+            "HF Paradox Chest Note Read": "is_adult"
+        },
         "locations": {
             "HF Storms Grotto Near Kakariko Redead Chest": "can_open_storm_grotto and can_kill_redead",
             "HF East Poe Chest": "is_adult",
+            "HF West of Castle Crate": "is_child and can_break_crate",
             # On a lone tree in the open field east of the ranch. Child bonk, like the ranch tree.
             "HF GS Lone Tree East of LLR": "is_child and can_bonk",
             "HF South Poe Chest": "is_adult",
-            # The locked chest in the rocks east of the cow grotto hole. In the randomizer a child
-            # opens it with no adult visit first.
-            "HF Rocks Near Cow Grotto Chest": "is_child",
+            # The locked chest in the rocks east of the cow grotto hole. Only a child opens it, and
+            # only after reading the fairy note beside it as an adult, whatever it holds
+            # (crate::note_chest keeps the note check when a feature gives the chest its own event).
+            "HF Paradox Chest": "is_child and 'HF Paradox Chest Note Read'",
             "HF Ocarina of Time Item": "is_child and (door_of_time_escape == 'moat' or story_stones) and Ocarina",
             "Song from Ocarina of Time": "is_child and (door_of_time_escape == 'moat' or story_stones) and Ocarina",
             "Big Poe Kill": "can_ride_epona and Bow and has_bottle and Hookshot",
@@ -36,7 +43,8 @@
             "HF Fairy Grotto": "here(can_blast_or_smash)",
             "HF South Gossip Stone Grotto": "can_open_bomb_grotto",
             "HF Grotto South of LLR Tower": "can_open_bomb_grotto",
-            "HF Grotto Near Zora River": "can_open_bomb_grotto"
+            "HF Grotto Near Zora River": "can_open_bomb_grotto",
+            "HF Tektike Grotto": "can_open_storm_grotto"
         }
     }
 ]

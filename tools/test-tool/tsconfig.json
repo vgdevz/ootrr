@@ -1,0 +1,22 @@
+{
+  // TypeScript 7's tsgo only checks (noEmit): the game compiles src/ itself as it loads it, one file at a time, as ES
+  // modules at ES2023. The API's types are in types/, written by `Longshot.exe mod types` (again after a Longshot
+  // update); `Longshot.exe mod check --types` runs tsgo with this file.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleDetection": "force",
+    "moduleResolution": "Bundler",      // imports name a file as it is: ./x.ts, as the game finds it
+    "allowImportingTsExtensions": true, // (with noEmit, below)
+    "jsx": "react-jsx",
+    "jsxImportSource": "longshot/ui",
+    "types": [],
+    "strict": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "noEmit": true
+  },
+  "include": ["src", "test", "types"]
+}

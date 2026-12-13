@@ -733,7 +733,7 @@ mod tests {
     }
 
     const SONG_ONLY: &str = "Play the Song of Time at the altar.";
-    const VANILLA_SONG: &str = "Clear Dodongo's Cavern and Jabu-Jabu's Belly, then play the Song of Time at the altar.";
+    const VANILLA_SONG: &str = "Defeat King Dodongo and Barinade, then play the Song of Time at the altar.";
     const STONES_SONG: &str = "Hold the three Spiritual Stones, then play the Song of Time at the altar.";
 
     fn closed(age: &str, door: &str) -> ootrr_core::settings::Settings {

@@ -357,7 +357,7 @@ mod tests {
         let c: Ctx = Ctx::default();
         let key: Item = item("Small Key (Forest Temple)", "SmallKey", true);
         assert!(!major(&key, "Forest Temple First Room Chest|Forest Temple", &c));
-        assert!(major(&key, "Fire Temple Map Chest|Fire Temple", &c));
+        assert!(major(&key, "Fire Temple Eye Switch Door Chest|Fire Temple", &c));
         assert!(major(&key, "KF Midos Top Left Chest|Kokiri Forest", &c));
         let ring: Item = item("Small Key Ring (Ganons Castle)", "SmallKeyRing", true);
         assert!(!major(&ring, "Ganons Tower Boss Key Chest|Ganon's Tower", &c));
@@ -367,7 +367,7 @@ mod tests {
         assert!(major(&silver, "Deku Tree Map Chest|Deku Tree", &c));
         assert!(!major(&item("Small Key (Treasure Chest Game)", "TCGSmallKey", true), "Market Treasure Chest Game Room 1 Top|Market", &c));
         assert!(!major(&item("Small Key (Thieves Hideout)", "HideoutSmallKey", true), "Hideout 1 Torch Jail Gerudo Key|Thieves' Hideout", &c));
-        assert!(major(&item("Boss Key (Fire Temple)", "BossKey", true), "Fire Temple Map Chest|Fire Temple", &c));
+        assert!(major(&item("Boss Key (Fire Temple)", "BossKey", true), "Fire Temple Eye Switch Door Chest|Fire Temple", &c));
     }
 
     fn chest(hash: u64, gyaml: &str, story: bool) -> Node {

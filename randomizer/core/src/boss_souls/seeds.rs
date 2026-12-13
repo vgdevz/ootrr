@@ -1,5 +1,5 @@
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use std::collections::BTreeMap as BM;
 
     use crate::boss_souls::carrier::{lost, of, Carrier};
@@ -364,8 +364,137 @@ mod tests {
         out
     }
 
-    fn souls_in(w: &[String]) -> Vec<String> {
-        w.iter().filter(|n| n.starts_with("Ootrr_BossSoul_")).cloned().collect()
+    pub fn souls_in(w: &[String]) -> Vec<String> {
+        w.iter().filter(|n| n.starts_with("Ootrr_BossSoul_") || n.starts_with(crate::enemy_souls::souls::FLAG_PREFIX)).cloned().collect()
+    }
+
+    pub fn credits_at(d: &Data, r: &std::path::Path, romfs: &std::path::Path, loc: &str, item: &str, c: Carrier) {
+        use crate::bfevfl::{Bf, Flow};
+        use crate::byml::{Byml, Node};
+        use crate::romfs::Romfs;
+
+        let mut rf: Romfs = Romfs::open(r).unwrap();
+        let read = |rf: &mut Romfs, path: &str| -> Vec<u8> { rf.zs.decompress(&std::fs::read(romfs.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"))).unwrap() };
+        let flow = |rf: &mut Romfs, stem: &str| -> Flow {
+            let bf: Bf = Bf::parse(&read(rf, &format!("Event/EventFlow/{stem}.bfevfl.zs"))).unwrap();
+            bf.flows.iter().find(|f| f.name == stem).cloned().unwrap_or_else(|| bf.flows[0].clone())
+        };
+        let bs: &crate::boss_souls::Boss = crate::boss_souls::of_item(item).unwrap();
+        let want: Vec<String> = vec![bs.flag.to_string()];
+        match c {
+            Carrier::Chest => {
+                for stem in ["Dm_SY_Treasurebox", "Dm_SY_TreasureboxSmall"] {
+                    let f: Flow = flow(&mut rf, stem);
+                    let e: &crate::bfevfl::Entry = f.entries.iter().find(|e| e.name == crate::boss_souls::chest::entry_name(bs.tag)).unwrap();
+                    assert_eq!(souls_in(&writes(&f, e.main, &[], &[])), want, "{loc} {stem}");
+                    let given: Vec<Option<String>> = e
+                        .subs
+                        .iter()
+                        .filter_map(|i| match &f.events[usize::from(*i)].kind {
+                            crate::bfevfl::Kind::Sub { params, .. } => Some(text_of(params, "ContentName")),
+                            _ => None,
+                        })
+                        .collect();
+                    assert_eq!(given, vec![Some(crate::boss_souls::tbox::name(bs.tag))], "{loc} {stem}");
+                    assert!(talks(&f, e.main).is_empty(), "{loc} {stem}: the figure's get window is the only text");
+                    let crate::bfevfl::Kind::Sub { next, .. } = &f.events[usize::from(e.subs[0])].kind else { panic!("{loc} {stem}") };
+                    assert_eq!(*next, crate::bfevfl::flow::NONE, "{loc} {stem} ends on the game's own Success_ call, as the game's Success entry does");
+                }
+                let cl: &crate::catalog::Loc = d.cat.by_name(loc).unwrap();
+                for x in &cl.refs {
+                    for file in &x.files {
+                        let y: Byml = Byml::parse(&read(&mut rf, file)).unwrap();
+                        let none: Vec<Node> = Vec::new();
+                        let acts: &[Node] = y.root.get("Actors").and_then(|a| a.as_arr()).unwrap_or(&none);
+                        let a: &Node = acts.iter().find(|a| crate::placement::hash_of(a) == Some(x.hash)).unwrap_or_else(|| panic!("{loc} {file}"));
+                        let drop: Option<&str> = a.get("Dynamic").and_then(|d| d.get(crate::dungeon_credit::DROP)).and_then(|v| v.as_str());
+                        assert_eq!(drop, Some(crate::boss_souls::tbox::name(bs.tag).as_str()), "{loc} {file}");
+                    }
+                }
+            }
+            Carrier::Gift => {
+                let l: &crate::flow_locations::Loc = d.flow.by_name(loc).unwrap();
+                let mut seen: usize = 0;
+                for e in l.edits.iter().filter(|e| e.role == "grant") {
+                    let f: Flow = flow(&mut rf, e.file.trim_end_matches(".bfevfl"));
+                    let at: &crate::bfevfl::Event = &f.events[e.index];
+                    assert_eq!(at.name, e.event);
+                    let crate::bfevfl::Kind::Sub { next, params, .. } = &at.kind else { panic!("{loc}: the grant is no call") };
+                    let shown: Option<String> = text_of(params, "ActorName");
+                    assert_eq!(shown, Some(crate::boss_souls::tbox::content(bs.tag)), "{loc} shows the soul as its figure");
+                    assert_eq!(souls_in(&writes(&f, *next, &[], &[])), want, "{loc}");
+                    assert!(talks(&f, *next).iter().all(|m| !m.contains("OOTRR_Soul_")), "{loc}: the soul's line is said once, by the get window");
+                    seen += 1;
+                }
+                assert!(seen > 0, "{loc}");
+            }
+            Carrier::Ground => {
+                let pack: String = crate::dungeon_packs::of(&d, item).unwrap().name();
+                assert_eq!(pack, format!("Obj_Soul_{}", bs.tag));
+                assert!(romfs.join(format!("Pack/Actor/{pack}.pack.zs")).is_file(), "{pack} is built");
+                let cl: &crate::catalog::Loc = d.cat.by_name(loc).unwrap();
+                for x in &cl.refs {
+                    for file in &x.files {
+                        let y: Byml = Byml::parse(&read(&mut rf, file)).unwrap();
+                        let none: Vec<Node> = Vec::new();
+                        let acts: &[Node] = y.root.get("Actors").and_then(|a| a.as_arr()).unwrap_or(&none);
+                        let a: &Node = acts.iter().find(|a| crate::placement::hash_of(a) == Some(x.hash)).unwrap_or_else(|| panic!("{loc} {file}"));
+                        assert_eq!(a.get("Gyaml").and_then(|v| v.as_str()), Some(pack.as_str()), "{loc} {file}");
+                    }
+                }
+                for (stem, i, _) in crate::dungeon_packs::GETS {
+                    let f: Flow = flow(&mut rf, stem);
+                    let crate::bfevfl::Kind::Action { next, .. } = &f.events[i].kind else { panic!("{stem}") };
+                    assert_eq!(souls_in(&writes(&f, *next, &[(crate::dungeon_packs::PICKED, pack.as_str())], &[])), want, "{stem}");
+                    assert!(souls_in(&writes(&f, *next, &[(crate::dungeon_packs::PICKED, "Obj_Rupee_Green")], &[])).is_empty(), "{stem}");
+                }
+            }
+            Carrier::Shop => {
+                let pack: String = crate::dungeon_packs::of(&d, item).unwrap().name();
+                let f: Flow = flow(&mut rf, "DisplayShop");
+                let asks: Vec<usize> = (0..f.events.len()).filter(|&i| matches!(&f.events[i].kind, crate::bfevfl::Kind::Switch { params, .. } if text_of(params, "Value").as_deref() == Some(pack.as_str()))).collect();
+                assert_eq!(asks.len(), crate::dungeon_packs::SHOP_GRANTS, "{loc}");
+                for a in asks {
+                    assert_eq!(souls_in(&writes(&f, a as u16, &[(crate::dungeon_packs::ON_SALE, pack.as_str())], &[])), want, "{loc}");
+                }
+                let stem: String = format!("{}{pack}_", crate::shelf::PREFIX);
+                let shelves: Vec<String> = std::fs::read_dir(romfs.join("Pack/Actor"))
+                    .unwrap()
+                    .filter_map(|e| e.ok()?.file_name().to_str()?.strip_suffix(".pack.zs").map(str::to_string))
+                    .filter(|n| n.starts_with(&stem))
+                    .collect();
+                assert!(!shelves.is_empty(), "{loc}: the soul stands on a built shelf actor");
+                let rst: crate::rsizetable::Rst = crate::rsizetable::Rst::parse(&rf.zs.decompress(&std::fs::read(romfs.join(crate::rsizetable::TABLE_PATH)).unwrap()).unwrap()).unwrap();
+                for n in shelves {
+                    let es: Vec<crate::sarc::Entry> = crate::sarc::parse(&read(&mut rf, &format!("Pack/Actor/{n}.pack.zs"))).unwrap();
+                    let file: String = crate::boss_souls::tbox::anim_file(&n);
+                    let list: &crate::sarc::Entry = crate::sarc::get(&es, &file).unwrap_or_else(|| panic!("{n} has no animation list file"));
+                    let text: String = String::from_utf8_lossy(&list.data).to_string();
+                    assert!(text.contains(&crate::soul_model::figure_anim(bs.tag)), "{n} names the figure clip file");
+                    assert!(!text.contains(&crate::soul_model::ground_anim(bs.tag)), "{n} does not name the ground clip file");
+                    let size: u32 = rst.get(&file).unwrap_or_else(|| panic!("{file} has no size entry"));
+                    assert!(size as usize >= list.data.len(), "{file} {size}");
+                }
+            }
+            Carrier::Skull => {
+                let p: crate::slice::key_spots::Pick = crate::slice::key_spots::dungeon_pick(&d, item).unwrap();
+                let f: Flow = flow(&mut rf, "GetPouchContent");
+                let e: &crate::bfevfl::Entry = f.entries.iter().find(|e| e.name == "OOTRRKeySweep").unwrap();
+                let kit: String = crate::pickup_pack::kit::name_of(&p.pack);
+                assert_eq!(souls_in(&writes(&f, e.main, &[], &[kit.as_str()])), want, "{loc}");
+                assert!(souls_in(&writes(&f, e.main, &[], &[])).is_empty(), "{loc}");
+                let cl: &crate::catalog::Loc = d.cat.by_name(loc).unwrap();
+                let mut hit: usize = 0;
+                for x in &cl.refs {
+                    for file in &x.files {
+                        let raw: Vec<u8> = read(&mut rf, file);
+                        hit += raw.windows(p.hang().len()).any(|w| w == p.hang().as_bytes()) as usize;
+                    }
+                }
+                assert!(hit > 0, "{loc} drops {}", p.hang());
+            }
+            k => panic!("{} is not in the plando", k.name()),
+        }
     }
 
     #[test]
@@ -373,7 +502,7 @@ mod tests {
         use std::path::PathBuf as PB;
 
         use crate::bfevfl::{Bf, Flow};
-        use crate::byml::{Byml, Node};
+        use crate::byml::Byml;
         use crate::romfs::Romfs;
 
         let r: PB = ootrr_game::test_romfs::path();
@@ -395,122 +524,8 @@ mod tests {
         };
         let mut done: Vec<Carrier> = Vec::new();
         for (loc, item, c) in PLANDO {
+            crate::boss_souls::seeds::tests::credits_at(&d, &r, &romfs, loc, item, c);
             let bs: &crate::boss_souls::Boss = crate::boss_souls::of_item(item).unwrap();
-            let want: Vec<String> = vec![bs.flag.to_string()];
-            match c {
-                Carrier::Chest => {
-                    for stem in ["Dm_SY_Treasurebox", "Dm_SY_TreasureboxSmall"] {
-                        let f: Flow = flow(&mut rf, stem);
-                        let e: &crate::bfevfl::Entry = f.entries.iter().find(|e| e.name == crate::boss_souls::chest::entry_name(bs.tag)).unwrap();
-                        assert_eq!(souls_in(&writes(&f, e.main, &[], &[])), want, "{loc} {stem}");
-                        let given: Vec<Option<String>> = e
-                            .subs
-                            .iter()
-                            .filter_map(|i| match &f.events[usize::from(*i)].kind {
-                                crate::bfevfl::Kind::Sub { params, .. } => Some(text_of(params, "ContentName")),
-                                _ => None,
-                            })
-                            .collect();
-                        assert_eq!(given, vec![Some(crate::boss_souls::tbox::name(bs.tag))], "{loc} {stem}");
-                        assert!(talks(&f, e.main).is_empty(), "{loc} {stem}: the figure's get window is the only text");
-                        let crate::bfevfl::Kind::Sub { next, .. } = &f.events[usize::from(e.subs[0])].kind else { panic!("{loc} {stem}") };
-                        assert_eq!(*next, crate::bfevfl::flow::NONE, "{loc} {stem} ends on the game's own Success_ call, as the game's Success entry does");
-                    }
-                    let cl: &crate::catalog::Loc = d.cat.by_name(loc).unwrap();
-                    for x in &cl.refs {
-                        for file in &x.files {
-                            let y: Byml = Byml::parse(&read(&mut rf, file)).unwrap();
-                            let none: Vec<Node> = Vec::new();
-                            let acts: &[Node] = y.root.get("Actors").and_then(|a| a.as_arr()).unwrap_or(&none);
-                            let a: &Node = acts.iter().find(|a| crate::placement::hash_of(a) == Some(x.hash)).unwrap_or_else(|| panic!("{loc} {file}"));
-                            let drop: Option<&str> = a.get("Dynamic").and_then(|d| d.get(crate::dungeon_credit::DROP)).and_then(|v| v.as_str());
-                            assert_eq!(drop, Some(crate::boss_souls::tbox::name(bs.tag).as_str()), "{loc} {file}");
-                        }
-                    }
-                }
-                Carrier::Gift => {
-                    let l: &crate::flow_locations::Loc = d.flow.by_name(loc).unwrap();
-                    let mut seen: usize = 0;
-                    for e in l.edits.iter().filter(|e| e.role == "grant") {
-                        let f: Flow = flow(&mut rf, e.file.trim_end_matches(".bfevfl"));
-                        let at: &crate::bfevfl::Event = &f.events[e.index];
-                        assert_eq!(at.name, e.event);
-                        let crate::bfevfl::Kind::Sub { next, params, .. } = &at.kind else { panic!("{loc}: the grant is no call") };
-                        let shown: Option<String> = text_of(params, "ActorName");
-                        assert_eq!(shown, Some(crate::boss_souls::tbox::content(bs.tag)), "{loc} shows the soul as its figure");
-                        assert_eq!(souls_in(&writes(&f, *next, &[], &[])), want, "{loc}");
-                        assert!(talks(&f, *next).iter().all(|m| !m.contains("OOTRR_Soul_")), "{loc}: the soul's line is said once, by the get window");
-                        seen += 1;
-                    }
-                    assert!(seen > 0, "{loc}");
-                }
-                Carrier::Ground => {
-                    let pack: String = crate::dungeon_packs::of(&d, item).unwrap().name();
-                    assert_eq!(pack, format!("Obj_Soul_{}", bs.tag));
-                    assert!(romfs.join(format!("Pack/Actor/{pack}.pack.zs")).is_file(), "{pack} is built");
-                    let cl: &crate::catalog::Loc = d.cat.by_name(loc).unwrap();
-                    for x in &cl.refs {
-                        for file in &x.files {
-                            let y: Byml = Byml::parse(&read(&mut rf, file)).unwrap();
-                            let none: Vec<Node> = Vec::new();
-                            let acts: &[Node] = y.root.get("Actors").and_then(|a| a.as_arr()).unwrap_or(&none);
-                            let a: &Node = acts.iter().find(|a| crate::placement::hash_of(a) == Some(x.hash)).unwrap_or_else(|| panic!("{loc} {file}"));
-                            assert_eq!(a.get("Gyaml").and_then(|v| v.as_str()), Some(pack.as_str()), "{loc} {file}");
-                        }
-                    }
-                    for (stem, i, _) in crate::dungeon_packs::GETS {
-                        let f: Flow = flow(&mut rf, stem);
-                        let crate::bfevfl::Kind::Action { next, .. } = &f.events[i].kind else { panic!("{stem}") };
-                        assert_eq!(souls_in(&writes(&f, *next, &[(crate::dungeon_packs::PICKED, pack.as_str())], &[])), want, "{stem}");
-                        assert!(souls_in(&writes(&f, *next, &[(crate::dungeon_packs::PICKED, "Obj_Rupee_Green")], &[])).is_empty(), "{stem}");
-                    }
-                }
-                Carrier::Shop => {
-                    let pack: String = crate::dungeon_packs::of(&d, item).unwrap().name();
-                    let f: Flow = flow(&mut rf, "DisplayShop");
-                    let asks: Vec<usize> = (0..f.events.len()).filter(|&i| matches!(&f.events[i].kind, crate::bfevfl::Kind::Switch { params, .. } if text_of(params, "Value").as_deref() == Some(pack.as_str()))).collect();
-                    assert_eq!(asks.len(), crate::dungeon_packs::SHOP_GRANTS, "{loc}");
-                    for a in asks {
-                        assert_eq!(souls_in(&writes(&f, a as u16, &[(crate::dungeon_packs::ON_SALE, pack.as_str())], &[])), want, "{loc}");
-                    }
-                    let stem: String = format!("{}{pack}_", crate::shelf::PREFIX);
-                    let shelves: Vec<String> = std::fs::read_dir(romfs.join("Pack/Actor"))
-                        .unwrap()
-                        .filter_map(|e| e.ok()?.file_name().to_str()?.strip_suffix(".pack.zs").map(str::to_string))
-                        .filter(|n| n.starts_with(&stem))
-                        .collect();
-                    assert!(!shelves.is_empty(), "{loc}: the soul stands on a built shelf actor");
-                    let rst: crate::rsizetable::Rst = crate::rsizetable::Rst::parse(&rf.zs.decompress(&std::fs::read(romfs.join(crate::rsizetable::TABLE_PATH)).unwrap()).unwrap()).unwrap();
-                    for n in shelves {
-                        let es: Vec<crate::sarc::Entry> = crate::sarc::parse(&read(&mut rf, &format!("Pack/Actor/{n}.pack.zs"))).unwrap();
-                        let file: String = crate::boss_souls::tbox::anim_file(&n);
-                        let list: &crate::sarc::Entry = crate::sarc::get(&es, &file).unwrap_or_else(|| panic!("{n} has no animation list file"));
-                        let text: String = String::from_utf8_lossy(&list.data).to_string();
-                        assert!(text.contains(&crate::soul_model::figure_anim(bs.tag)), "{n} names the figure clip file");
-                        assert!(!text.contains(&crate::soul_model::ground_anim(bs.tag)), "{n} does not name the ground clip file");
-                        let size: u32 = rst.get(&file).unwrap_or_else(|| panic!("{file} has no size entry"));
-                        assert!(size as usize >= list.data.len(), "{file} {size}");
-                    }
-                }
-                Carrier::Skull => {
-                    let p: crate::slice::key_spots::Pick = crate::slice::key_spots::dungeon_pick(&d, item).unwrap();
-                    let f: Flow = flow(&mut rf, "GetPouchContent");
-                    let e: &crate::bfevfl::Entry = f.entries.iter().find(|e| e.name == "OOTRRKeySweep").unwrap();
-                    let kit: String = crate::pickup_pack::kit::name_of(&p.pack);
-                    assert_eq!(souls_in(&writes(&f, e.main, &[], &[kit.as_str()])), want, "{loc}");
-                    assert!(souls_in(&writes(&f, e.main, &[], &[])).is_empty(), "{loc}");
-                    let cl: &crate::catalog::Loc = d.cat.by_name(loc).unwrap();
-                    let mut hit: usize = 0;
-                    for x in &cl.refs {
-                        for file in &x.files {
-                            let raw: Vec<u8> = read(&mut rf, file);
-                            hit += raw.windows(p.hang().len()).any(|w| w == p.hang().as_bytes()) as usize;
-                        }
-                    }
-                    assert!(hit > 0, "{loc} drops {}", p.hang());
-                }
-                k => panic!("{} is not in the plando", k.name()),
-            }
             done.push(c);
             eprintln!("{loc}: {} credits exactly {}", c.name(), bs.flag);
         }

@@ -143,7 +143,7 @@ impl Shape {
 }
 
 /// A block of one flat colour.
-fn solid(c: Px) -> [u8; 16] {
+pub fn solid(c: Px) -> [u8; 16] {
     let mut x: u128 = 0xdfc | 0xffff_ffff_ffff_f000u128;
     for (i, v) in c.iter().enumerate() {
         x |= (*v as u128 * 257) << (64 + 16 * i);

@@ -101,7 +101,7 @@ pub const DUNGEON_PREFIX: &str = "Obj_OOTRR_";
 
 /// True for a pickup that is its own item: its own name and get texts, and never put in the pouch.
 pub fn own_identity(name: &str) -> bool {
-    name.starts_with(DUNGEON_PREFIX) || crate::ap::pickup::is_pickup(name)
+    name.starts_with(DUNGEON_PREFIX) || crate::ap::pickup::is_pickup(name) || crate::triforce_look::is_pickup(name)
 }
 
 pub fn dungeon_pick(d: &Data, item: &str) -> Option<Pick> {
@@ -116,7 +116,7 @@ pub fn dungeon_pick(d: &Data, item: &str) -> Option<Pick> {
         "BossKey" | "GanonBossKey" => "BossKey",
         "Map" => "Map",
         "Compass" => "Compass",
-        crate::boss_souls::KIND => crate::dungeon_packs::Kind::Soul.tag(),
+        crate::boss_souls::KIND | crate::enemy_souls::KIND => crate::dungeon_packs::Kind::Soul.tag(),
         _ => return None,
     };
     let actor: String = match soul {
@@ -140,7 +140,7 @@ pub fn touch(mut p: Pick) -> Pick {
 }
 
 pub fn pick(content: &str) -> Option<Pick> {
-    crate::ap::pickup::pick(content).or_else(|| crate::master_sword::item::pick_of(content)).or_else(|| picks().get(content).cloned())
+    crate::ap::pickup::pick(content).or_else(|| crate::master_sword::item::pick_of(content)).or_else(|| (content == crate::triforce_look::ACTOR).then(crate::triforce_look::pick)).or_else(|| picks().get(content).cloned())
 }
 
 /// The pick a Gold Skulltula or holder kit can carry: the chosen build when its layers fit a kit,
@@ -160,7 +160,7 @@ pub fn kit_pick(content: &str) -> Option<Pick> {
 
 /// The pick that builds the pickup pack `pack`.
 pub fn by_pack(pack: &str) -> Option<Pick> {
-    crate::ap::pickup::by_pack(pack).or_else(|| crate::master_sword::item::by_pack(pack)).or_else(|| picks().values().find(|p| p.pack == pack).cloned())
+    crate::ap::pickup::by_pack(pack).or_else(|| crate::master_sword::item::by_pack(pack)).or_else(|| crate::triforce_look::by_pack(pack)).or_else(|| picks().values().find(|p| p.pack == pack).cloned())
 }
 
 fn family(i: &Item) -> Option<&'static str> {
@@ -204,6 +204,9 @@ pub fn placeable(d: &Data, item: &str, at: Spot) -> bool {
 }
 
 fn judge(d: &Data, item: &str, at: Spot) -> bool {
+    if item == crate::triforce::ITEM {
+        return at == Spot::Free || crate::triforce_look::pick().kit_spec().is_ok();
+    }
     if at != Spot::Skull && crate::dungeon_packs::of(d, item).is_some() {
         return true;
     }
@@ -225,6 +228,9 @@ pub fn top_only(d: &Data, item: &str) -> bool {
 
 pub fn resolve(d: &Data, item: &str, tier: Option<&str>) -> Res<Pick> {
     let i: &Item = d.item(item).ok_or_else(|| E::Msg(format!("unknown item {item}")))?;
+    if item == crate::triforce::ITEM {
+        return Ok(crate::triforce_look::pick());
+    }
     if let Some(p) = crate::dungeon_packs::of_item(i).map(|p| p.pick()).or_else(|| crate::ap::pickup::pick_of_item(i)) {
         return Ok(p);
     }
@@ -254,7 +260,7 @@ pub fn resolve_kit(d: &Data, item: &str, tier: Option<&str>) -> Res<Pick> {
         return Ok(p);
     }
     let p: Pick = resolve(d, item, tier)?;
-    if item == crate::bombchu_bag::ITEM {
+    if item == crate::bombchu_bag::ITEM || item == crate::triforce::ITEM {
         p.kit_spec()?;
         return Ok(p);
     }

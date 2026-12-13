@@ -8,7 +8,7 @@ pub const SCHEMA_VERSION: u32 = 1;
 /// ins gave one extra item, the trade items stayed) turns 171 on instead
 /// (crate::open_world::trade_shuffle::merge_old). 52 (Gold Skulltulas with confident or pooled
 /// matches) became 220 (crate::slice::skulls::merge_old). 153 (More owl rides) is gone and always off.
-pub const RETIRED: [(u16, &str); 15] = [
+pub const RETIRED: [(u16, &str); 16] = [
     (crate::difficulty::ENCOUNTERS_NUM, crate::difficulty::ENCOUNTERS),
     (crate::difficulty::ZORA_AMBUSH_NUM, crate::difficulty::ZORA_AMBUSH),
     (crate::difficulty::BEAN_PITCH_NUM, crate::difficulty::BEAN_PITCH),
@@ -23,6 +23,7 @@ pub const RETIRED: [(u16, &str); 15] = [
     crate::shops::plan::OLD[1],
     crate::shops::plan::OLD[2],
     crate::shops::plan::OLD[3],
+    crate::enemy_rando::swap_mix::OLD,
     crate::skull_repeat::OLD,
 ];
 
@@ -69,7 +70,7 @@ fn bridge() -> Vec<Setting> {
             .tag(Tag::Core)
             .tip("What it takes to make the Rainbow Bridge to Ganon's Castle appear.")
             .opt("open", "Always open", "Needs nothing. The bridge appears when you walk up to it as an adult.")
-            .opt("vanilla", "Vanilla", "The Shadow and Spirit Medallions and the Light Arrows are needed."),
+            .opt("vanilla", "Vanilla", "Defeat Bongo Bongo and Twinrova."),
     )
     .opt("random", "Random", "A random requirement other than tokens is chosen.")
     .opt(crate::triforce::BRIDGE_VALUE, "Triforce Pieces", "Collect a set number of Triforce Pieces. Needs Win Condition as Triforce Hunt. Experimental.");
@@ -249,7 +250,7 @@ fn difficulty() -> Vec<Setting> {
             .tip("Two bottles can't hold the same thing."),
         Setting::number(d::MORE_NUM, d::MORE, "difficulty", "More enemies", d::NORMAL, d::MORE_RANGE.0, d::MORE_RANGE.1)
             .multiplier(d::MORE_STEP, d::NORMAL)
-            .tip("More enemies in each area, up to 10x, with new kinds from 5x. Towns and boss rooms are left alone."),
+            .tip("More enemies in each area, up to 10x, adding extra enemy spots (all at 10x). With Random enemies on, extra enemies can be any kind that fits. Towns and boss rooms get none. Above 1x, about 1 in 4 broken pots and grass tufts holds one."),
         Setting::toggle(d::RESPAWN_NUM, d::RESPAWN, "difficulty", "Enemies respawn sooner", false)
             .tip("Beaten enemies come back when you leave a room and return."),
         Setting::toggle(d::MINIBOSSES_NUM, d::MINIBOSSES, "difficulty", "Bosses spawn minibosses", false)
@@ -257,9 +258,9 @@ fn difficulty() -> Vec<Setting> {
         Setting::toggle(d::MINIONS_NUM, d::MINIONS, "difficulty", "Bosses spawn minions", false)
             .tip("Bosses bring Keese, Biri or Baby Dodongos. Only tested with Gohma and Phantom Ganon."),
         Setting::toggle(d::GATES_NUM, d::GATES, "difficulty", "Enemies block the way", false)
-            .tip("Barriers block ten narrow paths until you beat their guards. Off with shuffled entrances."),
+            .tip("Barriers block narrow paths until you beat their guards. Off with shuffled entrances."),
         Setting::toggle(d::CUCCO_NUM, d::CUCCO, "difficulty", "Short-Tempered Cuccos", false)
-            .tip("Hit a Cucco once and the whole flock attacks."),
+            .tip("Hit any Cucco once and the whole flock attacks."),
         Setting::toggle(d::BOWLING_NUM, d::BOWLING, "difficulty", "Unbreakable Bombchu Bowling grass", false)
             .tip("Bombchu Bowling grass can't be broken."),
         Setting::toggle(d::TALON_NUM, d::TALON, "difficulty", "Harder cucco game at Lon Lon Ranch", false)
@@ -269,18 +270,53 @@ fn difficulty() -> Vec<Setting> {
         Setting::toggle(d::SPAWN_COMBO_NUM, d::SPAWN_COMBO, "difficulty", "Spawn enemies (sticks + D-pad)", false)
             .tip("Hold both sticks in and press D-pad Down to spawn a random enemy, or Up for the same kind again."),
         Setting::toggle(d::VOLVAGIA_NUM, d::VOLVAGIA, "difficulty", "Volvagia roams Hyrule Field (Functional WIP)", false)
-            .tip("As an adult, Volvagia flies around Hyrule Field and breathes fire at you. Work in progress."),
+            .tip("As an adult, Volvagia roams Hyrule Field, dives away when beaten, and drops a purple rupee. She returns each time you come back. Experimental."),
         Setting::toggle(d::MEGA_LIKE_NUM, d::MEGA_LIKE, "difficulty", "Shield-eating mega Like Likes", false)
-            .tip("Three giant Like Likes in Kokiri Forest eat your shield."),
+            .tip("Three giant Like Likes in Kokiri Forest eat your shield. A swallow deals no damage."),
         Setting::toggle(d::FUSES_NUM, d::FUSES, "difficulty", "Random fuses", false)
             .tip("Bombs, Bombchus and lit Deku Sticks get random fuse times."),
         Setting::choice(d::timers::NUM, d::timers::SETTING, "difficulty", "Shorter timers", "off")
-            .tip("Timed switches and torches give you less time.")
+            .tip("Timed switches and torches give you less time, but enough to finish each puzzle. The Gerudo Training Ground eye switch is left alone.")
             .opt("off", "Off", "Usual time.")
-            .opt("three_quarters", "75%", "Three quarters of the time.")
-            .opt("half", "50%", "Half the time."),
-        Setting::toggle(d::RANDOMIZER_NUM, d::RANDOMIZER, "difficulty", "Enemy randomizer", false)
-            .tip("Enemies are swapped for other kinds."),
+            .opt("three_quarters", "75%", "Three quarters of the time, or the puzzle's minimum if more.")
+            .opt("half", "50%", "Half for torches; switches get the puzzle's minimum."),
+        Setting::choice(d::RANDOMIZER_NUM, d::RANDOMIZER, "difficulty", "Random enemies", "off")
+            .tip("Foes across Hyrule trade places with other kinds, chosen as you wish. Experimental.")
+            .opt("off", "Off", "Every foe stays where it belongs.")
+            .wire_code(0)
+            .old_opt("ground", "Pure Random", "Every kind of foe is just as likely to cross your path.")
+            .wire_code(1)
+            .old_opt("any", "Any kind", "Walkers can also become fliers, and fliers walkers where there is floor below. Rooms that lock their doors or count their enemies, and places the logic needs, keep their enemies.")
+            .wire_code(2)
+            .old_opt("logic", "Any kind, with logic", "As Any kind, and Beamos may appear among the new enemies. Some rooms that open when their enemies are beaten get other enemies too.")
+            .wire_code(3)
+            .old_opt("all", "All kinds", "As Any kind, with logic, but every enemy that is safe to change does change.")
+            .wire_code(4)
+            .old_opt("every", "Every enemy", "The same as Pure Random.")
+            .wire_code(5)
+            .old_opt("even", "Even", "The same as Pure Random.")
+            .wire_code(6)
+            .opt("very_easy", "Very Easy", "Weak foes fill Hyrule, and fearsome ones are rarest of all.")
+            .wire_code(12)
+            .opt("easy", "Easy", "Weaker foes appear more often, and fearsome ones are rare.")
+            .wire_code(8)
+            .opt("shuffle", "Shuffle", "Foes across Hyrule trade places, keeping the same count of each kind.")
+            .wire_code(7)
+            .opt("hard", "Hard", "Tougher foes appear more often than in Easy.")
+            .wire_code(10)
+            .opt("very_hard", "Very Hard", "Hyrule is filled with the fiercest foes.")
+            .wire_code(11)
+            .opt("random", "Pure Random", "Every kind of foe is just as likely to cross your path.")
+            .wire_code(9),
+        crate::enemy_rando::data::SOULS.iter().fold(
+            Setting::multi(d::GROUPS_NUM, d::GROUPS, "difficulty", "Enemy kinds")
+                .tip("Choose which enemy families can appear when Random enemies, Extra enemies, or Enemy gates is on."),
+            |s: Setting, &(id, label, tip): &(&str, &str, &str)| s.opt(id, label, tip),
+        )
+        .all_ticked(),
+        Setting::toggle(d::MINIBOSSES_ANYWHERE_NUM, d::MINIBOSSES_ANYWHERE, "difficulty", "Minibosses anywhere", false)
+            .tip("Minibosses and ordinary foes can trade places. When off, miniboss fights only swap with other minibosses. Untested in game.")
+            .when_not(d::RANDOMIZER, "off"),
         Setting::choice(d::SIZES_NUM, d::SIZES, "difficulty", "Random enemy sizes (not working yet)", "off")
             .opt("off", "Off", "Usual size.")
             .opt("mild", "Mild", "0.75x to 1.5x.")
@@ -307,6 +343,7 @@ pub fn build() -> Schema {
             .when("logic_rules", "no_logic")
             .disabled_as(Value::Bool(false)),
         Setting::toggle(crate::dungeon_blockages::NUM, crate::dungeon_blockages::SETTING, "world", crate::dungeon_blockages::LABEL, false).tip(crate::dungeon_blockages::TIP),
+        Setting::toggle(crate::winter::NUM, crate::winter::SETTING, "world", crate::winter::LABEL, false).tip(crate::winter::TIP),
     ];
     s.push(
         Setting::choice(2, "starting_age", "world", "Starting age", "child")
@@ -578,7 +615,15 @@ pub fn build() -> Schema {
     );
     s.push(
         Setting::number(35, "starting_hearts", "starting", "Starting hearts", 3, 1, 20)
-            .tip("How many hearts you start with."),
+            .tip("How many hearts you begin with. Values other than 3 adjust the shuffled heart items to compensate. Starting with 20 hearts requires all heart rewards to be shuffled, including boss Heart Containers. Enable One time scrub sales, Treasure Chest Game reward, and Zora's River frog bug game Heart Piece. Freestanding Pieces of Heart are already shuffled even when Freestanding items is Off."),
+    );
+    s.push(
+        Setting::choice(156, "heart_pool", "starting", "Heart pool adjustment", "random")
+            .tip("How to compensate for starting with more or fewer than 3 hearts. Pieces are always adjusted in groups of four. If the preferred type runs out, the other type is used. Generation fails if the shuffled pool cannot cover the adjustment.")
+            .opt("random", "Random", "Choose a seeded mix of pieces and containers.")
+            .opt("pieces", "Pieces of Heart", "Prefer pieces, then use containers if necessary.")
+            .opt("containers", "Heart Containers", "Prefer containers, then use pieces if necessary.")
+            .dep("starting_hearts", super::model::Cond::IsNot(Value::Int(3))),
     );
     s.push(
         Setting::choice(38, "shuffle_rewards", "shuffle", "Story and NPC rewards", "supported")
@@ -621,7 +666,7 @@ pub fn build() -> Schema {
     );
     s.push(
         Setting::toggle(93, crate::flow_extra::frogs::SONGS_SETTING, "shuffle", "Zora's River frog songs", false)
-            .tip("The Zora's River frogs give a random item for each song you play them.")
+            .tip("The frogs in Zora's River give one shuffled item the first time you play each of Zelda's Lullaby, Epona's Song, Saria's Song, the Sun's Song and the Song of Time to them, in place of the rupees. The separately mapped ZR Frogs Ocarina Game reward is a check of its own.")
             .when("shuffle_rewards", "supported"),
     );
     s.push(
@@ -642,6 +687,19 @@ pub fn build() -> Schema {
             .when_not(crate::qol::NAVI, "off"),
     );
     s.push(Setting::toggle(crate::boss_souls::GANON_NUM, crate::boss_souls::GANON_SETTING, "shuffle", "Shuffle Ganondorf's Soul", false).tip(crate::boss_souls::GANON_TIP));
+    s.push(Setting::toggle(crate::enemy_souls::NUM, crate::enemy_souls::SETTING, "shuffle", "Shuffle Enemy Souls", false).tip(crate::enemy_souls::TIP).when_not(crate::qol::NAVI, "off"));
+    s.push(
+        Setting::choice(crate::enemy_souls::MODE_NUM, crate::enemy_souls::MODE_SETTING, "shuffle", "Enemy Soul Grouping", crate::enemy_souls::MODE_ENEMIES)
+            .tip(crate::enemy_souls::MODE_TIP)
+            .opt(crate::enemy_souls::MODE_ENEMIES, "By Enemy (39)", "Each of the 39 enemy families has its own soul.")
+            .opt(crate::enemy_souls::MODE_REGIONAL, "By Region (32)", "Each dungeon and overworld area has one soul for all enemies there.")
+            .dep(crate::enemy_souls::SETTING, super::model::Cond::Is(Value::Bool(true))),
+    );
+    s.push(
+        Setting::number(crate::enemy_souls::START_NUM, crate::enemy_souls::START_SETTING, "shuffle", "Starting Enemy Souls", 0, 0, crate::enemy_souls::souls::SOULS.len() as i64)
+            .tip(crate::enemy_souls::START_TIP)
+            .dep(crate::enemy_souls::SETTING, super::model::Cond::Is(Value::Bool(true))),
+    );
     s.push(
         Setting::toggle(46, crate::flow_extra::potion::SETTING, "shuffle", "Market Potion Shop bottle and Red Potion", false)
             .tip("The Market Potion Shop's free bottle and Red Potion hold random items. Go as a child, by day, after meeting Zelda, carrying an empty bottle.")
@@ -762,7 +820,7 @@ pub fn build() -> Schema {
     );
     s.push(
         Setting::toggle(141, crate::qol::blocks::SETTING, "world", "Faster sliding blocks", false)
-            .tip("Blocks slide twice as fast."),
+            .tip("Blocks and Goron statues slide twice as fast."),
     );
     s.push(
         Setting::toggle(45, crate::chest_size::SETTING, "world", "Chest size matches contents", false)
@@ -844,8 +902,11 @@ pub fn build() -> Schema {
             .tip("Opens the way to Gerudo Fortress: the broken bridge in Gerudo Valley is repaired from the start, so adult Link can cross without Epona or the Longshot. The carpenters in the Thieves' Hideout are not rescued, so the guards, the rescue and the Gerudo Membership Card stay as they are. Experimental."),
     );
     s.push(
-        Setting::toggle(73, "shuffle_treasure_reward", "shuffle", "Treasure Chest Game reward", false)
-            .tip("The Treasure Chest Game's Piece of Heart holds a random item. Only the first win gives it."),
+        Setting::choice(73, crate::slice::treasure::SETTING, "shuffle", "Treasure Chest Game", crate::slice::treasure::OFF)
+            .tip("What the Treasure Chest Game can hold.")
+            .opt(crate::slice::treasure::OFF, "Off", "The game keeps its usual keys, rupees and Piece of Heart.")
+            .opt(crate::slice::treasure::REWARD, "Reward only", "The final Piece of Heart holds a random item. Only the first win gives it.")
+            .opt(crate::slice::treasure::KEYS, "Keys and chests", "The six keys are shuffled and each one opens one more door for good. Your first paid game, the ten room chests and the reward hold random items. Keys are not placed at Gold Skulltulas. A key in a pot, crate, rock, grass or beehive is lost if you do not pick it up, so save first. Untested in game."),
     );
     s.extend(crate::shops::plan::settings());
     s.extend(crate::skull_repeat::settings());
@@ -881,6 +942,17 @@ pub fn build() -> Schema {
     s.push(
         Setting::toggle(crate::sot_swap::NUM, crate::sot_swap::SETTING, "world", "Song of Time Age Swap", false)
             .tip("Once you have traveled through time at the Master Sword pedestal, play the Song of Time away from a Song of Time block to swap ages. You keep only the swords you have found: an adult without the Master Sword holds no sword, and a child without the Kokiri Sword holds none. You stay where you are, though the other age's map can put you in a wall or in the air. Doesn't work in Gerudo's Fortress, the Haunted Wasteland or boss rooms."),
+    );
+    s.push(
+        Setting::choice(crate::boss_shuffle::NUM, crate::boss_shuffle::SETTING, "world", "Boss Shuffle", crate::boss_shuffle::OFF)
+            .opt(crate::boss_shuffle::OFF, "Off", "Each boss door leads to its own boss.")
+            .opt(crate::boss_shuffle::AGE, "Age Restricted", "Child dungeons lead to child bosses, adult dungeons to adult bosses.")
+            .opt(crate::boss_shuffle::FULL, "Full", "Any boss door can lead to any boss.")
+            .tip("Each dungeon's boss door leads to another dungeon's boss. The blue warp and Navi's warp take you back to the dungeon you came from."),
+    );
+    s.push(
+        Setting::toggle(crate::grotto_shuffle::NUM, crate::grotto_shuffle::SETTING, "world", "Grotto Shuffle", false)
+            .tip("Each grotto hole leads into a different grotto. Leaving a grotto takes you back up the hole you came in by. Child-only and adult-only grottos only swap with others of the same age. Untested in game."),
     );
     s.extend(crate::progression_places::settings());
     s.extend(crate::wallet_prices::settings());
@@ -935,9 +1007,9 @@ mod tests {
         let s: &Setting = schema().get("door_of_time_condition").unwrap();
         let tips: Vec<(&str, &str)> = s.choices.iter().map(|c| (c.id.as_str(), c.tip.as_str())).collect();
         let want: Vec<(&str, &str)> = vec![
-            ("vanilla", "Clear Dodongo's Cavern and Jabu-Jabu's Belly."),
+            ("vanilla", "Defeat King Dodongo and Barinade."),
             ("stones", "Hold all three Spiritual Stones, as in the original game. Zelda's escape waits for the Stones too."),
-            ("song", "Only the Song of Time is needed. Zelda's escape stays on Dodongo's Cavern and Jabu-Jabu's Belly."),
+            ("song", "Only the Song of Time is needed. Zelda's escape still waits for King Dodongo and Barinade."),
             ("open", "The Door of Time is open from the start."),
         ];
         assert_eq!(tips, want);

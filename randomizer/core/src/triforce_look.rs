@@ -1,9 +1,20 @@
-use std::collections::BTreeSet as BS;
+//! The Triforce piece: a mod-made item actor showing the artist's Triforce piece (mesh and maps
+//! from `tools/triforce_piece.py`).
+//!
+//! The model is the gold Skulltula token's, which has the bones the token's hold-up animation
+//! turns and a gold material with albedo, normal, roughness, metalness and occlusion maps: the
+//! piece's mesh takes the place of the token's in its buffers ([`fill`]), and the material's maps
+//! point at the piece's own textures ([`art`]). The model stays in the token's project under a
+//! name of the same length, so the project's attached animation file still serves it.
+
 use std::path::PathBuf as PB;
 
 use crate::byml::{Byml, Node};
 use crate::error::{Error as E, Res};
 use crate::flow_locations::dict_id;
+use crate::fres::fill::{self, Geo, Room, Vert};
+use crate::fres::bin::{ptr_at, put32, u16_at, u32_at};
+use crate::fres::{half, model};
 use crate::modpack::Pack;
 use crate::pickup_pack::rows::{self, ACTOR_INFO, GAME_ACTOR_INFO, POUCH_INFO, ROW_ID};
 use crate::pickup_pack::sizes::{file_size, pack_size};
@@ -13,30 +24,60 @@ use crate::sarc::{self, Entry};
 use crate::staging::{grow_out, Out};
 use crate::zs;
 
+pub mod art;
+pub mod mesh;
+
 pub const ACTOR: &str = "OOTRR_TriforcePiece";
 pub const MAX_NAME: usize = 25;
 pub const TEMPLATE: &str = "TBox_Rupee_Green";
 pub const ANIM_ACTOR: &str = "Item_Token_Gold";
-pub const RELIEF: &str = "Obj_TimeTemple_TriforceRelief_A_01";
-pub const PROJECT: &str = "Obj_TimeTemple_TriforceRelief_A";
-pub const SRC_FMDB: &str = "Obj_TimeTemple_TriforceRelief_A_01";
-pub const FMDB: &str = "Obj_TimeTemple_TriforceRelief_A_P1";
+/// The pack holding the token model's own model info.
+pub const HOST: &str = "Obj_Token_Gold";
+pub const PROJECT: &str = "Obj_Token_Gold";
+pub const SRC_FMDB: &str = "Obj_Token_Gold";
+pub const FMDB: &str = "Obj_Triforce_P";
+pub const SHAPE: &str = "Token_Gold__Mt_Obj_Token_Gold";
 pub const ANIM_PARAM: &str = "Component/AnimationParam/Obj_Token_Gold.engine__component__AnimationParam.bgyml";
 pub const POUCH_MSG: &str = "ActorMsg/PouchContent.msbt";
 pub const NAME: &str = "Triforce Piece";
 pub const GET_MESSAGE: &str = "You got a Triforce Piece!";
 pub const CAPTION: &str = "Gather enough pieces to\ncomplete the Triforce.";
 
-const SCALE: f64 = 0.62;
-const TOP_SHARE: f64 = 0.45;
-const PIECE_FACES: usize = 12;
-const CORNER_FACES: usize = 2;
-const GLOW_INTENSITY: f32 = 1.5;
-const GLOW_COLOUR: [f32; 4] = [1.0, 0.45, 0.032, 1.0];
-const GLOW_INTENSITY_HASH: u64 = 0xF686DFDEF5207CB8;
-const GLOW_COLOUR_HASH: u64 = 0xF98173481C0CBF24;
-const CORNER_UV: [(f64, f64); 3] = [(0.04, 0.04), (0.08, 0.04), (0.04, 0.08)];
-const VERTEX_FORMATS: [(&str, u16, u16); 4] = [("_p0", 0x1505, 0), ("_n0", 0x0E02, 8), ("_t0", 0x0E02, 12), ("_u0", 0x1201, 16)];
+/// The piece's pickup: on the ground, dropped by a breakable, left by a Gold Skulltula (its kit
+/// forms) or sold on a shop shelf. Like the dungeon items' and other players' pickups it is its own
+/// item (crate::slice::key_spots::own_identity), never put in the pouch, so every copy plays its
+/// get, where crate::triforce counts it. It is built from the Compass item, as a boss soul's pickup
+/// is, wearing the piece's model.
+pub const PACK: &str = "Obj_TriforcePiece";
+pub const PICKUP_CONTENT: &str = "Item_Dungeon_Compass";
+
+pub fn pick() -> crate::slice::key_spots::Pick {
+    let args: Vec<String> = ["--name", PACK, "--model-from", ACTOR].iter().map(|s| s.to_string()).collect();
+    crate::slice::key_spots::Pick { content: PICKUP_CONTENT.to_string(), pack: PACK.to_string(), args }
+}
+
+/// The pickup and its Gold Skulltula forms.
+pub fn pickup_names() -> [String; 3] {
+    let p = pick();
+    [p.pack.clone(), p.kit(), p.hang()]
+}
+
+pub fn is_pickup(name: &str) -> bool {
+    pickup_names().iter().any(|n| n == name)
+}
+
+pub fn by_pack(pack: &str) -> Option<crate::slice::key_spots::Pick> {
+    (pack == PACK).then(pick)
+}
+
+/// The game's actor showing the model `shown` shows, at its size: the piece wears the gold
+/// token's model, and the piece's own actor only exists once the mod is written.
+pub fn shape(shown: &str) -> &str {
+    if shown == ACTOR { HOST } else { shown }
+}
+
+/// How wide the piece is, in metres: the size the earlier piece had, close to the token's.
+const WIDTH: f64 = 0.41;
 
 pub fn src_model() -> String {
     format!("Model/{PROJECT}.{SRC_FMDB}.bfres.zs")
@@ -59,93 +100,9 @@ pub fn model_info_of(fmdb: &str) -> String {
 }
 
 pub fn sources() -> Vec<String> {
-    vec![src_model(), pack_of(TEMPLATE), pack_of(ANIM_ACTOR), pack_of(RELIEF)]
-}
-
-fn u64_at(d: &[u8], o: usize) -> Res<u64> {
-    let b: [u8; 8] = d.get(o..o + 8).ok_or(E::Format("triforce model: read past the end"))?.try_into().map_err(|_| E::Format("triforce model: bad read"))?;
-    Ok(u64::from_le_bytes(b))
-}
-
-fn q(d: &[u8], o: usize) -> Res<usize> {
-    usize::try_from(u64_at(d, o)?).map_err(|_| E::Format("triforce model: offset too large"))
-}
-
-fn u32_at(d: &[u8], o: usize) -> Res<u32> {
-    let b: [u8; 4] = d.get(o..o + 4).ok_or(E::Format("triforce model: read past the end"))?.try_into().map_err(|_| E::Format("triforce model: bad read"))?;
-    Ok(u32::from_le_bytes(b))
-}
-
-fn u16_at(d: &[u8], o: usize) -> Res<u16> {
-    let b: [u8; 2] = d.get(o..o + 2).ok_or(E::Format("triforce model: read past the end"))?.try_into().map_err(|_| E::Format("triforce model: bad read"))?;
-    Ok(u16::from_le_bytes(b))
-}
-
-fn str_at(d: &[u8], o: usize) -> Res<String> {
-    let n: usize = usize::from(u16_at(d, o)?);
-    let b: &[u8] = d.get(o + 2..o + 2 + n).ok_or(E::Format("triforce model: name past the end"))?;
-    Ok(String::from_utf8_lossy(b).into_owned())
-}
-
-pub fn half_to_f64(h: u16) -> f64 {
-    let sign: f64 = if h & 0x8000 != 0 { -1.0 } else { 1.0 };
-    let e: i32 = i32::from((h >> 10) & 0x1F);
-    let m: f64 = f64::from(h & 0x3FF);
-    match e {
-        0 => sign * m * 2f64.powi(-24),
-        31 => {
-            if m == 0.0 {
-                sign * f64::INFINITY
-            } else {
-                f64::NAN
-            }
-        }
-        _ => sign * (1.0 + m / 1024.0) * 2f64.powi(e - 15),
-    }
-}
-
-pub fn f64_to_half(x: f64) -> u16 {
-    let sign: u16 = if x.is_sign_negative() { 0x8000 } else { 0 };
-    let a: f64 = x.abs();
-    if a.is_nan() {
-        return 0x7E00;
-    }
-    if a >= 65520.0 {
-        return sign | 0x7C00;
-    }
-    if a < 2f64.powi(-14) {
-        let m: f64 = (a / 2f64.powi(-24)).round_ties_even();
-        return sign | m as u16;
-    }
-    let mut e: i32 = ((a.to_bits() >> 52) & 0x7FF) as i32 - 1023;
-    let mut frac: f64 = ((a / 2f64.powi(e) - 1.0) * 1024.0).round_ties_even();
-    if frac >= 1024.0 {
-        frac = 0.0;
-        e += 1;
-    }
-    if e > 15 {
-        return sign | 0x7C00;
-    }
-    sign | (((e + 15) as u16) << 10) | frac as u16
-}
-
-fn snorm10(word: u32) -> [f64; 3] {
-    let mut out: [f64; 3] = [0.0; 3];
-    for (k, o) in out.iter_mut().enumerate() {
-        let v: i32 = ((word >> (10 * k)) & 0x3FF) as i32;
-        let s: i32 = if v >= 512 { v - 1024 } else { v };
-        *o = (f64::from(s) / 511.0).max(-1.0);
-    }
-    out
-}
-
-fn pack_snorm10(xyz: [f64; 3], w_bits: u32) -> u32 {
-    let mut word: u32 = w_bits << 30;
-    for (k, v) in xyz.iter().enumerate() {
-        let n: i32 = (v.clamp(-1.0, 1.0) * 511.0).round_ties_even() as i32;
-        word |= ((n as u32) & 0x3FF) << (10 * k);
-    }
-    word
+    let mut v: Vec<String> = vec![src_model(), pack_of(TEMPLATE), pack_of(ANIM_ACTOR), pack_of(HOST)];
+    v.extend(art::sources());
+    v
 }
 
 type V3 = [f64; 3];
@@ -162,338 +119,177 @@ fn dot(a: V3, b: V3) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-fn norm(a: V3) -> f64 {
-    dot(a, a).sqrt()
+fn unit(a: V3) -> V3 {
+    let n: f64 = dot(a, a).sqrt().max(1e-12);
+    a.map(|x| x / n)
 }
 
-fn face_normal(p: &[V3], t: [usize; 3]) -> V3 {
-    let c: V3 = cross(sub(p[t[1]], p[t[0]]), sub(p[t[2]], p[t[0]]));
-    let n: f64 = norm(c);
-    [c[0] / n, c[1] / n, c[2] / n]
+/// The FBX's point turned so the piece stands with its tip up and its front facing +Z: the FBX
+/// tip points down X and the faces lie across Z.
+fn stand(p: V3) -> V3 {
+    [p[1], -p[0], p[2]]
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct Layout {
-    pub mesh: usize,
-    pub sub: usize,
-    pub bounds: usize,
-    pub sphere: usize,
-    pub count: usize,
-    pub stride: usize,
-    pub vbuf: usize,
-    pub ibuf: usize,
-    pub icount: usize,
-    pub name: String,
-}
-
-pub fn layout(d: &[u8]) -> Res<Layout> {
-    if d.get(0..4) != Some(b"FRES".as_slice()) || u32_at(d, 8)? != 0x000A_0400 {
-        return Err(E::Format("triforce model: not a BFRES 10.4 file"));
-    }
-    let fm: usize = q(d, 0x28)?;
-    let mp: usize = q(d, 0xB0)?;
-    let pool: usize = q(d, mp + 8)?;
-    if d.get(fm..fm + 4) != Some(b"FMDL".as_slice()) || u16_at(d, fm + 0x6A)? != 1 {
-        return Err(E::Format("triforce model: expected one model with one shape"));
-    }
-    let sh: usize = q(d, fm + 0x28)?;
-    let vb: usize = q(d, sh + 0x10)?;
-    if d.get(sh..sh + 4) != Some(b"FSHP".as_slice()) || d.get(vb..vb + 4) != Some(b"FVTX".as_slice()) || d.get(sh + 0x5B) != Some(&1) {
-        return Err(E::Format("triforce model: expected one shape with one mesh"));
-    }
-    let mesh: usize = q(d, sh + 0x18)?;
-    let n_attr: usize = usize::from(*d.get(vb + 0x4C).ok_or(E::Format("triforce model: no attribute count"))?);
-    let mut attrs: Vec<(String, u16, u16)> = Vec::new();
-    for i in 0..n_attr {
-        let a: usize = q(d, vb + 0x08)? + 0x10 * i;
-        attrs.push((str_at(d, q(d, a)?)?, u16_at(d, a + 8)?, u16_at(d, a + 0x0C)?));
-    }
-    for (name, fmt, off) in VERTEX_FORMATS {
-        if !attrs.iter().any(|(n, f, o)| n == name && *f == fmt && *o == off) {
-            return Err(E::Msg(format!("triforce model: vertex attribute {name} is not format {fmt:#x} at offset {off}")));
+/// The piece's mesh, flat shaded: each face gets its own corners, its normal and the texture
+/// directions of its UVs. Centred on the origin and [`WIDTH`] wide. V counts down the maps, the
+/// way the game's textures are stored.
+pub fn piece() -> Geo {
+    let pts: Vec<V3> = mesh::POINTS.iter().map(|p| stand(*p)).collect();
+    let lo: V3 = [0, 1, 2].map(|k| pts.iter().map(|p| p[k]).fold(f64::MAX, f64::min));
+    let hi: V3 = [0, 1, 2].map(|k| pts.iter().map(|p| p[k]).fold(f64::MIN, f64::max));
+    let mid: V3 = [0, 1, 2].map(|k| (lo[k] + hi[k]) / 2.0);
+    let s: f64 = WIDTH / (hi[0] - lo[0]);
+    let at = |i: usize| -> V3 { [0, 1, 2].map(|k| (pts[i][k] - mid[k]) * s) };
+    let mut g: Geo = Geo::default();
+    for f in mesh::FACES {
+        let c: Vec<(V3, [f64; 2])> = f.iter().map(|(i, u, v)| (at(*i), [*u, 1.0 - *v])).collect();
+        // Newell's normal follows the winding, which the FBX keeps outward.
+        let mut n: V3 = [0.0; 3];
+        for k in 0..c.len() {
+            n = [0, 1, 2].map(|j| n[j] + cross(c[k].0, c[(k + 1) % c.len()].0)[j]);
         }
-    }
-    if u32_at(d, mesh + 0x24)? != 3 || u32_at(d, mesh + 0x28)? != 1 || u16_at(d, mesh + 0x34)? != 1 || u32_at(d, mesh + 0x30)? != 0 {
-        return Err(E::Format("triforce model: expected one u16 triangle list in one sub-mesh from vertex 0"));
-    }
-    Ok(Layout {
-        mesh,
-        sub: q(d, mesh)?,
-        bounds: q(d, sh + 0x38)?,
-        sphere: q(d, sh + 0x40)?,
-        count: u32_at(d, vb + 0x50)? as usize,
-        stride: u32_at(d, q(d, vb + 0x38)?)? as usize,
-        vbuf: pool + u32_at(d, vb + 0x48)? as usize,
-        ibuf: pool + u32_at(d, mesh + 0x20)? as usize,
-        icount: u32_at(d, mesh + 0x2C)? as usize,
-        name: str_at(d, q(d, fm + 8)?)?,
-    })
-}
-
-fn glow_offsets(d: &[u8]) -> Res<(usize, usize)> {
-    let fm: usize = q(d, 0x28)?;
-    let fmat: usize = q(d, fm + 0x38)?;
-    if u16_at(d, fm + 0x6C)? != 1 || d.get(fmat..fmat + 4) != Some(b"FMAT".as_slice()) {
-        return Err(E::Format("triforce model: expected one material"));
-    }
-    let sa: usize = q(d, q(d, fmat + 0x10)?)?;
-    let arr: usize = q(d, sa + 0x20)?;
-    let data: usize = q(d, fmat + 0x58)?;
-    let mut intensity: Option<usize> = None;
-    let mut colour: Option<usize> = None;
-    for i in 0..usize::from(u16_at(d, sa + 0x4A)?) {
-        let h: u64 = u64_at(d, arr + 24 * i + 8)?;
-        let off: usize = usize::from(u16_at(d, arr + 24 * i + 16)?);
-        let ty: u16 = u16_at(d, arr + 24 * i + 18)?;
-        if h == GLOW_INTENSITY_HASH && ty == 12 {
-            intensity = Some(data + off);
-        }
-        if h == GLOW_COLOUR_HASH && ty == 15 {
-            colour = Some(data + off);
-        }
-    }
-    match (intensity, colour) {
-        (Some(a), Some(b)) => Ok((a, b)),
-        _ => Err(E::Format("triforce model: the material has no glow parameters")),
-    }
-}
-
-fn positions(d: &[u8], l: &Layout) -> Res<Vec<V3>> {
-    (0..l.count).map(|i| {
-        let o: usize = l.vbuf + i * l.stride;
-        Ok([half_to_f64(u16_at(d, o)?), half_to_f64(u16_at(d, o + 2)?), half_to_f64(u16_at(d, o + 4)?)])
-    }).collect()
-}
-
-fn faces(d: &[u8], l: &Layout, n: usize) -> Res<Vec<[usize; 3]>> {
-    (0..n / 3).map(|f| {
-        let o: usize = l.ibuf + f * 6;
-        Ok([usize::from(u16_at(d, o)?), usize::from(u16_at(d, o + 2)?), usize::from(u16_at(d, o + 4)?)])
-    }).collect()
-}
-
-fn weld(p: &[V3]) -> Vec<usize> {
-    let mut ids: Vec<([i64; 3], usize)> = Vec::new();
-    let mut out: Vec<usize> = Vec::with_capacity(p.len());
-    for v in p {
-        let k: [i64; 3] = [(v[0] * 1e4).round() as i64, (v[1] * 1e4).round() as i64, (v[2] * 1e4).round() as i64];
-        let id: usize = match ids.iter().find(|(x, _)| *x == k) {
-            Some((_, i)) => *i,
-            None => {
-                ids.push((k, ids.len()));
-                ids.len() - 1
-            }
-        };
-        out.push(id);
-    }
-    out
-}
-
-fn open_edges(tris: &[[usize; 3]], p: &[V3]) -> (Vec<(usize, usize)>, Vec<usize>) {
-    let w: Vec<usize> = weld(p);
-    let edges: Vec<(usize, usize)> = tris.iter().flat_map(|t| [(w[t[0]], w[t[1]]), (w[t[1]], w[t[2]]), (w[t[2]], w[t[0]])]).collect();
-    let have: BS<(usize, usize)> = edges.iter().copied().collect();
-    (edges.into_iter().filter(|(a, b)| !have.contains(&(*b, *a))).collect(), w)
-}
-
-fn piece_faces(p: &[V3], tris: &[[usize; 3]]) -> Res<Vec<[usize; 3]>> {
-    let top_y: f64 = p.iter().map(|v| v[1]).fold(f64::MIN, f64::max);
-    let top: Vec<[usize; 3]> = tris.iter().copied().filter(|t| (p[t[0]][1] + p[t[1]][1] + p[t[2]][1]) / 3.0 > TOP_SHARE * top_y).collect();
-    let (open, w): (Vec<(usize, usize)>, Vec<usize>) = open_edges(&top, p);
-    let mut nxt: std::collections::BTreeMap<usize, usize> = std::collections::BTreeMap::new();
-    for (a, b) in &open {
-        nxt.insert(*a, *b);
-    }
-    if nxt.len() != open.len() {
-        return Err(E::Format("triforce model: the top triangle's open edges do not form simple loops"));
-    }
-    let mut index_of: std::collections::BTreeMap<usize, usize> = std::collections::BTreeMap::new();
-    for t in &top {
-        for i in t {
-            index_of.entry(w[*i]).or_insert(*i);
-        }
-    }
-    let mut extra: Vec<[usize; 3]> = Vec::new();
-    let mut seen: BS<usize> = BS::new();
-    for a in nxt.keys().copied().collect::<Vec<usize>>() {
-        if seen.contains(&a) {
-            continue;
-        }
-        let mut lp: Vec<usize> = vec![a];
-        while nxt[lp.last().unwrap()] != a {
-            lp.push(nxt[lp.last().unwrap()]);
-            if lp.len() > 3 {
-                return Err(E::Format("triforce model: an open corner of the top triangle is not a single missing face"));
+        let n: V3 = unit(n);
+        let (mut du, mut dv): (V3, V3) = ([0.0; 3], [0.0; 3]);
+        for k in 1..c.len() - 1 {
+            let (e1, e2): (V3, V3) = (sub(c[k].0, c[0].0), sub(c[k + 1].0, c[0].0));
+            let (a, b): ([f64; 2], [f64; 2]) = ([c[k].1[0] - c[0].1[0], c[k].1[1] - c[0].1[1]], [c[k + 1].1[0] - c[0].1[0], c[k + 1].1[1] - c[0].1[1]]);
+            let det: f64 = a[0] * b[1] - b[0] * a[1];
+            if det.abs() > 1e-12 {
+                du = [0, 1, 2].map(|j| du[j] + (e1[j] * b[1] - e2[j] * a[1]) / det.abs() * det.signum());
+                dv = [0, 1, 2].map(|j| dv[j] + (e2[j] * a[0] - e1[j] * b[0]) / det.abs() * det.signum());
             }
         }
-        seen.extend(lp.iter().copied());
-        if lp.len() != 3 {
-            return Err(E::Format("triforce model: an open corner of the top triangle is not a single missing face"));
+        let t: V3 = unit(sub(du, n.map(|x| x * dot(du, n))));
+        // The game's tangents have the normal crossed with them point up the picture (-V).
+        let sign: f64 = if dot(cross(n, t), dv) <= 0.0 { 1.0 } else { -1.0 };
+        let first: usize = g.verts.len();
+        g.verts.extend(c.iter().map(|(p, uv)| Vert { at: *p, up: n, uv: *uv, side: Some((t, sign)) }));
+        for k in 1..c.len() - 1 {
+            g.tris.push([first, first + k, first + k + 1]);
         }
-        extra.push([index_of[&lp[2]], index_of[&lp[1]], index_of[&lp[0]]]);
     }
-    Ok(top.into_iter().chain(extra).collect())
+    g
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Info {
-    pub faces: Vec<[usize; 3]>,
     pub min: V3,
     pub max: V3,
-    pub radius: f64,
 }
 
-fn put(d: &mut [u8], o: usize, b: &[u8]) -> Res<()> {
-    d.get_mut(o..o + b.len()).ok_or(E::Format("triforce model: write past the end"))?.copy_from_slice(b);
+/// Swaps the one length-prefixed string `old` for `new` (the same length). Several of the token's
+/// names contain its model name, so only whole names are matched.
+fn rename_name(d: &mut [u8], old: &str, new: &str) -> Res<()> {
+    if old.len() != new.len() {
+        return Err(E::Msg(format!("triforce piece: {new} must be as long as {old}")));
+    }
+    let mut want: Vec<u8> = (old.len() as u16).to_le_bytes().to_vec();
+    want.extend_from_slice(old.as_bytes());
+    want.push(0);
+    let hits: Vec<usize> = d.windows(want.len()).enumerate().filter(|(_, w)| *w == want.as_slice()).map(|(i, _)| i).collect();
+    if hits.len() != 1 {
+        return Err(E::Msg(format!("triforce piece: the token model names {old} {} times, not once", hits.len())));
+    }
+    d[hits[0] + 2..hits[0] + 2 + new.len()].copy_from_slice(new.as_bytes());
     Ok(())
 }
 
-pub fn rename(d: &mut [u8]) -> usize {
-    let from: &[u8] = SRC_FMDB.as_bytes();
-    let to: &[u8] = FMDB.as_bytes();
-    let mut n: usize = 0;
-    let mut i: usize = 0;
-    while i + from.len() <= d.len() {
-        if &d[i..i + from.len()] == from {
-            d[i..i + to.len()].copy_from_slice(to);
-            n += 1;
-            i += from.len();
-        } else {
-            i += 1;
-        }
-    }
-    n
+/// Where the file's model name tree sits (pointer at 0x30 of the BFRES header).
+const MODEL_DICT: usize = 0x30;
+
+/// Bit `n` of `key` as the game's name trees count it: from the last character, lowest bit first.
+fn key_bit(key: &[u8], n: u32) -> u8 {
+    let i: usize = (n >> 3) as usize;
+    if i >= key.len() { 0 } else { (key[key.len() - 1 - i] >> (n & 7)) & 1 }
 }
 
+/// Node `k` of the name tree at `at`: the bit it tests, its two children and its key.
+fn tree_node(d: &[u8], at: usize, k: usize) -> Res<(i32, usize, usize, Vec<u8>)> {
+    let o: usize = at + 8 + 16 * k;
+    let kp: usize = ptr_at(d, o + 8)?;
+    let len: usize = usize::from(u16_at(d, kp)?);
+    let key: Vec<u8> = d.get(kp + 2..kp + 2 + len).ok_or(E::Format("triforce piece: a model name leaves the file"))?.to_vec();
+    Ok((u32_at(d, o)? as i32, usize::from(u16_at(d, o + 4)?), usize::from(u16_at(d, o + 6)?), key))
+}
+
+/// Whether the name tree at `at` leads to every one of its keys, walked the way the game looks a
+/// name up.
+fn tree_resolves(d: &[u8], at: usize) -> Res<bool> {
+    let n: usize = u32_at(d, at + 4)? as usize;
+    for i in 1..=n {
+        let key: Vec<u8> = tree_node(d, at, i)?.3;
+        let mut prev = tree_node(d, at, 0)?;
+        let mut ci: usize = prev.1;
+        let mut child = tree_node(d, at, ci)?;
+        let mut steps: usize = 0;
+        while prev.0 < child.0 && steps <= n {
+            ci = if key_bit(&key, child.0 as u32) == 1 { child.2 } else { child.1 };
+            prev = child;
+            child = tree_node(d, at, ci)?;
+            steps += 1;
+        }
+        if ci != i || child.3 != key {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// The game finds a model in its file by name, through a tree that tests bits of the name. The
+/// token file holds one model, so its tree has one entry, which tests the lowest set bit of the
+/// name counted from its last character: the token's name ends in `d` (bit 2), the piece's in
+/// `P` (bit 4). Left as it was, the tree no longer leads to the renamed model, the game cannot
+/// load it, the piece is never made, and a chest holding one never opens.
+fn retree(d: &mut [u8]) -> Res<()> {
+    let at: usize = ptr_at(d, MODEL_DICT)?;
+    if u32_at(d, at + 4)? != 1 {
+        return Err(E::Format("triforce piece: the token file no longer holds one model, the game files differ"));
+    }
+    let (root_bit, root_left, root_right, _) = tree_node(d, at, 0)?;
+    let (_, left, right, key) = tree_node(d, at, 1)?;
+    if (root_bit, root_left, root_right, left, right) != (-1, 1, 0, 0, 1) || key != FMDB.as_bytes() {
+        return Err(E::Format("triforce piece: the token's model name tree is not the one-entry tree it was, the game files differ"));
+    }
+    let bit: u32 = (0..8 * key.len() as u32).find(|n| key_bit(&key, *n) == 1).ok_or(E::Format("triforce piece: the model name has no set bit"))?;
+    put32(d, at + 8 + 16, bit)?;
+    if !tree_resolves(d, at)? {
+        return Err(E::Format("triforce piece: the model name tree does not lead to the piece's model"));
+    }
+    Ok(())
+}
+
+/// The token model `src` (decompressed) turned into the piece's.
 pub fn build_model(src: &[u8]) -> Res<(Vec<u8>, Info)> {
-    if FMDB.len() != SRC_FMDB.len() {
-        return Err(E::Format("triforce model: the piece model name must keep the source name's length"));
-    }
-    let l: Layout = layout(src)?;
-    let p: Vec<V3> = positions(src, &l)?;
-    let tris: Vec<[usize; 3]> = faces(src, &l, l.icount)?;
-    let piece: Vec<[usize; 3]> = piece_faces(&p, &tris)?;
-    if piece.len() != PIECE_FACES {
-        return Err(E::Msg(format!("triforce model: the top triangle has {} faces, not {PIECE_FACES}", piece.len())));
-    }
-    if !open_edges(&piece, &p).0.is_empty() {
-        return Err(E::Format("triforce model: the piece is not a closed solid"));
-    }
-    let used: BS<usize> = piece.iter().flat_map(|t| t.iter().copied()).collect();
-    let mut lo: V3 = [f64::MAX; 3];
-    let mut hi: V3 = [f64::MIN; 3];
-    for i in &used {
-        for k in 0..3 {
-            lo[k] = lo[k].min(p[*i][k]);
-            hi[k] = hi[k].max(p[*i][k]);
-        }
-    }
-    let centre: V3 = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, (lo[2] + hi[2]) / 2.0];
-    let new_p: Vec<V3> = p.iter().map(|v| [(v[0] - centre[0]) * SCALE, (v[1] - centre[1]) * SCALE, (v[2] - centre[2]) * SCALE]).collect();
     let mut d: Vec<u8> = src.to_vec();
-    for (i, v) in new_p.iter().enumerate() {
-        let o: usize = l.vbuf + i * l.stride;
-        for k in 0..3 {
-            put(&mut d, o + 2 * k, &f64_to_half(v[k]).to_le_bytes())?;
-        }
+    if !d.windows(19).any(|w| w == b"LoadAttachAnim.flag") {
+        return Err(E::Format("triforce piece: the token model no longer loads its project's animation, the game files differ"));
     }
-    let half: Vec<V3> = used.iter().map(|i| {
-        let v: V3 = new_p[*i];
-        [half_to_f64(f64_to_half(v[0])), half_to_f64(f64_to_half(v[1])), half_to_f64(f64_to_half(v[2]))]
-    }).collect();
+    rename_name(&mut d, SRC_FMDB, FMDB)?;
+    rename_name(&mut d, &format!("{PROJECT}.{SRC_FMDB}"), &format!("{PROJECT}.{FMDB}"))?;
+    retree(&mut d)?;
+    for (sfx, _) in art::MAPS {
+        rename_name(&mut d, &art::old_name(sfx), &art::new_name(sfx))?;
+    }
+    let g: Geo = piece();
+    let rooms: Vec<Room> = fill::rooms(&d, SHAPE)?;
+    if rooms.iter().any(|r| !g.fits(*r)) {
+        return Err(E::Format("triforce piece: the mesh does not fit the token's detail levels"));
+    }
+    fill::fill(&mut d, SHAPE, &vec![g.clone(); rooms.len()])?;
+    let m: model::Model = model::read(&d)?;
+    if m.shapes.len() != 1 || m.bones.get(m.rigid.first().copied().unwrap_or(usize::MAX)).is_none() {
+        return Err(E::Format("triforce piece: the token model has another shape or no rigid bone"));
+    }
     let mut lo: V3 = [f64::MAX; 3];
     let mut hi: V3 = [f64::MIN; 3];
-    for v in &half {
+    for v in &g.verts {
         for k in 0..3 {
-            lo[k] = lo[k].min(v[k]);
-            hi[k] = hi[k].max(v[k]);
+            let x: f64 = half::to_f32(half::from_f32(v.at[k] as f32)) as f64;
+            lo[k] = lo[k].min(x);
+            hi[k] = hi[k].max(x);
         }
     }
-    let box_c: V3 = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0, (lo[2] + hi[2]) / 2.0];
-    let box_h: V3 = [(hi[0] - lo[0]) / 2.0, (hi[1] - lo[1]) / 2.0, (hi[2] - lo[2]) / 2.0];
-    let radius: f64 = half.iter().map(|v| norm(sub(*v, box_c))).fold(0.0, f64::max);
-    let piece: Vec<[usize; 3]> = corner_vertices(src, &l, &p, piece, &mut d)?;
-    let mut idx: Vec<u8> = Vec::with_capacity(l.icount * 2);
-    for t in &piece {
-        for i in t {
-            idx.extend_from_slice(&(u16::try_from(*i).map_err(|_| E::Format("triforce model: vertex index too large"))?).to_le_bytes());
-        }
-    }
-    idx.resize(l.icount * 2, 0);
-    put(&mut d, l.ibuf, &idx)?;
-    let n: u32 = (piece.len() * 3) as u32;
-    put(&mut d, l.mesh + 0x2C, &n.to_le_bytes())?;
-    put(&mut d, l.sub, &[0u32.to_le_bytes(), n.to_le_bytes()].concat())?;
-    let bx: Vec<u8> = box_c.iter().chain(box_h.iter()).flat_map(|v| (*v as f32).to_le_bytes()).collect();
-    put(&mut d, l.bounds, &[bx.clone(), bx].concat())?;
-    let sp: Vec<u8> = box_c.iter().map(|v| *v as f32).chain([radius as f32]).flat_map(|v| v.to_le_bytes()).collect();
-    put(&mut d, l.sphere, &sp)?;
-    let (gi, gc): (usize, usize) = glow_offsets(src)?;
-    put(&mut d, gi, &GLOW_INTENSITY.to_le_bytes())?;
-    put(&mut d, gc, &GLOW_COLOUR.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>())?;
-    if rename(&mut d) == 0 {
-        return Err(E::Format("triforce model: the source model does not carry its own name"));
-    }
-    Ok((d, Info { faces: piece, min: lo, max: hi, radius }))
-}
-
-fn corner_vertices(src: &[u8], l: &Layout, p: &[V3], piece: Vec<[usize; 3]>, d: &mut [u8]) -> Res<Vec<[usize; 3]>> {
-    let s: usize = l.stride;
-    let word = |i: usize, off: usize| -> Res<u32> { u32_at(src, l.vbuf + i * s + off) };
-    let uv = |i: usize| -> Res<[f64; 2]> { Ok([f64::from(u16_at(src, l.vbuf + i * s + 16)?) / 65535.0, f64::from(u16_at(src, l.vbuf + i * s + 18)?) / 65535.0]) };
-    let normal = |i: usize| -> Res<V3> { Ok(snorm10(word(i, 8)?)) };
-    let (body, corners): (&[[usize; 3]], &[[usize; 3]]) = piece.split_at(piece.len() - CORNER_FACES);
-    let taken: BS<usize> = piece.iter().flat_map(|t| t.iter().copied()).collect();
-    let mut free: std::collections::VecDeque<usize> = (0..l.count).filter(|i| !taken.contains(i)).collect();
-    if free.len() < 3 * CORNER_FACES {
-        return Err(E::Format("triforce model: not enough unused vertices for the corner faces"));
-    }
-    let fronts: Vec<[usize; 3]> = body.iter().copied().filter(|t| face_normal(p, *t)[2] > 0.99).collect();
-    if fronts.len() != 1 {
-        return Err(E::Msg(format!("triforce model: {} faces face +z, want the one front face", fronts.len())));
-    }
-    let front: [usize; 3] = fronts[0];
-    let mean = |t: [usize; 3]| -> Res<V3> {
-        let mut m: V3 = [0.0; 3];
-        for i in t {
-            let n: V3 = normal(i)?;
-            for k in 0..3 {
-                m[k] += n[k] / 3.0;
-            }
-        }
-        Ok(m)
-    };
-    if dot(face_normal(p, front), mean(front)?) < 0.9 {
-        return Err(E::Format("triforce model: the front face's winding does not match its normals"));
-    }
-    let mut out: Vec<[usize; 3]> = body.to_vec();
-    for t in corners {
-        let n: V3 = face_normal(p, *t);
-        if dot(n, mean(*t)?) <= 0.0 {
-            return Err(E::Format("triforce model: a corner face faces inwards"));
-        }
-        let cen: V3 = [(p[t[0]][0] + p[t[1]][0] + p[t[2]][0]) / 3.0, (p[t[0]][1] + p[t[1]][1] + p[t[2]][1]) / 3.0, (p[t[0]][2] + p[t[1]][2] + p[t[2]][2]) / 3.0];
-        let c: usize = *front.iter().min_by(|a, b| norm(sub(p[**a], cen)).total_cmp(&norm(sub(p[**b], cen)))).unwrap();
-        let others: Vec<usize> = front.iter().copied().filter(|i| *i != c).collect();
-        let (o1, o2): (usize, usize) = (others[0], others[1]);
-        let (uc, u1, u2): ([f64; 2], [f64; 2], [f64; 2]) = (uv(c)?, uv(o1)?, uv(o2)?);
-        let mut new: [usize; 3] = [0; 3];
-        for (j, (k, (a, b))) in t.iter().zip(CORNER_UV).enumerate() {
-            let slot: usize = free.pop_front().ok_or(E::Format("triforce model: ran out of vertex slots"))?;
-            let mut rec: Vec<u8> = d[l.vbuf + k * s..l.vbuf + (k + 1) * s].to_vec();
-            let w_bits: u32 = word(*k, 8)? >> 30;
-            rec[8..12].copy_from_slice(&pack_snorm10(n, w_bits).to_le_bytes());
-            rec[12..16].copy_from_slice(&d[l.vbuf + c * s + 12..l.vbuf + c * s + 16].to_vec());
-            let u: f64 = (1.0 - a - b) * uc[0] + a * u1[0] + b * u2[0];
-            let v: f64 = (1.0 - a - b) * uc[1] + a * u1[1] + b * u2[1];
-            rec[16..18].copy_from_slice(&((u * 65535.0).round_ties_even() as u16).to_le_bytes());
-            rec[18..20].copy_from_slice(&((v * 65535.0).round_ties_even() as u16).to_le_bytes());
-            d[l.vbuf + slot * s..l.vbuf + (slot + 1) * s].copy_from_slice(&rec);
-            new[j] = slot;
-        }
-        out.push(new);
-    }
-    Ok(out)
+    Ok((d, Info { min: lo, max: hi }))
 }
 
 fn byml_entry(es: &[Entry], name: &str, pack: &str) -> Res<Byml> {
@@ -504,7 +300,7 @@ pub fn build_pack(rf: &mut Romfs) -> Res<Vec<Entry>> {
     let tp: String = pack_of(TEMPLATE);
     let template: Vec<Entry> = sarc::parse(&rf.read_zs(&tp)?)?;
     let token: Vec<Entry> = sarc::parse(&rf.read_zs(&pack_of(ANIM_ACTOR))?)?;
-    let relief: Vec<Entry> = sarc::parse(&rf.read_zs(&pack_of(RELIEF))?)?;
+    let host: Vec<Entry> = sarc::parse(&rf.read_zs(&pack_of(HOST))?)?;
     let mut param: Byml = byml_entry(&template, &param_of(TEMPLATE), &tp)?;
     let comps: &mut Node = param.root.get_mut("Components").ok_or_else(|| E::Msg(format!("{TEMPLATE} has no Components")))?;
     let old_model: String = comps.get("ModelInfoRef").and_then(|v| v.as_str()).map(|s| s.trim_start_matches('?').to_string()).ok_or_else(|| E::Msg(format!("{TEMPLATE} has no ModelInfoRef")))?;
@@ -515,9 +311,9 @@ pub fn build_pack(rf: &mut Romfs) -> Res<Vec<Entry>> {
     comps.set("ModelInfoRef", Node::Str(format!("?{}", model_info_of(FMDB))));
     comps.set("AnimationRef", Node::Str(format!("?{ANIM_PARAM}")));
     comps.set("ActorNameRef", Node::Str(crate::pickup_pack::actor::own_name_ref(ACTOR)));
-    let mut info: Byml = byml_entry(&relief, &model_info_of(RELIEF), &pack_of(RELIEF))?;
-    if info.root.get("FmdbName").and_then(|v| v.as_str()) != Some(SRC_FMDB) {
-        return Err(E::Msg(format!("{RELIEF}'s model info does not name {SRC_FMDB}")));
+    let mut info: Byml = byml_entry(&host, &model_info_of(SRC_FMDB), &pack_of(HOST))?;
+    if info.root.get("FmdbName").and_then(|v| v.as_str()) != Some(SRC_FMDB) || info.root.get("ModelProjectName").and_then(|v| v.as_str()) != Some(PROJECT) {
+        return Err(E::Msg(format!("{HOST}'s model info does not name {PROJECT}.{SRC_FMDB}")));
     }
     info.root.set("FmdbName", Node::Str(FMDB.to_string()));
     info.root.set("ModelProjectName", Node::Str(PROJECT.to_string()));
@@ -581,6 +377,12 @@ pub fn text_file(raw: &[u8]) -> Res<Vec<u8>> {
     m.put_markup(&format!("{ACTOR}_GetMessage"), GET_MESSAGE)?;
     m.put_markup(&format!("{ACTOR}_GetCaption"), CAPTION)?;
     m.put_markup(&format!("{ACTOR}_Caption"), CAPTION)?;
+    for n in pickup_names() {
+        m.put_markup(&format!("{n}_Name"), NAME)?;
+        m.put_markup(&format!("{n}_GetMessage"), GET_MESSAGE)?;
+        m.put_markup(&format!("{n}_GetCaption"), CAPTION)?;
+        m.put_markup(&format!("{n}_Caption"), CAPTION)?;
+    }
     sarc::set(&mut es, POUCH_MSG, m.write()?);
     sarc::write(&es)
 }
@@ -622,6 +424,15 @@ pub fn stage(rf: &mut Romfs, root: &PB, rst: &Rst) -> Res<Made> {
     let model_size: u32 = rst.get(&src_model()).ok_or_else(|| E::Msg(format!("{} has no size table entry", src_model())))?;
     m.sizes.push((mp.clone(), model_size.max(model.len() as u32)));
     m.outs.push(Out { path: mp, old: 0, new: model.len(), z: zs::compress_raw(&model, dict_id(&src_z))? });
+    for (sfx, _) in art::MAPS {
+        let from: String = art::tex_file(&art::old_name(sfx));
+        let tz: Vec<u8> = rf.read(&from)?;
+        let tex: Vec<u8> = art::texture(&rf.zs.decompress(&tz)?, sfx)?;
+        let size: u32 = rst.get(&from).ok_or_else(|| E::Msg(format!("{from} has no size table entry")))?;
+        let to: String = art::tex_file(&art::new_name(sfx));
+        m.sizes.push((to.clone(), size.max(tex.len() as u32)));
+        m.outs.push(Out { path: to, old: 0, new: tex.len(), z: zs::compress_raw(&tex, dict_id(&tz))? });
+    }
     let es: Vec<Entry> = build_pack(rf)?;
     let template_raw: Vec<u8> = rf.read_zs(&pack_of(TEMPLATE))?;
     let near: Vec<(String, usize)> = sarc::parse(&template_raw)?.iter().map(|e| (e.name.clone(), e.data.len())).collect();
@@ -691,25 +502,45 @@ mod tests {
     }
 
     #[test]
-    fn halves_round_trip_and_round_to_nearest_even() {
-        for h in [0u16, 1, 0x3C00, 0xBC00, 0x3555, 0x7BFF, 0x0400, 0x03FF, 0x8001] {
-            assert_eq!(f64_to_half(half_to_f64(h)), h, "{h:#x}");
+    fn the_piece_is_a_closed_outward_faced_triangle_of_item_size_standing_on_its_tip_axis() {
+        let g: Geo = piece();
+        assert_eq!((g.verts.len(), g.tris.len()), (72, 32));
+        let lo: V3 = [0, 1, 2].map(|k| g.verts.iter().map(|v| v.at[k]).fold(f64::MAX, f64::min));
+        let hi: V3 = [0, 1, 2].map(|k| g.verts.iter().map(|v| v.at[k]).fold(f64::MIN, f64::max));
+        let size: V3 = sub(hi, lo);
+        assert!((size[0] - WIDTH).abs() < 1e-9 && size[1] > 0.3 && size[1] < 0.4 && size[2] > 0.02 && size[2] < 0.05, "{size:?}");
+        assert!((0..3).all(|k| (hi[k] + lo[k]).abs() < 1e-9));
+        // The tip is the highest point, in the middle.
+        let top: &Vert = g.verts.iter().max_by(|a, b| a.at[1].total_cmp(&b.at[1])).unwrap();
+        assert!(top.at[0].abs() < 0.01);
+        // Every face points away from the middle, its winding agrees with its normal, and its
+        // tangent lies along it, towards growing U.
+        for t in &g.tris {
+            let [a, b, c]: [&Vert; 3] = t.map(|i| &g.verts[i]);
+            let n: V3 = cross(sub(b.at, a.at), sub(c.at, a.at));
+            assert!(dot(n, a.up) > 0.0);
+            let mid: V3 = [0, 1, 2].map(|k| (a.at[k] + b.at[k] + c.at[k]) / 3.0);
+            assert!(dot(mid, a.up) > 0.0);
+            let (s, sign): (V3, f64) = a.side.unwrap();
+            assert!(dot(s, a.up).abs() < 1e-6 && sign.abs() == 1.0);
         }
-        assert_eq!(f64_to_half(1.0 + 1.0 / 2048.0), 0x3C00);
-        assert_eq!(f64_to_half(1.0 + 3.0 / 2048.0), 0x3C02);
-        assert_eq!(f64_to_half(0.0), 0);
+        // The front and back are the two big flat faces.
+        assert_eq!(g.verts.iter().filter(|v| v.up[2] > 0.999).count(), 3);
+        assert_eq!(g.verts.iter().filter(|v| v.up[2] < -0.999).count(), 3);
+        // Every edge is shared by two triangles: a closed solid.
+        let key = |p: V3| p.map(|x| (x * 1e5).round() as i64);
+        let mut edges: std::collections::BTreeMap<([i64; 3], [i64; 3]), i32> = std::collections::BTreeMap::new();
+        for t in &g.tris {
+            for k in 0..3 {
+                let (a, b) = (key(g.verts[t[k]].at), key(g.verts[t[(k + 1) % 3]].at));
+                *edges.entry((a.min(b), a.max(b))).or_insert(0) += 1;
+            }
+        }
+        assert!(edges.values().all(|n| *n == 2), "open edges");
     }
 
     #[test]
-    fn snorm_words_round_trip() {
-        let w: u32 = pack_snorm10([0.5, -0.25, 1.0], 1);
-        let v: [f64; 3] = snorm10(w);
-        assert!((v[0] - 0.5).abs() < 0.003 && (v[1] + 0.25).abs() < 0.003 && (v[2] - 1.0).abs() < 1e-9);
-        assert_eq!(w >> 30, 1);
-    }
-
-    #[test]
-    fn the_piece_model_is_one_closed_gold_triangle_of_item_size_centred_on_its_origin() {
+    fn the_piece_model_is_the_token_s_with_the_piece_s_mesh_and_texture_names() {
         let Some(root) = real() else {
             return;
         };
@@ -717,27 +548,30 @@ mod tests {
         let src: Vec<u8> = rf.read_zs(&src_model()).unwrap();
         let (d, info): (Vec<u8>, Info) = build_model(&src).unwrap();
         assert_eq!(d.len(), src.len());
-        let l: Layout = layout(&d).unwrap();
-        assert_eq!(l.name, FMDB);
-        assert_eq!(l.icount, PIECE_FACES * 3);
-        let p: Vec<V3> = positions(&d, &l).unwrap();
-        let tris: Vec<[usize; 3]> = faces(&d, &l, l.icount).unwrap();
-        assert_eq!(tris, info.faces);
-        assert!(open_edges(&tris, &p).0.is_empty());
+        crate::fres::merge::check(&d).unwrap();
+        let m: model::Model = model::read(&d).unwrap();
+        assert_eq!(m.shapes[0].name, SHAPE);
+        assert!(m.bones.iter().any(|b| b.name == "Root"), "the hold-up animation turns the bone Root");
+        for (sfx, _) in art::MAPS {
+            assert!(d.windows(art::new_name(sfx).len()).any(|w| w == art::new_name(sfx).as_bytes()));
+            assert!(!d.windows(art::old_name(sfx).len()).any(|w| w == art::old_name(sfx).as_bytes()));
+        }
+        assert!(d.windows(FMDB.len()).any(|w| w == FMDB.as_bytes()));
+        // The game finds the model by name: the token's tree leads to the token, the piece's to
+        // the piece, and a rename alone would leave the piece unfindable.
+        assert!(tree_resolves(&src, ptr_at(&src, MODEL_DICT).unwrap()).unwrap());
+        assert!(tree_resolves(&d, ptr_at(&d, MODEL_DICT).unwrap()).unwrap());
+        assert_eq!(tree_node(&d, ptr_at(&d, MODEL_DICT).unwrap(), 1).unwrap().3, FMDB.as_bytes());
+        let mut stale: Vec<u8> = src.clone();
+        rename_name(&mut stale, SRC_FMDB, FMDB).unwrap();
+        assert!(!tree_resolves(&stale, ptr_at(&stale, MODEL_DICT).unwrap()).unwrap(), "renaming alone already leads to the piece");
+        let sheen: &[u8] = b"CmnTex_Chara_Fake_Specular_Obj_Rupee_Metal_Emc";
+        assert!(d.windows(sheen.len()).any(|w| w == sheen), "the shared metal sheen stays");
         let size: V3 = sub(info.max, info.min);
-        assert!(size[0] > 0.3 && size[0] < 0.5 && size[1] > 0.25 && size[1] < 0.45 && size[2] < 0.06, "{size:?}");
-        assert!((info.max[0] + info.min[0]).abs() < 4e-3 && (info.max[1] + info.min[1]).abs() < 4e-3);
-        let (gi, gc): (usize, usize) = glow_offsets(&d).unwrap();
-        assert_eq!(f32::from_le_bytes(d[gi..gi + 4].try_into().unwrap()), GLOW_INTENSITY);
-        assert_eq!(f32::from_le_bytes(d[gc..gc + 4].try_into().unwrap()), GLOW_COLOUR[0]);
-        assert!(d.windows(6).any(|w| w == b"\x04\x00Root"), "the hold-up animation turns the bone Root");
-        assert!(!d.windows(SRC_FMDB.len()).any(|w| w == SRC_FMDB.as_bytes()));
-        assert!(d[l.ibuf + l.icount * 2..l.ibuf + src_layout_isize(&src)].iter().all(|b| *b == 0));
-    }
-
-    fn src_layout_isize(src: &[u8]) -> usize {
-        let l: Layout = layout(src).unwrap();
-        l.icount * 2
+        assert!((size[0] - WIDTH).abs() < 2e-3 && size[2] < 0.05, "{size:?}");
+        for r in fill::rooms(&d, SHAPE).unwrap() {
+            assert!(piece().fits(r));
+        }
     }
 
     #[test]
@@ -757,6 +591,24 @@ mod tests {
         assert_eq!(c.get("ASRef").and_then(|v| v.as_str()), Some("?AS/Item_Common.root.asb"));
         let mi: Byml = byml_entry(&es, &model_info_of(FMDB), "piece").unwrap();
         assert_eq!(mi.root.get("FmdbName").and_then(|v| v.as_str()), Some(FMDB));
+        assert_eq!(mi.root.get("ModelProjectName").and_then(|v| v.as_str()), Some(PROJECT));
+    }
+
+    #[test]
+    fn staging_ships_the_model_and_five_textures_with_size_table_entries() {
+        let Some(root) = real() else {
+            return;
+        };
+        let mut rf: Romfs = Romfs::open(&root).unwrap();
+        let rst: Rst = rsizetable::load(&mut rf).unwrap();
+        let m: Made = stage(&mut rf, &PB::from("no_such_work_dir"), &rst).unwrap();
+        let mut want: Vec<String> = vec![model_path(), pack_of(ACTOR)];
+        want.extend(art::MAPS.iter().map(|(s, _)| art::tex_file(&art::new_name(s))));
+        for p in &want {
+            assert!(m.outs.iter().any(|o| &o.path == p), "{p} not shipped");
+            assert!(m.sizes.iter().any(|s| &s.0 == p), "{p} has no size");
+        }
+        assert!(!rf.has(&model_path()).unwrap(), "the game has its own {}", model_path());
     }
 
     #[test]

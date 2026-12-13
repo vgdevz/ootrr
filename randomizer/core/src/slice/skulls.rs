@@ -385,7 +385,7 @@ mod tests {
         assert!(inside.len() >= 40 && inside.len() < 100, "{}", inside.len());
         assert_eq!(left.get("only dungeon skulltulas are shuffled"), Some(&(100 - inside.len())));
         let names: Vec<&str> = inside.iter().map(|l| w.locs[*l].name.as_str()).collect();
-        for n in ["Deku Tree GS Basement Gate", "Shadow Temple GS Invisible Blades Room", "Fire Temple GS Boss Key Loop", "Jabu Jabus Belly GS Near Boss"] {
+        for n in ["Deku Tree GS Basement Gate", "Shadow Temple GS Invisible Blades Room", "Fire Temple GS Behind Hammer Boulder Before Flare Dancer BK Chest", "Jabu Jabus Belly GS Before Boss Climbable Wall"] {
             assert!(names.contains(&n), "{n}");
         }
         for n in ["LH GS Tree", "ZR GS Tree", "Colossus GS Hill", "KF GS Know It All House"] {

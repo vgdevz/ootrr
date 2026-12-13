@@ -1,0 +1,52 @@
+.ng-svg { width: 100%; height: 100%; background: #1b1d22; cursor: grab; touch-action: none; user-select: none; }
+.ng-svg:active { cursor: grabbing; }
+.ng-node { cursor: move; }
+.ng-body { fill: #2b2e36; stroke: #6b7080; stroke-width: 1.2; }
+.ng-head { fill: #ffffff; font: bold 11px sans-serif; }
+.ng-field { fill: #cfd3dc; font: 11px sans-serif; }
+.ng-pin { fill: #e6e8ee; font: 11px sans-serif; }
+.ng-big { fill: #ffffff; font: bold 22px sans-serif; }
+.ng-small { fill: #b8bdca; font: 10px sans-serif; }
+.ng-sep { stroke: #4a4e5a; stroke-width: 1; }
+.ng-pindot { fill: #1b1d22; stroke: #e6e8ee; stroke-width: 1.5; }
+.ng-fam-actor .ng-body { fill: #1f3550; stroke: #4f8fd6; }
+.ng-fam-gamedata .ng-body { fill: #1f4a35; stroke: #4fc08a; }
+.ng-fam-operate .ng-body { fill: #4d3a1c; stroke: #d6a24f; }
+.ng-fam-holdtrig .ng-body { fill: #46264a; stroke: #c06fd0; }
+.ng-fam-control .ng-body { fill: #25364a; stroke: #7cc4fa; }
+.ng-fam-neutral .ng-body { fill: #2b2e36; stroke: #8a8f9c; }
+.ng-selected .ng-body { stroke: #ffffff; stroke-width: 2.5; }
+.ng-wire { cursor: pointer; }
+.ng-line { fill: none; stroke-width: 2; pointer-events: none; }
+.ng-hit { fill: none; stroke: transparent; stroke-width: 16; }
+.ng-kind-exec .ng-line { stroke: #f0f4ff; stroke-width: 2.6; }
+.ng-kind-signal .ng-line { stroke: #8fb4ff; }
+.ng-kind-link .ng-line { stroke: #ffb347; stroke-dasharray: 6 3; }
+.ng-kind-effect .ng-line { stroke: #d98cff; stroke-dasharray: 2 3; }
+.ng-wire:hover .ng-line, .ng-wire.ng-selected .ng-line { stroke-width: 4; }
+.ng-pindot.ng-execpin { fill: #f0f4ff; stroke: #f0f4ff; }
+.ng-pin.ng-execpinlabel { fill: #ffffff; font-weight: bold; }
+.ng-fbox { fill: rgba(255, 255, 255, 0.03); stroke: #9aa0b0; stroke-width: 1.4; stroke-dasharray: 8 5; pointer-events: none; }
+.ng-ftitleg { cursor: pointer; pointer-events: all; }
+.ng-ftbar { fill: rgba(154, 160, 176, 0.14); stroke: none; pointer-events: all; }
+.ng-ftitleg:hover .ng-ftbar { fill: rgba(154, 160, 176, 0.3); }
+.ng-ftitle { fill: #e6e8ee; font: bold 11px sans-serif; }
+.ng-frame-folded { cursor: pointer; }
+.ng-frame-folded .ng-body { fill: #2a2d38; stroke: #9aa0b0; stroke-width: 1.4; stroke-dasharray: 8 5; }
+.ng-frame .ng-pin { pointer-events: none; }
+.ng-gdline { stroke: #b4b9c6; stroke-width: 2; stroke-dasharray: 4 4; fill: none; pointer-events: none; }
+.ng-gdlabel { fill: #d4d8e2; font: italic bold 12px sans-serif; paint-order: stroke; stroke: #1b1d22; stroke-width: 4px; stroke-linejoin: round; }
+.ng-ours .ng-body { fill: #2a2c31; stroke: #b4b9c6; stroke-width: 1.4; stroke-dasharray: 4 4; }
+.ng-ours .ng-head { fill: #d4d8e2; font-style: italic; }
+.ng-ours.ng-selected .ng-body { stroke: #ffffff; stroke-width: 2.5; }
+.ng-pindot.ng-ourpin { stroke: #b4b9c6; stroke-dasharray: 2 2; }
+.ng-pin.ng-ourpinlabel { fill: #b4b9c6; font-style: italic; }
+.ng-dim { opacity: 0.15; }
+.ng-node.ng-diff-changed:not(.ng-selected) .ng-body { stroke: #ff9f1a; stroke-width: 3.5; }
+.ng-node.ng-diff-added:not(.ng-selected) .ng-body { stroke: #3ddc84; stroke-width: 3.5; }
+.ng-node.ng-diff-removed:not(.ng-selected) .ng-body { stroke: #ff6b6b; stroke-width: 2.5; stroke-dasharray: 6 4; }
+.ng-node.ng-diff-removed:not(.ng-dim) { opacity: 0.65; }
+.ng-wire.ng-diff-added .ng-line { stroke: #3ddc84; stroke-width: 3; }
+.ng-wire.ng-diff-removed .ng-line { stroke: #ff6b6b; stroke-dasharray: 5 4; opacity: 0.7; }
+.ng-node.ng-search-hit:not(.ng-selected) .ng-body { stroke: #ffe066; stroke-width: 3.5; }
+.ng-node.ng-annotated:not(.ng-selected) .ng-body { stroke: #ff79c6; stroke-width: 3; stroke-dasharray: 4 2; }

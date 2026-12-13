@@ -1,8 +1,11 @@
-use super::tab::{INSZ, PSZ};
+use super::build::LINKED;
+use super::tab::{INSZ, OUTSZ, PSZ};
 use super::Ainb;
 use crate::error::{Error, Res};
 
+pub const S32: usize = 0;
 pub const BOOL: usize = 1;
+pub const F32: usize = 2;
 pub const STR: usize = 3;
 pub const CONST: u32 = 0x180_0000;
 
@@ -17,6 +20,54 @@ impl Ainb {
             let e: &[u8] = self.props[STR].get(g * PSZ[STR]..(g + 1) * PSZ[STR])?;
             Some(self.s(u32::from_le_bytes([e[8], e[9], e[10], e[11]])))
         })
+    }
+
+    fn prop_4(&self, k: usize, i: usize, name: &str) -> Option<[u8; 4]> {
+        let g: usize = self.find_prop(k, i, name)?;
+        let e: &[u8] = self.props[k].get(g * PSZ[k]..(g + 1) * PSZ[k])?;
+        Some([e[8], e[9], e[10], e[11]])
+    }
+
+    fn set_prop_4(&mut self, k: usize, i: usize, name: &str, v: [u8; 4], err: &'static str) -> Res<()> {
+        let g: usize = self.find_prop(k, i, name).ok_or(Error::Format(err))?;
+        let e: &mut [u8] = self.props[k].get_mut(g * PSZ[k]..(g + 1) * PSZ[k]).ok_or(Error::Format("ainb: property out of range"))?;
+        e[8..12].copy_from_slice(&v);
+        Ok(())
+    }
+
+    pub fn prop_s32(&self, i: usize, name: &str) -> Option<i32> {
+        Some(i32::from_le_bytes(self.prop_4(S32, i, name)?))
+    }
+
+    pub fn set_prop_s32(&mut self, i: usize, name: &str, v: i32) -> Res<()> {
+        self.set_prop_4(S32, i, name, v.to_le_bytes(), "ainb: the element has no such s32 property")
+    }
+
+    pub fn prop_bool(&self, i: usize, name: &str) -> Option<bool> {
+        Some(u32::from_le_bytes(self.prop_4(BOOL, i, name)?) != 0)
+    }
+
+    pub fn set_prop_bool(&mut self, i: usize, name: &str, v: bool) -> Res<()> {
+        self.set_prop_4(BOOL, i, name, u32::from(v).to_le_bytes(), "ainb: the element has no such bool property")
+    }
+
+    pub fn prop_f32(&self, i: usize, name: &str) -> Option<f32> {
+        Some(f32::from_le_bytes(self.prop_4(F32, i, name)?))
+    }
+
+    pub fn set_prop_f32(&mut self, i: usize, name: &str, v: f32) -> Res<()> {
+        self.set_prop_4(F32, i, name, v.to_le_bytes(), "ainb: the element has no such f32 property")
+    }
+
+    pub fn set_prop_str(&mut self, i: usize, name: &str, v: &str) -> Res<()> {
+        let off: u32 = self.pool.add(v);
+        self.set_prop_4(STR, i, name, off.to_le_bytes(), "ainb: the element has no such str property")
+    }
+
+    fn find_prop(&self, k: usize, i: usize, name: &str) -> Option<usize> {
+        let b: usize = self.params.get(i)?.pe[k][0] as usize;
+        let n: usize = self.params.get(i)?.pe[k][1] as usize;
+        (b..b + n).find(|&g| self.prop_name(k, g) == Some(name))
     }
 
     pub fn add_bool_input(&mut self, i: usize, name: &str, v: bool) -> Res<bool> {
@@ -49,11 +100,27 @@ impl Ainb {
         Ok(true)
     }
 
-    /// Turns a bool input of element `i` into the constant `v`. A link that fed the input is cut,
-    /// both in the input record and in the element's plug list. Returns whether a link was cut.
-    pub fn force_bool(&mut self, i: usize, name: &str, v: bool) -> Res<bool> {
-        let g: usize = self.find_in(i, BOOL, name).ok_or(Error::Format("ainb: the element has no such bool input"))?;
-        let x = self.input(BOOL, g).ok_or(Error::Format("ainb: input out of range"))?;
+    fn input_at(&self, i: usize, kind: usize, name: &str) -> Res<(usize, super::Input)> {
+        if i >= self.params.len() {
+            return Err(Error::Format("ainb: no such element"));
+        }
+        let g: usize = self.find_in(i, kind, name).ok_or(Error::Format("ainb: the element has no such input"))?;
+        let x: super::Input = self.input(kind, g).ok_or(Error::Format("ainb: input out of range"))?;
+        Ok((g, x))
+    }
+
+    pub fn set_bool_default(&mut self, i: usize, name: &str, v: bool) -> Res<bool> {
+        let (g, x): (usize, super::Input) = self.input_at(i, BOOL, name)?;
+        let val: [u8; 4] = u32::from(v).to_le_bytes();
+        let changed: bool = x.val != val;
+        if changed {
+            self.set_in_val(BOOL, g, &val)?;
+        }
+        Ok(changed)
+    }
+
+    fn force_val(&mut self, i: usize, kind: usize, name: &str, val: [u8; 4]) -> Res<bool> {
+        let (g, x): (usize, super::Input) = self.input_at(i, kind, name)?;
         let mut cut: bool = false;
         if x.src != -1 {
             let mut hit: Option<(usize, usize)> = None;
@@ -71,13 +138,88 @@ impl Ainb {
             self.params[i].remove_plug(k, j)?;
             cut = true;
         }
-        let o: usize = g * INSZ[BOOL];
-        let rec: &mut [u8] = self.ins[BOOL].get_mut(o..o + INSZ[BOOL]).ok_or(Error::Format("ainb: input out of range"))?;
+        let o: usize = g * INSZ[kind];
+        let rec: &mut [u8] = self.ins[kind].get_mut(o..o + INSZ[kind]).ok_or(Error::Format("ainb: input out of range"))?;
         rec[4..6].copy_from_slice(&(-1i16).to_le_bytes());
         rec[6..8].copy_from_slice(&0i16.to_le_bytes());
         rec[8..12].copy_from_slice(&CONST.to_le_bytes());
-        rec[12..16].copy_from_slice(&u32::from(v).to_le_bytes());
+        self.set_in_val(kind, g, &val)?;
         Ok(cut)
+    }
+
+    pub fn force_bool(&mut self, i: usize, name: &str, v: bool) -> Res<bool> {
+        self.force_val(i, BOOL, name, u32::from(v).to_le_bytes())
+    }
+
+    pub fn force_f32(&mut self, i: usize, name: &str, v: f32) -> Res<bool> {
+        self.force_val(i, F32, name, v.to_le_bytes())
+    }
+
+    pub fn force_s32(&mut self, i: usize, name: &str, v: i32) -> Res<bool> {
+        self.force_val(i, S32, name, v.to_le_bytes())
+    }
+
+    pub fn link_bool(&mut self, i: usize, name: &str, src: i16, out: i16) -> Res<()> {
+        let g: usize = self.find_in(i, BOOL, name).ok_or(Error::Format("ainb: the element has no such input"))?;
+        let x: super::Input = self.input(BOOL, g).ok_or(Error::Format("ainb: input out of range"))?;
+        if x.src != -1 {
+            return Err(Error::Format("ainb: input is already linked"));
+        }
+        if src >= 0 {
+            let out_u: u32 = u32::try_from(out).map_err(|_| Error::Format("ainb: output index out of range"))?;
+            let p: &super::Param = self.params.get(src as usize).ok_or(Error::Format("ainb: output element out of range"))?;
+            if out_u >= p.ioe[BOOL][3] {
+                return Err(Error::Format("ainb: output index out of range"));
+            }
+            let out_off: usize = (p.ioe[BOOL][2] + out_u) as usize * OUTSZ[BOOL];
+            let out_rec: &mut [u8] = self.outs[BOOL].get_mut(out_off..out_off + OUTSZ[BOOL]).ok_or(Error::Format("ainb: output out of range"))?;
+            let word: u32 = u32::from_le_bytes([out_rec[0], out_rec[1], out_rec[2], out_rec[3]]) | LINKED;
+            out_rec.copy_from_slice(&word.to_le_bytes());
+        }
+        let b: u32 = self.pool.add(name);
+        self.params[i].add_plug(0, 0, super::Plug { a: src as u32, b, extra: vec![0; 8] })?;
+        let o: usize = g * INSZ[BOOL];
+        let rec: &mut [u8] = self.ins[BOOL].get_mut(o..o + INSZ[BOOL]).ok_or(Error::Format("ainb: input out of range"))?;
+        rec[4..6].copy_from_slice(&src.to_le_bytes());
+        rec[6..8].copy_from_slice(&out.to_le_bytes());
+        rec[8..12].copy_from_slice(&0u32.to_le_bytes());
+        if src >= 0 && self.query_pos(src as usize).is_some() {
+            let mut want: Vec<u16> = Vec::new();
+            for k in 0..6 {
+                for gid in self.input_ids(i, k) {
+                    if let Some(inp) = self.input(k, gid)
+                        && inp.src >= 0
+                        && let Some(pos) = self.query_pos(inp.src as usize)
+                        && !want.contains(&(pos as u16))
+                    {
+                        want.push(pos as u16);
+                    }
+                }
+            }
+            let qs: usize = u16::from_le_bytes([self.els[i][0x24], self.els[i][0x25]]) as usize;
+            let qn: usize = u16::from_le_bytes([self.els[i][0x26], self.els[i][0x27]]) as usize;
+            if want.len() <= qn {
+                for (idx, &qp) in want.iter().enumerate() {
+                    let qoff: usize = (qs + idx) * 4;
+                    let slot: &mut [u8] = self.qids.get_mut(qoff..qoff + 4).ok_or(Error::Format("ainb: qids out of range"))?;
+                    slot[0..2].copy_from_slice(&qp.to_le_bytes());
+                    slot[2..4].copy_from_slice(&0u16.to_le_bytes());
+                }
+                self.els[i][0x26..0x28].copy_from_slice(&(want.len() as u16).to_le_bytes());
+            } else {
+                let base: usize = self.qids.len() / 4;
+                if base > 0xffff {
+                    return Err(Error::Format("ainb: query list too long"));
+                }
+                for &qp in &want {
+                    self.qids.extend_from_slice(&qp.to_le_bytes());
+                    self.qids.extend_from_slice(&0u16.to_le_bytes());
+                }
+                self.els[i][0x24..0x26].copy_from_slice(&(base as u16).to_le_bytes());
+                self.els[i][0x26..0x28].copy_from_slice(&(want.len() as u16).to_le_bytes());
+            }
+        }
+        Ok(())
     }
 }
 
@@ -228,6 +370,31 @@ mod tests {
     }
 
     #[test]
+    fn link_bool_marks_source_output_and_rewires_query_list() {
+        let mut a: Ainb = synth();
+        let q1: usize = a.add_node(&super::super::build::Spec::query("QueryA", "q1").out(1, "Flag")).unwrap();
+        let mut q2_spec: super::super::build::Spec = super::super::build::Spec::query("QueryB", "q2");
+        q2_spec = q2_spec.spare(1, "Out");
+        let q2: usize = a.add_node(&q2_spec).unwrap();
+        let sel: usize = a
+            .add_node(
+                &super::super::build::Spec::composite(7, "sel")
+                    .linked(1, "Input", q1, 0),
+            )
+            .unwrap();
+        a.force_bool(sel, "Input", false).unwrap();
+        a.link_bool(sel, "Input", q2 as i16, 0).unwrap();
+        let out_off: usize = a.params[q2].ioe[BOOL][2] as usize * OUTSZ[BOOL];
+        let w: u32 = u32::from_le_bytes(a.outs[BOOL][out_off..out_off + 4].try_into().unwrap());
+        assert_ne!(w & LINKED, 0);
+        let qs: usize = u16::from_le_bytes([a.els[sel][0x24], a.els[sel][0x25]]) as usize;
+        let qn: usize = u16::from_le_bytes([a.els[sel][0x26], a.els[sel][0x27]]) as usize;
+        assert_eq!(qn, 1);
+        let qv: u16 = u16::from_le_bytes([a.qids[qs * 4], a.qids[qs * 4 + 1]]);
+        assert_eq!(qv as usize, a.query_pos(q2).unwrap());
+    }
+
+    #[test]
     fn a_name_that_sorts_last_goes_to_the_end() {
         let mut a: Ainb = synth();
         let x: usize = node(&mut a, "Probe", 0, &[(1, "Logic_Create", flag(true)), (1, "RespawnTrigger", flag(false))]);
@@ -235,5 +402,42 @@ mod tests {
         let names: Vec<String> = a.input_ids(x, BOOL).into_iter().map(|g| a.s(a.input(BOOL, g).unwrap().name).to_string()).collect();
         assert_eq!(names, vec!["Logic_Create", "RespawnTrigger", "Unlock"]);
         assert!(audit(&a).is_empty());
+    }
+
+    #[test]
+    fn set_bool_default_updates_linked_and_unlinked_values_without_clearing_links() {
+        let mut a: Ainb = synth();
+        let q: usize = a.add_node(&super::super::build::Spec::query("QueryA", "def#q").out(1, "Flag")).unwrap();
+        let el: usize = a
+            .add_node(
+                &super::super::build::Spec::node("ActorLogicSimpleActor", "def#el")
+                    .linked(1, "Logic_Create", q, 0)
+                    .idle(1, "Logic_Delete", flag(false)),
+            )
+            .unwrap();
+        let plugs_before: Vec<Plug> = a.params[el].group(0).to_vec();
+        let qids_before: Vec<u8> = a.qids.clone();
+        assert!(a.set_bool_default(el, "Logic_Create", true).unwrap());
+        let g: usize = a.find_in(el, BOOL, "Logic_Create").unwrap();
+        let x: super::super::Input = a.input(BOOL, g).unwrap();
+        assert_eq!((x.src, x.plug, x.flags, x.val), (q as i16, 0, 0, flag(true)));
+        assert_eq!(a.params[el].group(0), plugs_before.as_slice());
+        assert_eq!(a.qids, qids_before);
+        assert!(!a.set_bool_default(el, "Logic_Create", true).unwrap());
+        assert!(a.set_bool_default(el, "Logic_Create", false).unwrap());
+        assert_eq!(a.input(BOOL, g).unwrap().val, flag(false));
+        assert!(a.set_bool_default(el, "Logic_Create", true).unwrap());
+        assert!(a.set_bool_default(el, "Logic_Delete", true).unwrap());
+        let gd: usize = a.find_in(el, BOOL, "Logic_Delete").unwrap();
+        let xd: super::super::Input = a.input(BOOL, gd).unwrap();
+        assert_eq!((xd.src, xd.flags, xd.val), (-1, CONST, flag(true)));
+        assert!(audit(&a).is_empty());
+        let b: Vec<u8> = a.write().unwrap();
+        let c: Ainb = Ainb::parse(&b).unwrap();
+        assert_eq!(c.write().unwrap(), b);
+        let xc: super::super::Input = c.input(BOOL, c.find_in(el, BOOL, "Logic_Create").unwrap()).unwrap();
+        assert_eq!((xc.src, xc.plug, xc.flags, xc.val), (q as i16, 0, 0, flag(true)));
+        assert!(a.set_bool_default(el, "Missing", true).is_err());
+        assert!(a.set_bool_default(a.els.len(), "Logic_Create", true).is_err());
     }
 }

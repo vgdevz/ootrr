@@ -425,7 +425,7 @@ mod tests {
 
     #[test]
     fn a_build_without_the_shuffle_leaves_the_gate_alone() {
-        let Some(rf) = game() else { return };
+        let Some(_) = game() else { return };
         let (_, made): (SeedFile, Built) = seed("silver gems off", false);
         let b: BM<String, Vec<u8>> = files(&made.root.join("romfs"));
         assert!(!b.is_empty() && !made.report.contains(REPORT));

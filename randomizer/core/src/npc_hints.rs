@@ -203,6 +203,9 @@ pub fn item_phrase(name: &str) -> String {
     if let Some(t) = crate::slice::data::away().shown.get(name) {
         return t.clone();
     }
+    if name == crate::slice::tcg_keys::KEY_ITEM {
+        return format!("a {}", crate::key_rings::shown(name).as_deref().unwrap_or(name));
+    }
     let pretty: String = pretty(&crate::spoiler::hinted(name).replace(" (Treasure Chest Game)", ""));
     let name: &str = pretty.as_str();
     if NO_ARTICLE.contains(&name) {
@@ -314,8 +317,18 @@ pub fn where_is(d: &Data, seed: &SeedFile, item: &str) -> Option<String> {
     v.first().map(|l| l.to_string())
 }
 
+fn door_boss<'a>(seed: &SeedFile, loc: &'a str) -> &'a str {
+    use crate::boss_shuffle::{Pairing, BOSSES};
+    let Ok(Some(p)) = Pairing::from_map(&seed.entrances) else { return loc };
+    match BOSSES.iter().position(|b| b.name == loc) {
+        Some(b) => BOSSES[p.from(b)].name,
+        None => loc,
+    }
+}
+
 /// A location as a place name a character could say.
-pub fn place(d: &Data, loc: &str) -> Option<String> {
+pub fn place(d: &Data, seed: &SeedFile, loc: &str) -> Option<String> {
+    let loc: &str = door_boss(seed, loc);
     if let Some((_, p)) = EVENT_PLACES.iter().find(|(l, _)| *l == loc) {
         return Some(p.to_string());
     }
@@ -327,7 +340,7 @@ fn hi(s: &str) -> String {
 }
 
 fn place_of(d: &Data, seed: &SeedFile, item: &str) -> Option<String> {
-    where_is(d, seed, item).and_then(|l| place(d, &l)).or_else(|| world_of(seed, item))
+    where_is(d, seed, item).and_then(|l| place(d, seed, &l)).or_else(|| world_of(seed, item))
 }
 
 /// The other world an item lies in, for an Archipelago slot that does not place it itself.
@@ -363,7 +376,7 @@ pub fn edits_shown(d: &Data, seed: &SeedFile, o: &Opts, shown: &std::collections
     if o.has(Kind::Altar) {
         let mut lines: Vec<String> = Vec::new();
         for (m, boss) in MEDALLIONS {
-            let here = || where_is(d, seed, m).or_else(|| Some(boss.to_string())).and_then(|l| place(d, &l));
+            let here = || where_is(d, seed, m).or_else(|| Some(boss.to_string())).and_then(|l| place(d, seed, &l));
             if let Some(p) = world_of(seed, m).or_else(here) {
                 lines.push(format!("The {} rests in {}.", hi(m), hi(&p)));
             }
@@ -487,7 +500,7 @@ pub fn edits_shown(d: &Data, seed: &SeedFile, o: &Opts, shown: &std::collections
     // While the egg is still Malon's own gift she hands it over herself.
     if o.has(Kind::Malon)
         && let Some(l) = where_is(d, seed, "Weird Egg").filter(|l| l != MALON_EGG)
-        && let Some(p) = place(d, &l)
+        && let Some(p) = place(d, seed, &l)
     {
         let t: String = format!(
             "Oh, and Papa had this {} with him, the kind that hatches into a really loud bird.|But the silly guy dropped it somewhere in {}! Hee hee!",
@@ -684,6 +697,7 @@ mod tests {
             drops: BTreeMap::new(),
             kits: BTreeMap::new(),
             giver_test: None,
+            enemies: Vec::new(),
             cold: Default::default(),
         }
     }
@@ -706,6 +720,27 @@ mod tests {
         assert_eq!(item_phrase("Biggoron Sword"), "the Biggoron's Sword");
         assert_eq!(item_phrase("Rupees (Treasure Chest Game) (50)"), "50 rupees");
         assert_eq!(item_phrase("Small Key (Ganons Castle)"), "a Small Key for Ganon's Castle");
+        assert_eq!(item_phrase("Piece of Heart (Treasure Chest Game)"), "a Piece of Heart");
+        assert_eq!(item_phrase("Map (Forest Temple)"), "the Map of the Forest Temple");
+        assert_eq!(item_phrase("Compass (Water Temple)"), "the Compass of the Water Temple");
+        assert_eq!(item_phrase(crate::slice::tcg_keys::KEY_ITEM), "a Small Key (Treasure Chest Game)");
+    }
+
+    #[test]
+    fn inside_the_ring_scope_the_treasure_chest_game_key_reads_as_its_small_key_ring() {
+        let key: &str = crate::slice::tcg_keys::KEY_ITEM;
+        let heart: &str = "Piece of Heart (Treasure Chest Game)";
+        let s: SeedFile = seed(&[("A", "Small Key Ring (Treasure Chest Game)")]);
+        assert_eq!(item_phrase(key), "a Small Key (Treasure Chest Game)");
+        assert_eq!(item_phrase(heart), "a Piece of Heart");
+        {
+            let _on: crate::key_rings::Scope = crate::key_rings::enter(&s);
+            assert_eq!(crate::key_rings::amount(crate::slice::tcg_keys::PACK_TAG), 6);
+            assert_eq!(item_phrase(heart), "a Piece of Heart");
+            assert_eq!(item_phrase(key), "a Small Key Ring (Treasure Chest Game)");
+        }
+        assert_eq!(item_phrase(key), "a Small Key (Treasure Chest Game)");
+        assert_eq!(item_phrase(heart), "a Piece of Heart");
     }
 
     #[test]

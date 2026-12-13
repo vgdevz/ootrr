@@ -27,6 +27,7 @@ pub(super) fn everything_with(silver: bool) -> Settings {
         ("shuffle_merchants", "all"),
         ("shuffle_shops", "deals_4"),
         ("shuffle_skulltulas", crate::slice::skulls::ALL),
+        (crate::slice::treasure::SETTING, crate::slice::treasure::REWARD),
     ] {
         s.set(k, Value::s(v)).unwrap();
     }
@@ -36,7 +37,6 @@ pub(super) fn everything_with(silver: bool) -> Settings {
         "shuffle_scrubs_b",
         "shuffle_cows",
         "shuffle_cows_other",
-        "shuffle_treasure_reward",
         "adult_trade_shuffle",
         "shuffle_beehives",
         crate::flow_extra::frogs::SONGS_SETTING,
@@ -131,7 +131,8 @@ fn all_clear(s: &Settings) {
     }
 }
 
-const BIG: [&str; 5] = ["chests", "pots", "crates", "rocks", "grass"];
+// Crates alone fell short of the item pool once the remake crate catalog shrank (2026-12-13).
+const BIG: [&str; 4] = ["chests", "pots", "rocks", "grass"];
 
 fn box_alone(k: usize) {
     let id: &str = BOXES[k].0;
@@ -893,7 +894,7 @@ fn unplaceable_key_items_land_in_random_chests_instead_of_vanilla() {
         let g: Generated = generate_data(&d, &s, seed, &GenOpts::default()).unwrap();
         let loc: &str = g.seed_file.placements.iter().find(|(_, i)| i.as_str() == "Rutos Letter").unwrap().0;
         assert_eq!(box_of(&d, loc).unwrap(), "chests", "{seed}: Rutos Letter landed at {loc}");
-        assert_ne!(loc, "LH Underwater Item", "{seed}: Rutos Letter stayed vanilla");
+        assert_ne!(loc, "LH Ruto's Letter", "{seed}: Rutos Letter stayed vanilla");
         spots.insert(loc.to_string());
     }
     assert!(spots.len() >= 2, "Rutos Letter should move across random chests: {spots:?}");

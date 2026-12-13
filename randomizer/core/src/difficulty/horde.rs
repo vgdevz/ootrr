@@ -5,6 +5,7 @@ use crate::byml::{Byml, Node};
 use crate::difficulty::ambush::{actor, euler};
 use crate::difficulty::extras::{fresh, gyaml, pos, raw, room, tally, ANY_EXT, EXT, ROOM, SKIP_DIR};
 use crate::difficulty::ground::{self, Ground};
+use crate::difficulty::moving_ground::{self as mg, Movers as Mv};
 use crate::difficulty::wake;
 use crate::error::Res;
 use crate::qol::Have;
@@ -15,17 +16,17 @@ use crate::zs;
 
 pub const SALT: &str = "horde";
 pub const FROM: i64 = 100;
-pub const MAP_CAP: usize = 240;
-pub const ACTIVE_CAP: usize = 120;
+pub const MAP_CAP: usize = 900;
+pub const ACTIVE_CAP: usize = 350;
 pub const ACTIVE_RADIUS: f32 = 60.0;
-pub const CLUSTER_CAP: usize = 12;
-pub const GROUND_AREA: f32 = 30.0;
-pub const AIR_AREA: f32 = 60.0;
-pub const WATER_PER_ANCHOR: usize = 6;
+pub const CLUSTER_CAP: usize = 45;
+pub const GROUND_AREA: f32 = 4.0;
+pub const AIR_AREA: f32 = 7.5;
+pub const WATER_PER_ANCHOR: usize = 20;
 pub const WATER_KEY: i64 = -1;
 pub const OUTDOOR: i64 = 1 << 32;
-pub const SAFE_CLEAR: f32 = 15.0;
-pub const SAFE_WIDE: f32 = 30.0;
+pub const SAFE_CLEAR: f32 = 5.0;
+pub const SAFE_WIDE: f32 = 10.0;
 pub const SAFE_BAND: f32 = 12.0;
 pub const SAFE_FEW: usize = 2;
 pub const SAFE_ARC: f32 = 120.0;
@@ -35,8 +36,8 @@ pub const ARRIVALS: &[&str] = &["StartPos", "AbilityChangeAreaForSceneChange", "
 pub const CALM: &[&str] = &["Enemy_LikeLike", "Enemy_Dekubaba", "Enemy_Amos", "Enemy_TorchSlug", "Enemy_Skullwalltula", "Enemy_Floormaster"];
 pub const CLUSTER_RADIUS: f32 = 15.0;
 pub const NEW_KINDS_CAP: usize = 8;
-pub const SPACING: f32 = 2.5;
-pub const GROUP_SPACING: f32 = 1.3;
+pub const SPACING: f32 = 0.5;
+pub const GROUP_SPACING: f32 = 0.5;
 pub const GROUP_REACH: (f32, f32) = (1.6, 3.6);
 pub const NEAR_HOME: (f32, f32) = (4.0, 14.0);
 pub const WATER_REACH: (f32, f32) = (3.0, 15.0);
@@ -52,7 +53,7 @@ pub const LIVED_MIN: u32 = 3;
 pub const PROP_REACH: f32 = 30.0;
 pub const SCENERY: &[&str] = &["Land_", "Tree_", "EftLoc", "SoundLocator", "Foliage", "Env", "Animal", "EnvironmentalAnimal"];
 pub const PROP_BAND: f32 = 12.0;
-pub const AREA_PER_FOE: f32 = 150.0;
+pub const AREA_PER_FOE: f32 = 30.0;
 pub const ROOM_REACH: f32 = 25.0;
 pub const ROOM_BAND: f32 = 6.0;
 pub const DUNGEON_LIFT: f32 = 2.5;
@@ -74,10 +75,11 @@ pub const SKIP_MAPS: &[&str] = &[
     "GerudoTrainingGround",
     "FinalBattleField",
     "HountedWasteland_Child",
+    "DreamWorld",
 ];
 pub const PEACEFUL: &[&str] = &["KokiriForest_Child", "KakarikoVillage_Child", "KakarikoVillage_Adult", "KakarikoVillage_Adult_Alternative"];
 pub const BIG: &[&str] = &["Enemy_LikeLike", "Enemy_Wolfos", "Enemy_Stalfos", "Enemy_Dinolfos", "Enemy_Dodongo", "Enemy_ReDead", "Enemy_IronKnuckle", "Enemy_Moblin", "Enemy_Floormaster", "Enemy_Amos", "Enemy_Gibdo", "Enemy_DeadHand", "Enemy_Lizalfos"];
-pub const BIG_GAP: f32 = 25.0;
+pub const BIG_GAP: f32 = 8.0;
 pub const KNIGHT_PREFIX: &str = "Enemy_IronKnuckle";
 pub const KNIGHTS_FIELD: usize = 2;
 pub const KNIGHTS_ELSEWHERE: usize = 1;
@@ -101,23 +103,23 @@ pub const BOSSY: &[&str] = &["Enemy_DungeonBoss", "Enemy_MiddleBoss"];
 pub const TEMPLATE_KEYS: &[&str] = &["Dynamic", "Gyaml", "Hash", "Phive", "Rotate", "SRTHash", "Translate"];
 pub const DROP_KEYS: &[&str] = &["Event", "GameData", "Drop__DropActor", ROOM];
 pub const AVOID: &[(&str, f32)] = &[
-    ("DestinationAnchor", 8.0),
-    ("StartPos", 8.0),
-    ("ChangeBancBeforehandAnchor", 8.0),
-    ("AbilityChangeAreaForSceneChange", 10.0),
-    ("FieldAndDungeonEntranceEventRequestActor", 10.0),
-    ("MapIconEntranceAnchor", 8.0),
-    ("EventRequestActor", 6.0),
-    ("EventProxyRequestActor", 6.0),
-    ("Npc_", 10.0),
-    ("Shop_", 8.0),
-    ("Obj_TBox", 4.0),
-    ("SignBoard", 3.0),
-    ("Signboard", 3.0),
-    ("GossipStone", 4.0),
-    ("Door", 5.0),
-    ("Warp", 6.0),
-    ("_Inside_", 6.0),
+    ("DestinationAnchor", 5.0),
+    ("StartPos", 5.0),
+    ("ChangeBancBeforehandAnchor", 5.0),
+    ("AbilityChangeAreaForSceneChange", 5.0),
+    ("FieldAndDungeonEntranceEventRequestActor", 5.0),
+    ("MapIconEntranceAnchor", 5.0),
+    ("EventRequestActor", 4.0),
+    ("EventProxyRequestActor", 4.0),
+    ("Npc_", 8.0),
+    ("Shop_", 6.0),
+    ("Obj_TBox", 2.5),
+    ("SignBoard", 2.0),
+    ("Signboard", 2.0),
+    ("GossipStone", 3.0),
+    ("Door", 3.0),
+    ("Warp", 5.0),
+    ("_Inside_", 5.0),
     ("_Interior_", 6.0),
     ("Fishing", 15.0),
     ("Horse", 10.0),
@@ -247,6 +249,7 @@ pub fn percher(g: &str) -> bool {
 }
 
 pub fn kind(g: &str) -> Option<&'static Kind> {
+    let g: &str = crate::custom_enemies::tektites::plain(g);
     KINDS.iter().find(|k| k.gyaml == g)
 }
 
@@ -261,7 +264,7 @@ pub fn map_of(file: &str) -> Option<String> {
 }
 
 pub fn wanted(map: &str) -> bool {
-    !SKIP_MAPS.contains(&map) && !PEACEFUL.contains(&map) && !SKIP_PREFIX.iter().any(|p| map.starts_with(p))
+    !SKIP_PREFIX.iter().any(|p| map.starts_with(p)) && !SKIP_MAPS.contains(&map) && !PEACEFUL.contains(&map)
 }
 
 pub fn target(vanilla: usize, extra: i64, open: f32) -> usize {
@@ -307,6 +310,7 @@ pub struct Plan {
     pub spots: Vec<Spot>,
     pub areas: Vec<Area>,
     pub arrivals: Vec<[f32; 3]>,
+    pub moving: usize,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -664,6 +668,7 @@ pub fn node(s: &Spot, temps: &Map<String, Node>, srt: u32) -> Node {
     } else {
         n.set("Dynamic", Node::Map(d));
     }
+    n.set("Gyaml", Node::Str(crate::custom_enemies::tektites::worn(&s.gyaml).to_string()));
     n
 }
 
@@ -686,7 +691,15 @@ fn pick_kind<'a>(pool: &'a [(&'static Kind, u32)], rng: &mut Rng) -> Option<&'a 
     None
 }
 
-fn plan_map(sc: &Scene, g: &Ground, extra: i64, seed: &str, seen: &mut Map<u64, u32>) -> Plan {
+pub fn floor_of(k: &Kind, at: [f32; 3], dungeon: bool) -> f32 {
+    if k.class == Class::Water { at[1] } else { at[1] - lift_of(k, dungeon) }
+}
+
+fn moves(mv: Option<&Mv>, k: &Kind, at: [f32; 3], dungeon: bool) -> bool {
+    mv.is_some_and(|m| mg::moving_surface(m, at, floor_of(k, at, dungeon)).is_some())
+}
+
+fn plan_map(sc: &Scene, g: &Ground, extra: i64, seed: &str, seen: &mut Map<u64, u32>, mv: Option<&Mv>) -> Plan {
     let m: i64 = (extra + 100) / 100;
     let mut rng: Rng = Rng::from_text(&format!("{seed}|{SALT}|{}|{extra}", sc.map));
     let mut foes: Vec<[f32; 3]> = Vec::new();
@@ -788,7 +801,7 @@ fn plan_map(sc: &Scene, g: &Ground, extra: i64, seed: &str, seen: &mut Map<u64, 
     let ctx: Ctx = Ctx { g, lived, avoid, foes, rooms, banned, dungeon, water, cum, props, reach };
     let before: usize = ctx.foes.len();
     let goal: usize = target(sc.vanilla, extra, open);
-    let mut plan: Plan = Plan { map: sc.map.clone(), vanilla: sc.vanilla, before, target: goal, open, spots: Vec::new(), areas: Vec::new(), arrivals: arrivals.clone() };
+    let mut plan: Plan = Plan { map: sc.map.clone(), vanilla: sc.vanilla, before, target: goal, open, spots: Vec::new(), areas: Vec::new(), arrivals: arrivals.clone(), moving: 0 };
     let mut areas: BTreeMap<i64, Area> = BTreeMap::new();
     let mut usable: BTreeMap<i64, (f32, f32)> = BTreeMap::new();
     for (_, f) in &ctx.cum {
@@ -908,6 +921,10 @@ fn plan_map(sc: &Scene, g: &Ground, extra: i64, seed: &str, seen: &mut Map<u64, 
         let Some((at, r, key)) = anchor else {
             continue;
         };
+        if moves(mv, k, at, dungeon) {
+            plan.moving += 1;
+            continue;
+        }
         if !areas.get(&key).is_some_and(|a| a.room_for(k.class)) || !ctx.free(&crowd, k, at, crowd.pts.len(), SPACING) {
             continue;
         }
@@ -945,6 +962,10 @@ fn plan_map(sc: &Scene, g: &Ground, extra: i64, seed: &str, seen: &mut Map<u64, 
             let Some((p, pr, pk)) = got else {
                 continue;
             };
+            if moves(mv, k, p, dungeon) {
+                plan.moving += 1;
+                continue;
+            }
             if pr != r || pk != key || !areas.get(&key).is_some_and(|a| a.room_for(k.class)) || !ctx.free(&crowd, k, p, g0, GROUP_SPACING) {
                 continue;
             }
@@ -1000,7 +1021,13 @@ fn scenes(rf: &mut Romfs, have: Have, seen: &mut Map<u64, u32>, all: &mut Vec<No
     Ok(by.into_values().collect())
 }
 
+pub type MoversOf<'a> = dyn FnMut(&str) -> Res<Option<Mv>> + 'a;
+
 pub fn plan(rf: &mut Romfs, have: Have, seed: &str, extra: i64) -> Res<(Vec<Plan>, Map<String, Node>)> {
+    plan_with(rf, have, seed, extra, &mut |_| Ok(None))
+}
+
+pub fn plan_with(rf: &mut Romfs, have: Have, seed: &str, extra: i64, movers: &mut MoversOf) -> Res<(Vec<Plan>, Map<String, Node>)> {
     let mut seen: Map<u64, u32> = Map::new();
     let mut all: Vec<Node> = Vec::new();
     let scs: Vec<Scene> = scenes(rf, have, &mut seen, &mut all)?;
@@ -1018,7 +1045,8 @@ pub fn plan(rf: &mut Romfs, have: Have, seed: &str, extra: i64) -> Res<(Vec<Plan
         let Some(g) = ground::load(rf, &sc.map)? else {
             continue;
         };
-        let mut p: Plan = plan_map(sc, &g, extra, seed, &mut seen);
+        let mv: Option<Mv> = movers(&sc.map)?;
+        let mut p: Plan = plan_map(sc, &g, extra, seed, &mut seen, mv.as_ref());
         let mut counts: Vec<usize> = vec![0; sc.files.len()];
         for (i, a) in &sc.acts {
             if fighting(gyaml(a)) {
@@ -1059,7 +1087,12 @@ pub fn double_night(y: &mut Byml) -> usize {
 }
 
 pub fn stage(rf: &mut Romfs, have: Have, seed: &str, extra: i64, woken: bool) -> Res<Vec<Out>> {
-    let (plans, temps): (Vec<Plan>, Map<String, Node>) = plan(rf, have, seed, extra)?;
+    stage_with(rf, have, seed, extra, woken, &mut |_| Ok(None)).map(|o| o.0)
+}
+
+pub fn stage_with(rf: &mut Romfs, have: Have, seed: &str, extra: i64, woken: bool, movers: &mut MoversOf) -> Res<(Vec<Out>, usize)> {
+    let (plans, temps): (Vec<Plan>, Map<String, Node>) = plan_with(rf, have, seed, extra, movers)?;
+    let refused: usize = plans.iter().map(|p| p.moving).sum();
     let mut by: BTreeMap<String, Vec<&Spot>> = BTreeMap::new();
     for s in plans.iter().flat_map(|p| p.spots.iter()) {
         by.entry(s.file.clone()).or_default().push(s);
@@ -1081,10 +1114,10 @@ pub fn stage(rf: &mut Romfs, have: Have, seed: &str, extra: i64, woken: bool) ->
         let new: Vec<u8> = y.write()?;
         outs.push(Out { path: f.clone(), old: b.len(), new: new.len(), z: zs::compress_raw(&new, Some(id.unwrap_or(BANC_DICT)))? });
     }
-    if !woken && by.values().flatten().any(|s| s.gyaml == wake_kind()) {
-        outs.push(wake::stage(rf, have)?);
+    if !woken && by.values().flatten().any(|s| s.gyaml == wake_kind()) && !wake::done(rf, have)? {
+        outs.extend(wake::stage(rf, have)?);
     }
-    Ok(outs)
+    Ok((outs, refused))
 }
 
 #[cfg(test)]
@@ -1128,7 +1161,7 @@ mod tests {
         assert_eq!(target(10, 0, 100000.0), 10);
         assert_eq!(target(10, 100, 100000.0), 20);
         assert!(target(10, 400, 0.0) == 50 && target(10, 900, 0.0) == 100);
-        assert!(target(0, 900, 15000.0) == 100 && target(0, 200, 15000.0) > 0);
+        assert!(target(0, 900, 15000.0) == (15000.0 / AREA_PER_FOE) as usize && target(0, 200, 15000.0) > 0);
         assert_eq!(target(200, 900, 0.0), MAP_CAP);
         let mut last: usize = 0;
         for e in [0, 50, 100, 200, 300, 400, 600, 900] {
@@ -1160,6 +1193,25 @@ mod tests {
 
     fn count(ps: &[Plan], map: &str) -> (usize, usize, usize) {
         ps.iter().find(|p| p.map == map).map(|p| (p.vanilla, p.before, p.before + p.spots.len())).unwrap_or((0, 0, 0))
+    }
+
+    #[test]
+    fn moving_surface_the_generator_places_nothing_in_a_moving_box_and_leaves_other_maps_alone() {
+        let Some(root) = dump() else {
+            eprintln!("skipped: set OOTRR_ROMFS");
+            return;
+        };
+        let mut rf: Romfs = Romfs::open(&root).unwrap();
+        let (was, _): (Vec<Plan>, Map<String, Node>) = plan(&mut rf, &none, "game", 900).unwrap();
+        let all: Mv = Mv { floors: Vec::new(), boxes: vec![mg::Bx { lo: [-1.0e5; 3], hi: [1.0e5; 3] }] };
+        let (got, _): (Vec<Plan>, Map<String, Node>) = plan_with(&mut rf, &none, "game", 900, &mut |m: &str| Ok((m == "DodongoCavern").then(|| all.clone()))).unwrap();
+        let of = |ps: &[Plan], m: &str| -> Plan { ps.iter().find(|p| p.map == m).cloned().unwrap() };
+        let (d0, d1): (Plan, Plan) = (of(&was, "DodongoCavern"), of(&got, "DodongoCavern"));
+        println!("DodongoCavern: {} spots without the rule, {} with it, {} tries refused", d0.spots.len(), d1.spots.len(), d1.moving);
+        assert!(!d0.spots.is_empty() && d1.spots.is_empty() && d1.moving > 0 && d0.moving == 0);
+        let spots = |ps: &[Plan]| -> Vec<(String, String, [f32; 3])> { ps.iter().filter(|p| p.map != "DodongoCavern").flat_map(|p| p.spots.iter().map(|s| (s.map.clone(), s.gyaml.clone(), s.at))).collect() };
+        assert_eq!(spots(&got), spots(&was));
+        assert_eq!(got.len(), was.len());
     }
 
     #[test]
@@ -1270,37 +1322,6 @@ mod tests {
         let again: (Vec<Plan>, Map<String, Node>) = plan(&mut rf, &none, "game", 900).unwrap();
         assert_eq!(again.0, all[2].1);
         assert_ne!(plan(&mut rf, &none, "other", 900).unwrap().0, all[2].1);
-        if let Some(out) = std::env::var_os("HORDE_DUMP") {
-            let copies: Vec<(Out, Vec<crate::difficulty::extras::Made>)> = crate::difficulty::extras::made(&mut rf, &none, "game", crate::difficulty::extras::FULL).unwrap();
-            let have = |f: &str| -> Option<Vec<u8>> { copies.iter().find(|c| c.0.path == f).map(|c| c.0.z.clone()) };
-            let (real, _): (Vec<Plan>, Map<String, Node>) = plan(&mut rf, &have, "game", 900).unwrap();
-            let mut t: String = String::from("map,age,enemy,x,y,z,class,why,file,area,arrival_dist,zone\n");
-            for (o, ms) in &copies {
-                let map: String = map_of(&o.path).unwrap_or_default();
-                let age: &str = if map.contains("_Child") { "child" } else if map.contains("_Adult") { "adult" } else { "both" };
-                for c in ms {
-                    t.push_str(&format!("{map},{age},{},{:.2},{:.2},{:.2},Copy,2x copy next to the original,{},,,\n", c.gyaml, c.pos[0], c.pos[1], c.pos[2], o.path.rsplit('/').next().unwrap_or("")));
-                }
-            }
-            for p in &real {
-                let age: &str = if p.map.contains("_Child") { "child" } else if p.map.contains("_Adult") { "adult" } else { "both" };
-                for s in &p.spots {
-                    let zone: &str = if s.safe < SAFE_WIDE { "wide zone (calm kinds, at most 2)" } else { "outside" };
-                    t.push_str(&format!("{},{age},{},{:.2},{:.2},{:.2},{:?},{},{},{},{:.1},{zone}\n", p.map, s.gyaml, s.at[0], s.at[1], s.at[2], s.class, s.why, s.file.rsplit('/').next().unwrap_or(""), s.area, s.safe.min(999.0)));
-                }
-            }
-            let mut sum: String = String::from("map,area,vanilla,ground_capacity,air_capacity,limit_10x,at_3x,at_5x,at_10x\n");
-            for p in &all[2].1 {
-                sum.push_str(&format!("{},all,{},,,{},{},{},{}\n", p.map, p.vanilla, p.target, count(&all[0].1, &p.map).2, count(&all[1].1, &p.map).2, p.before + p.spots.len()));
-                let at = |ps: &[Plan], k: i64| -> usize { ps.iter().find(|q| q.map == p.map).and_then(|q| q.areas.iter().find(|a| a.key == k)).map(|a| a.total).unwrap_or(0) };
-                for a in &p.areas {
-                    let name: String = if a.key == WATER_KEY { "water".to_string() } else if a.key >= OUTDOOR { format!("patch {}", a.key - OUTDOOR) } else { format!("room {}", a.key) };
-                    sum.push_str(&format!("{},{name},{},{},{},{},{},{},{}\n", p.map, a.vanilla, a.ground_cap, a.air_cap, a.limit, at(&all[0].1, a.key), at(&all[1].1, a.key), a.total));
-                }
-            }
-            std::fs::write(std::path::PathBuf::from(&out).join("placements-10x.csv"), t).unwrap();
-            std::fs::write(std::path::PathBuf::from(&out).join("counts.csv"), sum).unwrap();
-        }
     }
 
     #[test]

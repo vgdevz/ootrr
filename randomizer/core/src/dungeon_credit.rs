@@ -95,6 +95,23 @@ pub fn scene_dungeon(file: &str) -> Option<&'static str> {
     KEY_DUNGEONS.iter().copied().find(|d| *d == scene)
 }
 
+pub fn away(d: &crate::slice::data::Data, loc: &str, dungeon: &str) -> bool {
+    d.cat.by_name(loc).is_some_and(|l| l.kind == "chest" && l.refs.iter().flat_map(|r| r.files.iter()).any(|f| scene_dungeon(f) != Some(dungeon)))
+}
+
+pub fn away_dungeons(d: &crate::slice::data::Data, seed: &crate::settings::seed::SeedFile) -> Vec<&'static str> {
+    let mut out: Vec<&'static str> = Vec::new();
+    for (loc, item) in &seed.placements {
+        let Some(i) = d.item(item).filter(|i| i.kind == "SmallKey") else { continue };
+        let Some(k) = i.dungeon.as_deref().and_then(key_dungeon) else { continue };
+        if away(d, loc, k) && !out.contains(&k) {
+            out.push(k);
+        }
+    }
+    out.sort();
+    out
+}
+
 pub fn entry_name(d: &str) -> String {
     format!("{PREFIX}{d}")
 }

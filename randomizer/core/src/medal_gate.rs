@@ -1,6 +1,7 @@
 use std::path::PathBuf as PB;
 
 use crate::ainb::Ainb;
+use crate::bfevfl::{Bf, Kind, Val};
 use crate::byml::{Byml, Node};
 use crate::door_open::{multi_entry, SHEIK_FILE};
 use crate::error::{Error, Res};
@@ -327,6 +328,37 @@ pub fn patch_lacs(a: &mut Ainb) -> Res<usize> {
     Ok(moved)
 }
 
+pub const WARP_FLOW: &str = "Dm_SY_Ocarina";
+const WARP_GATE: &str = "HavePlayedEvent.Dm_SageRoom_0010";
+const WARP_ACTOR: &str = "GameDataActor";
+const WARP_ASK: &str = "EventQueryIsGameDataBool";
+const WARP_ASK_EXP: &str = "EventQueryIsGameDataBoolExp";
+
+pub fn patch_warp(b: &mut Bf) -> Res<()> {
+    let f = b.flows.iter_mut().find(|f| f.name == WARP_FLOW).ok_or(Error::Format("medal gate: Dm_SY_Ocarina has no flow"))?;
+    let gate: Val = Val::Str(WARP_GATE.to_string());
+    let hits: Vec<usize> = (0..f.events.len())
+        .filter(|&i| matches!(&f.events[i].kind, Kind::Switch { params: Some(p), .. } if p.items.iter().any(|(k, v)| k == "GameDataName" && *v == gate)))
+        .collect();
+    let i: usize = one(hits, "Prelude of Light arrival check")?;
+    let Kind::Switch { actor, query, .. } = &f.events[i].kind else {
+        return Err(Error::Format("medal gate: the Prelude of Light arrival check is not a switch"));
+    };
+    let asks: bool = f.actors.get(usize::from(*actor)).is_some_and(|a| a.name == WARP_ACTOR && a.queries.get(usize::from(*query)).is_some_and(|q| q == WARP_ASK));
+    if !asks {
+        return Err(Error::Format("medal gate: the Prelude of Light arrival check is not the unpatched one"));
+    }
+    let (a, q): (u16, u16) = crate::start_state::query_slot(f, WARP_ACTOR, WARP_ASK_EXP)?;
+    if let Kind::Switch { actor, query, params: Some(p), .. } = &mut f.events[i].kind {
+        *actor = a;
+        *query = q;
+        for (_, v) in p.items.iter_mut().filter(|(k, _)| k == "GameDataName") {
+            *v = Val::Str(LACS_EXP.to_string());
+        }
+    }
+    Ok(())
+}
+
 pub fn patch_banc(y: &mut Byml) -> Res<()> {
     let actors: &mut Vec<Node> = y.root.get_mut("Actors").and_then(|n| n.as_arr_mut()).ok_or(Error::Format("medal gate: the adult Market map has no actors"))?;
     let a: &mut Node = actors
@@ -630,8 +662,6 @@ mod tests {
         let on: World = rules(true);
         let off: World = rules(false);
         for (w, gone, start, loc, want) in [
-            (&on, &["Shadow Medallion"][..], &[][..], LACS, false),
-            (&on, &["Spirit Medallion"][..], &[][..], LACS, false),
             (&on, &["Forest Medallion"][..], &[][..], PRELUDE, false),
             (&on, &["Forest Medallion"][..], &[][..], NOCTURNE, false),
             (&on, &["Water Medallion"][..], &[][..], NOCTURNE, false),
@@ -645,7 +675,9 @@ mod tests {
         }
         let no_bosses: [&str; 3] = ["Mirror Shield", "Dins Fire", "Lens of Truth"];
         assert!(!reach(&off, &without(&off, &no_bosses), &[], LACS));
-        assert!(reach(&on, &without(&on, &no_bosses), &["Shadow Medallion", "Spirit Medallion"], LACS));
+        // The vanilla Light Arrows Cutscene follows Bongo Bongo and Twinrova with the gates too:
+        // slice::stages swaps the medallion read for crate::boss_kills::lacs.
+        assert!(!reach(&on, &without(&on, &no_bosses), &["Shadow Medallion", "Spirit Medallion"], LACS));
         assert!(!reach(&off, &without(&off, &["Forest Medallion", "Bow"]), &[], PRELUDE));
         assert!(reach(&on, &without(&on, &["Forest Medallion", "Bow"]), &["Forest Medallion"], PRELUDE));
     }

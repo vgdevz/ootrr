@@ -9,3 +9,4 @@ pub mod repaint;
 pub mod shift;
 pub mod surface;
 pub mod swizzle;
+pub mod write;

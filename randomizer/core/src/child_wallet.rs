@@ -21,7 +21,7 @@ pub const PAID: &[&str] = &[
     "HC Great Fairy Reward", "ZF Great Fairy Reward", "DMC Great Fairy Reward", "DMC Deku Scrub", "LW Deku Scrub Near Bridge",
     "LW Deku Scrub Near Deku Theater Right", "LW Deku Scrub Near Deku Theater Left", "LW Deku Scrub Grotto Front", "LW Deku Scrub Grotto Rear",
     "SFM Deku Scrub Grotto Rear", "SFM Deku Scrub Grotto Front", "LLR Deku Scrub Grotto Left", "LLR Deku Scrub Grotto Right",
-    "LLR Deku Scrub Grotto Center", "HF Deku Scrub Grotto", "GC Deku Scrub Grotto Left", "GC Deku Scrub Grotto Right", "GC Deku Scrub Grotto Center",
+    "LLR Deku Scrub Grotto Center", "HF Paradox Deku Scrub Grotto", "GC Deku Scrub Grotto Left", "GC Deku Scrub Grotto Right", "GC Deku Scrub Grotto Center",
     "DMC Deku Scrub Grotto Left", "DMC Deku Scrub Grotto Right", "DMC Deku Scrub Grotto Center", "ZR Deku Scrub Grotto Rear",
     "ZR Deku Scrub Grotto Front", "LH Deku Scrub Grotto Left", "LH Deku Scrub Grotto Right", "LH Deku Scrub Grotto Center",
     "Colossus Deku Scrub Grotto Rear", "Colossus Deku Scrub Grotto Front", "GV Deku Scrub Grotto Rear", "GV Deku Scrub Grotto Front",
@@ -138,13 +138,6 @@ pub fn with(mut d: Data, on: bool) -> Data {
 
 pub fn load(s: &Settings) -> Res<Data> {
     Ok(with(Data::load()?, on(s)?))
-}
-
-pub fn refuse_ap(s: &Settings) -> Res<()> {
-    if on(s)? {
-        return Err(E::Msg(format!("Archipelago builds do not support {SETTING} yet. Turn Shuffle Child Wallet off")));
-    }
-    Ok(())
 }
 
 pub fn pool(d: &Data, w: &World, p: &Plan, free: &[LocId], base: &mut Placement) -> Res<Vec<String>> {
@@ -699,7 +692,7 @@ mod tests {
             "GC Medigoron", "Wasteland Bombchu Salesman", "Kak Granny Buy Blue Potion", "ZR Magic Bean Salesman",
             "DMT Great Fairy Reward", "HC Great Fairy Reward", "ZF Great Fairy Reward", "DMC Great Fairy Reward",
             "DMC Deku Scrub", "LW Deku Scrub Near Bridge", "LW Deku Scrub Grotto Front", "LW Deku Scrub Grotto Rear",
-            "HF Deku Scrub Grotto", "Jabu Jabus Belly Deku Scrub", "Market Bombchu Bowling First Prize", "Market Bombchu Bowling Second Prize",
+            "HF Paradox Deku Scrub Grotto", "Jabu Jabus Belly Deku Scrub", "Market Bombchu Bowling First Prize", "Market Bombchu Bowling Second Prize",
             "Market Shooting Gallery Reward", "Kak Shooting Gallery Reward", "Market Treasure Chest Game Reward", "LH Child Fishing",
             "LH Adult Fishing", "LH Loach Fishing", "Graveyard Dampe Gravedigging Tour", "ZD Diving Minigame",
             "LLR Talons Chickens", "GF HBA 1000 Points", "GF HBA 1500 Points", "Market Treasure Chest Game Salesman",

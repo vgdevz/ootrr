@@ -285,12 +285,22 @@ pub fn mode(s: &Settings, navi: crate::qol::navi_return::Mode, bad: &mut Vec<Str
     m
 }
 
+pub fn all() -> impl Iterator<Item = &'static Boss> {
+    BOSSES.iter().chain(crate::enemy_souls::souls::all())
+}
+
 pub fn of_item(item: &str) -> Option<&'static Boss> {
-    BOSSES.iter().find(|b| b.item == item)
+    all().find(|b| b.item == item)
 }
 
 pub fn of_tag(tag: &str) -> Option<&'static Boss> {
-    BOSSES.iter().find(|b| b.tag == tag)
+    all().find(|b| b.tag == tag)
+}
+
+impl Boss {
+    pub fn shown(&self) -> String {
+        format!("{} Soul", self.name)
+    }
 }
 
 pub fn is_item(item: &str) -> bool {
@@ -327,6 +337,7 @@ mod tests {
         for b in &BOSSES {
             assert!(d.item(b.item).is_some_and(|i| i.kind == KIND && i.adv && i.actor.is_none() && i.dungeon.is_none()), "{}", b.item);
             assert!(b.item.starts_with(b.name), "{}", b.tag);
+            assert_eq!(b.shown(), b.item, "{}", b.tag);
             assert!(b.table == LOCATIONS || b.event == format!("Defeat {}", b.name), "{}", b.tag);
             assert!(b.flag.len() <= crate::ap::saved::MAX_NAME && b.flag == format!("Ootrr_BossSoul_{}", b.tag), "{}", b.flag);
             for k in [b.tag, b.item, b.flag, b.module, b.call] {

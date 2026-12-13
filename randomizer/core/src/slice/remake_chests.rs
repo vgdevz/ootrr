@@ -1,6 +1,7 @@
 pub const NOTE: &str = "Remake only chests and the newly paired dungeon and overworld chests are shuffled.";
 
-pub const NEW: [&str; 10] = [
+pub const NEW: [&str; 11] = [
+    "Bottom of the Well Invisible Gap Chest",
     "Dodongos Cavern Lobby Bombable Chest",
     "Dodongos Cavern Staircase Top Bombable Chest",
     "Dodongos Cavern Lower Lizalfos Chest",

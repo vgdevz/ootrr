@@ -13,6 +13,7 @@ use crate::zs;
 
 pub const BOMB_PACK: &str = "Pack/Actor/Item_Bomb.pack.zs";
 pub const BOMB_GRAPH: &str = "AI/Item_Bomb.root.ainb";
+pub const BOMB_COPIES: [&str; 4] = ["Pack/Actor/Npc_Hylia_ImperialSoldier_Bomb.pack.zs", "Pack/Actor/Obj_BombFlower_A_01.pack.zs", "Pack/Actor/Obj_BombFlower_A_04.pack.zs", "Pack/Actor/Obj_BombFlower_Fruit_For_Break_Obj_DeathMtTrail_BrokenRock_A_01.pack.zs"];
 pub const CHU_PACK: &str = "Pack/Actor/Item_Bombchu.pack.zs";
 pub const CHU_GRAPH: &str = "AI/Item_Bombchu_Remake.root.ainb";
 pub const STICK_PACK: &str = "Pack/Actor/Weapon_DekuStick.pack.zs";
@@ -30,7 +31,7 @@ pub const STICK_FLOOR: f32 = 600.0;
 pub const STICK_FRAMES: f32 = 1440.0;
 pub const HEAP_EXTRA: i32 = 0x1000;
 pub const LABEL: &str = "random fuses";
-pub const NOTE: &str = "Each bomb, Bombchu and Deku Stick you light gets its own random fuse. A bomb blows up after 1 to 4 seconds instead of 4, a Bombchu after 3.5 to 5.25 seconds (never shorter than normal, so the Bombchu Bowling alley stays playable), and a lit Deku Stick burns for 10 to 24 seconds before it goes out (a stick that burned for only 1 second could not carry a flame to a torch). Bomb flowers, the bomb the Imperial soldier throws and the bombs of enemies are unchanged. Experimental, untested in the game.";
+pub const NOTE: &str = "Each bomb, Bombchu and Deku Stick you light gets its own random fuse. A bomb blows up after 1 to 4 seconds instead of 4, a Bombchu after 3.5 to 5.25 seconds (never shorter than normal, so the Bombchu Bowling alley stays playable), and a lit Deku Stick burns for 10 to 24 seconds before it goes out (a stick that burned for only 1 second could not carry a flame to a torch). Bomb flowers are unchanged. Experimental, untested in the game.";
 
 pub fn packs() -> [(&'static str, &'static str); 3] {
     [(BOMB_PACK, BOMB_GRAPH), (CHU_PACK, CHU_GRAPH), (STICK_PACK, STICK_GRAPH)]
@@ -165,7 +166,18 @@ pub fn stage(rf: &mut Romfs, have: Have) -> Res<Vec<Out>> {
         let out: Vec<u8> = edit_pack(&raw)?;
         outs.push(Out { path: pack.to_string(), old: raw.len(), new: out.len(), z: zs::compress_raw(&out, zs::dict_of(&z))? });
     }
-    let who: Set<String> = packs().iter().filter_map(|(p, _)| hook::actor_of(p).map(str::to_string)).collect();
+    let bomb: Vec<u8> = sarc::get(&sarc::parse(&rf.zs.decompress(&outs[0].z)?)?, BOMB_GRAPH).map(|e| e.data.clone()).ok_or(Error::Format("random fuses: the bomb pack lost its graph"))?;
+    for pack in BOMB_COPIES {
+        let z: Vec<u8> = hook::zipped(rf, have, pack)?;
+        let raw: Vec<u8> = rf.zs.decompress(&z)?;
+        let mut es: Vec<Entry> = sarc::parse(&raw)?;
+        if sarc::get(&es, BOMB_GRAPH).is_none() || !sarc::set(&mut es, BOMB_GRAPH, bomb.clone()) {
+            return Err(Error::Msg(format!("{LABEL}: {pack} has no copy of the bomb graph, the game files may have changed")));
+        }
+        let out: Vec<u8> = sarc::write(&es)?;
+        outs.push(Out { path: pack.to_string(), old: raw.len(), new: out.len(), z: zs::compress_raw(&out, zs::dict_of(&z))? });
+    }
+    let who: Set<String> = packs().iter().map(|(p, _)| *p).chain(BOMB_COPIES).filter_map(|p| hook::actor_of(p).map(str::to_string)).collect();
     outs.push(edit_zs(rf, have, hook::ACTOR_INFO, |raw| hook::grow_heap(raw, &who, HEAP_EXTRA, LABEL))?);
     Ok(outs)
 }
@@ -220,7 +232,7 @@ mod tests {
             graph_of(&mut rf, &z, g)
         }).collect();
         let outs: Vec<Out> = stage(&mut rf, &|_| None).unwrap();
-        assert_eq!(outs.len(), 4);
+        assert_eq!(outs.len(), 4 + BOMB_COPIES.len());
         let added: [usize; 3] = [3, 3, 3];
         let spans: [(f32, f32); 3] = [(FLOOR, BOMB_FRAMES), (CHU_FLOOR, CHU_FRAMES), (STICK_FLOOR, STICK_FRAMES)];
         for (i, (pack, name)) in packs().iter().enumerate() {
@@ -245,6 +257,61 @@ mod tests {
         assert!(show(&graph_of(&mut rf, &outs[2].z, STICK_GRAPH)).contains("DeathReson = 10"));
         let patched: Vec<u8> = bomb(&before_raw(&mut rf)).unwrap();
         assert!(bomb(&patched).is_err());
+    }
+
+    #[test]
+    fn every_copy_of_the_bomb_graph_is_edited_the_same_and_no_flower_or_soldier_actor_runs_it() {
+        let Some(root_dir) = dump() else {
+            eprintln!("skipped: set OOTRR_ROMFS");
+            return;
+        };
+        let mut rf: Romfs = Romfs::open(&root_dir).unwrap();
+        let outs: Vec<Out> = stage(&mut rf, &|_| None).unwrap();
+        let mut holders: Vec<String> = Vec::new();
+        for p in rf.list("Pack").unwrap().into_iter().filter(|p| p.ends_with(".pack.zs")) {
+            for (_, g) in packs() {
+                if sarc::get(&sarc::parse(&rf.read_zs(&p).unwrap()).unwrap(), g).is_some() {
+                    holders.push(format!("{g} {p}"));
+                }
+            }
+        }
+        let mut want: Vec<String> = packs().iter().map(|(p, g)| format!("{g} {p}")).chain(BOMB_COPIES.iter().map(|p| format!("{BOMB_GRAPH} {p}"))).collect();
+        want.sort();
+        holders.sort();
+        assert_eq!(holders, want, "the packs that hold a fuse graph");
+        let ours: Vec<u8> = sarc::get(&sarc::parse(&rf.zs.decompress(&outs[0].z).unwrap()).unwrap(), BOMB_GRAPH).unwrap().data.clone();
+        let info: &Out = outs.iter().find(|o| o.path == hook::ACTOR_INFO).unwrap();
+        let before: crate::byml::Byml = crate::byml::Byml::parse(&rf.read_zs(hook::ACTOR_INFO).unwrap()).unwrap();
+        let after: crate::byml::Byml = crate::byml::Byml::parse(&rf.zs.decompress(&info.z).unwrap()).unwrap();
+        let heap = |y: &crate::byml::Byml, a: &str| -> Option<i32> {
+            match crate::pickup_pack::rows::find(y, a)?.get(crate::pickup_pack::rows::HEAP)? {
+                crate::byml::Node::I32(v) => Some(*v),
+                crate::byml::Node::U32(v) => i32::try_from(*v).ok(),
+                _ => None,
+            }
+        };
+        for p in packs().iter().map(|(p, _)| *p).chain(BOMB_COPIES) {
+            let a: &str = hook::actor_of(p).unwrap();
+            assert_eq!(heap(&after, a), heap(&before, a).map(|h| h + HEAP_EXTRA), "{a}");
+        }
+        let root_of = |es: &[Entry], info: &str| -> Option<String> {
+            let y: crate::byml::Byml = crate::byml::Byml::parse(&sarc::get(es, info)?.data).ok()?;
+            y.root.get("RootAIRef").and_then(|v| v.as_str()).map(|s| s.to_string())
+        };
+        for p in BOMB_COPIES {
+            let o: &Out = outs.iter().find(|o| o.path == p).unwrap();
+            let now: Vec<Entry> = sarc::parse(&rf.zs.decompress(&o.z).unwrap()).unwrap();
+            let was: Vec<Entry> = sarc::parse(&rf.read_zs(p).unwrap()).unwrap();
+            assert_eq!(sarc::get(&now, BOMB_GRAPH).unwrap().data, ours, "{p}");
+            let changed: Vec<&str> = now.iter().filter(|e| sarc::get(&was, &e.name).is_none_or(|w| w.data != e.data)).map(|e| e.name.as_str()).collect();
+            assert_eq!(changed, vec![BOMB_GRAPH], "{p}");
+            for a in now.iter().filter(|e| e.name.starts_with("Actor/") && !e.name.starts_with("Actor/Item_Bomb.")) {
+                let y: crate::byml::Byml = crate::byml::Byml::parse(&a.data).unwrap();
+                let Some(info) = y.root.get("Components").and_then(|c| c.get("AIInfoRef")).and_then(|v| v.as_str()) else { continue };
+                let r: Option<String> = root_of(&now, info.trim_start_matches('?'));
+                assert!(r.as_deref().is_some_and(|r| !r.contains("/Item_Bomb.root")), "{} in {p} runs {r:?}", a.name);
+            }
+        }
     }
 
     fn before_raw(rf: &mut Romfs) -> Vec<u8> {

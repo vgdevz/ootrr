@@ -105,7 +105,7 @@ mod tests {
             assert!(d.flow_ok(n), "{n}");
             assert!(d.flow.locs.iter().filter(|m| m.name != n).all(|m| m.edits.iter().all(|e| l.edits.iter().all(|x| x.file != e.file || x.index != e.index))), "{n}");
         }
-        assert!(!is_a(d.flow.by_name("HF Deku Scrub Grotto").unwrap()));
+        assert!(!is_a(d.flow.by_name("HF Paradox Deku Scrub Grotto").unwrap()));
         assert_eq!(d.vanilla_of("DMC Deku Scrub"), Some("Piece of Heart"));
     }
 
@@ -173,7 +173,7 @@ mod tests {
             assert_eq!(g.seed_file.placements.len(), a.seed_file.placements.len() + NEW.len());
             let fixed: crate::slice::tier_order::Verdict = crate::slice::tier_order::fixed_actors(&d, &g.seed_file).unwrap();
             let wrapped = crate::slice::flow_wrap::wraps(&d, &g.seed_file);
-            for x in NEW.iter().chain(["HF Deku Scrub Grotto"].iter()) {
+            for x in NEW.iter().chain(["HF Paradox Deku Scrub Grotto"].iter()) {
                 let it: &str = &g.seed_file.placements[*x];
                 assert!(crate::slice::generate::allowed(&d, &w, &p, w.item(it).unwrap(), w.loc(x).unwrap()), "{x} holds {it}");
                 assert!(d.family(it).is_none() || home(&d, x, it) || wrapped.contains_key(*x) != fixed.assign.contains_key(*x), "{x} holds {it}");

@@ -1,0 +1,243 @@
+{
+"note": "Identifiers only. stands: a place where a game test stood at the check. flagged: a case a note names as out of reach. pair: two checks on one spot.",
+"entries": [
+{
+"kind": "stands",
+"source": "chesthelper ch-gtg2",
+"map": "GerudoTrainingGround",
+"hash": "1883068192328530224",
+"check": "Gerudo Training Ground Maze Right Key Chest"
+},
+{
+"kind": "stands",
+"source": "chesthelper ch-kokiri",
+"map": "KokiriForest_Child",
+"hash": "10831981390482426294",
+"check": "KF Midos Bottom Left Chest"
+},
+{
+"kind": "stands",
+"source": "chesthelper ch-well",
+"map": "BottomOfTheWell",
+"hash": "8975637636514249074",
+"check": "Bottom of the Well Front Left Fake Wall Chest"
+},
+{
+"kind": "stands",
+"source": "bughunt2 ice cavern chest",
+"map": "IceCavern",
+"hash": "6859289214373847284",
+"check": "Ice Cavern Iron Boots Chest"
+},
+{
+"kind": "stands",
+"source": "bughunt2 fire temple boss key chest",
+"map": "FireTemple",
+"hash": "14060099092170010696",
+"check": "Fire Temple Boss Key Chest"
+},
+{
+"kind": "flagged",
+"source": "oob-checks 4.2",
+"map": "HyruleField_Adult",
+"hash": "9924885918140405518",
+"check": "LH Lab Pool Blue Rupee"
+},
+{
+"kind": "flagged",
+"source": "oob-checks 4.5",
+"map": "BottomOfTheWell",
+"hash": "1484084316515022872",
+"check": "Bottom of the Well Basement Beneath Fire Keese Room Pot 1"
+},
+{
+"kind": "flagged",
+"source": "oob-checks 4.5",
+"map": "InsideTheDekuTree",
+"hash": "729508615351641392",
+"check": "Deku Tree Before Boss Pool Recovery Heart 1"
+},
+{
+"kind": "flagged",
+"source": "oob-checks 4.5",
+"map": "InsideTheDekuTree",
+"hash": "2222711177065858733",
+"check": "Deku Tree Before Boss Pool Recovery Heart 2"
+},
+{
+"kind": "flagged",
+"source": "oob-checks 4.5",
+"map": "InsideTheDekuTree",
+"hash": "16597323285320397604",
+"check": "Deku Tree Before Boss Pool Recovery Heart 3"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult",
+"check": "Kak Guard Tower Pot",
+"with": "Kak Outside Granny Shop Pot 2"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult",
+"check": "Kak Impa's House Pot 1",
+"with": "Kak Near Potion Shop Pot 3"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult",
+"check": "Kak Impa's House Pot 2",
+"with": "Kak Near Impas House Pot 1"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult",
+"check": "Kak Impa's House Pot 3",
+"with": "Kak Near Impas House Pot 2"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult",
+"check": "Kak Impa's House Pot 4",
+"with": "Kak Near Impas House Pot 3"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult",
+"check": "Kak Near Guards House Pot 1",
+"with": "Kak Near Potion Shop Pot 2"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult",
+"check": "Kak Near Guards House Pot 2",
+"with": "Kak Near Potion Shop Pot 1"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult",
+"check": "Kak Near Guards House Pot 3",
+"with": "Kak Outside Granny Shop Pot 2"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult",
+"check": "Kak Outside Impa's House Pot",
+"with": "Kak Near Potion Shop Pot 2"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult_Alternative",
+"check": "Kak Guard Tower Pot",
+"with": "Kak Outside Granny Shop Pot 2"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult_Alternative",
+"check": "Kak Impa's House Pot 1",
+"with": "Kak Near Potion Shop Pot 3"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult_Alternative",
+"check": "Kak Impa's House Pot 2",
+"with": "Kak Near Impas House Pot 1"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult_Alternative",
+"check": "Kak Impa's House Pot 3",
+"with": "Kak Near Impas House Pot 2"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult_Alternative",
+"check": "Kak Impa's House Pot 4",
+"with": "Kak Near Impas House Pot 3"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult_Alternative",
+"check": "Kak Near Guards House Pot 1",
+"with": "Kak Near Potion Shop Pot 2"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult_Alternative",
+"check": "Kak Near Guards House Pot 2",
+"with": "Kak Near Potion Shop Pot 1"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult_Alternative",
+"check": "Kak Near Guards House Pot 3",
+"with": "Kak Outside Granny Shop Pot 2"
+},
+{
+"kind": "pair",
+"source": "oob-checks 4.3 spots, checks named as nightly now names them",
+"map": "KakarikoVillage_Adult_Alternative",
+"check": "Kak Outside Impa's House Pot",
+"with": "Kak Near Potion Shop Pot 2"
+},
+{
+"kind": "pair",
+"source": "the brief: Spirit Temple Lobby pots",
+"map": "SpiritTemple",
+"check": "Spirit Temple Lobby Remake Pot 1",
+"with": "Spirit Temple Lobby Remake Pot 3"
+},
+{
+"kind": "pair",
+"source": "the brief: Spirit Temple Lobby pots",
+"map": "SpiritTemple",
+"check": "Spirit Temple Lobby Remake Pot 3",
+"with": "Spirit Temple Lobby Remake Pot 1"
+},
+{
+"kind": "pair",
+"source": "the brief: Spirit Temple Lobby pots",
+"map": "SpiritTemple",
+"check": "Spirit Temple Lobby Remake Pot 2",
+"with": "Spirit Temple Lobby Remake Pot 4"
+},
+{
+"kind": "pair",
+"source": "the brief: Spirit Temple Lobby pots",
+"map": "SpiritTemple",
+"check": "Spirit Temple Lobby Remake Pot 4",
+"with": "Spirit Temple Lobby Remake Pot 2"
+},
+{
+"kind": "pair",
+"source": "the brief: Spirit Temple Lobby pots",
+"map": "SpiritTemple",
+"check": "Spirit Temple Lobby Remake Pot 5",
+"with": "Spirit Temple Lobby Remake Pot 6"
+},
+{
+"kind": "pair",
+"source": "the brief: Spirit Temple Lobby pots",
+"map": "SpiritTemple",
+"check": "Spirit Temple Lobby Remake Pot 6",
+"with": "Spirit Temple Lobby Remake Pot 5"
+}
+]
+}

@@ -30,10 +30,7 @@ impl Class {
     }
 }
 
-/// Item kinds a shelf deal does not sell: shop goods (they move between shelves as goods), event
-/// items and the Treasure Chest Game keys. A dungeon item sells as its own item and the shop
-/// credits its dungeon after the sale (crate::shelf::hook::Credit).
-pub const NOT_SOLD: [&str; 3] = ["TCGSmallKey", "Shop", "Event"];
+pub const NOT_SOLD: [&str; 2] = ["Shop", "Event"];
 
 /// How a shelf deal sells `item`, or None when no shelf can sell it.
 pub fn class(d: &Data, item: &str) -> Option<Class> {
@@ -51,7 +48,7 @@ pub fn class(d: &Data, item: &str) -> Option<Class> {
     if i.kind == "Song" {
         return i.actor.as_deref().is_some_and(crate::slice::generate::is_song).then_some(Class::Song);
     }
-    if NOT_SOLD.contains(&i.kind.as_str()) || item.contains("(Treasure Chest Game)") || !i.tiers.is_empty() {
+    if NOT_SOLD.contains(&i.kind.as_str()) || (item.contains("(Treasure Chest Game)") && item != crate::slice::tcg_keys::KEY_ITEM) || !i.tiers.is_empty() {
         return None;
     }
     if crate::slice::pickups::WORLD_ONLY.contains(&item) || d.pots.only.contains(item) {
@@ -112,9 +109,10 @@ mod tests {
             }
             // Shop goods, event items, the Treasure Chest Game's own items and items without a
             // remake actor (NOT_SOLD) never stand on a deal.
-            for bad in ["Buy Heart", "Scarecrow Song", "Small Key (Treasure Chest Game)", "Piece of Heart (Treasure Chest Game)", "Ice Trap"] {
+            for bad in ["Buy Heart", "Scarecrow Song", "Piece of Heart (Treasure Chest Game)", "Ice Trap"] {
                 assert_eq!(at(&d, &on, true, shop, bad), Some(false), "{shop} {bad}");
             }
+            assert_eq!(at(&d, &on, true, shop, "Small Key (Treasure Chest Game)"), Some(true), "{shop}");
             assert_eq!(at(&d, &on, true, shop, "Minuet of Forest"), Some(true));
             assert_eq!(at(&d, &on, false, shop, "Minuet of Forest"), Some(false));
         }
@@ -122,5 +120,15 @@ mod tests {
         assert_eq!(class(&d, "Bow"), Some(Class::Upgrade));
         assert_eq!(class(&d, "Recovery Heart"), Some(Class::Stack));
         assert_eq!(class(&d, "Rupees (20)"), Some(Class::Unique));
+    }
+
+    #[test]
+    fn the_treasure_chest_game_key_is_a_unique_deal_and_the_other_treasure_chest_game_items_are_not_sold() {
+        let d: Data = Data::load().unwrap();
+        assert_eq!(class(&d, "Small Key (Treasure Chest Game)"), Some(Class::Unique));
+        for bad in ["Piece of Heart (Treasure Chest Game)", "Rupee (Treasure Chest Game) (1)", "Rupees (Treasure Chest Game) (5)", "Rupees (Treasure Chest Game) (20)", "Rupees (Treasure Chest Game) (50)"] {
+            assert!(d.item(bad).is_some(), "{bad} is not an item");
+            assert_eq!(class(&d, bad), None, "{bad}");
+        }
     }
 }

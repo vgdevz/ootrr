@@ -4,7 +4,7 @@ use std::path::{Path as P, PathBuf as PB};
 use crate::error::{Error as E, Res};
 use crate::modpack::Host;
 use crate::settings::seed::SeedFile;
-use crate::shelf::stage::{run_with, Done};
+use crate::shelf::stage::{run_hunt, Done};
 use crate::shelf::{audit, Job};
 use crate::shops::layout::Layout;
 use crate::slice::data::Data;
@@ -19,7 +19,7 @@ pub fn after(seed: &SeedFile, romfs: &P, load: &P, mod_name: &str, host: Host, m
     let d: Data = crate::child_wallet::load(&seed.settings()?.settings)?;
     let jobs: Vec<Job> = crate::shops::jobs::of(&d, &l, &crate::slice::tier_order::shelf_views(&d, seed)?)?;
     let base: PB = b.root.join("romfs");
-    let done: Done = run_with(romfs, Some(&base), load, mod_name, host, &jobs, &[])?;
+    let done: Done = run_hunt(romfs, Some(&base), load, mod_name, host, &jobs, &[], p.triforce)?;
     if done.root != b.root {
         return Err(E::Msg(format!("the shelf files went to {} and not to the seed mod {}", done.root.display(), b.root.display())));
     }

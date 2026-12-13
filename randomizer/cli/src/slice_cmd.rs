@@ -3,7 +3,7 @@ use std::path::Path as P;
 use std::sync::Arc;
 
 use ootrr_core::colors::{self, Colors};
-use ootrr_core::cosmetic::{self, Cosmetics, Music};
+use ootrr_core::cosmetic::{Cosmetics, Music};
 use ootrr_core::sfx::Sfx;
 use ootrr_core::error::{Error, Res};
 use ootrr_core::modpack::Host;
@@ -66,9 +66,13 @@ pub fn generate(a: &[String]) -> Res<()> {
             "--plando-file" => {
                 i += 1;
                 let t: String = fs::read_to_string(arg(a, i, "--plando-file needs a file")?)?;
-                for line in t.lines().map(|l| l.trim()).filter(|l| !l.is_empty() && !l.starts_with('#')) {
-                    o.plando.push(plando::parse(line)?);
-                }
+                let (items, foes): (Vec<plando::Entry>, Vec<ootrr_core::enemy_rando::swap_plando::Entry>) = plando::read_file(&t)?;
+                o.plando.extend(items);
+                o.enemies.extend(foes);
+            }
+            x if x == ootrr_core::enemy_rando::swap_plando::FLAG => {
+                i += 1;
+                o.enemies.push(ootrr_core::enemy_rando::swap_plando::parse(arg(a, i, "--plando-enemy needs Map:hash=Kind")?)?);
             }
             x if x == ootrr_core::giver_test::FLAG => return Err(ootrr_core::giver_test::bare_flag()),
             x if x.starts_with(&format!("{}=", ootrr_core::giver_test::FLAG)) => o.giver = Some(x[ootrr_core::giver_test::FLAG.len() + 1..].to_string()),
@@ -129,6 +133,37 @@ pub fn build(a: &[String]) -> Res<()> {
         if a[i] == "--music" {
             let v: &str = a.get(i + 1).map(|s| s.as_str()).ok_or(Error::Format("missing mode after --music"))?;
             cos.music = Music::parse(v).ok_or(Error::Format("--music is off, grouped, anywhere or none"))?;
+            i += 2;
+            continue;
+        }
+        if a[i] == "--n64-rom" {
+            cos.n64_rom = Some(a.get(i + 1).map(std::path::PathBuf::from).ok_or(Error::Format("missing file after --n64-rom"))?);
+            i += 2;
+            continue;
+        }
+        if a[i] == "--no-battle-music" {
+            cos.battle_music = false;
+            i += 1;
+            continue;
+        }
+        if a[i] == "--no-fanfares" {
+            cos.fanfares = false;
+            i += 1;
+            continue;
+        }
+        if a[i] == "--song-card" {
+            cos.now_playing = true;
+            i += 1;
+            continue;
+        }
+        if a[i] == "--block-music" {
+            let v: &str = a.get(i + 1).map(|s| s.as_str()).ok_or(Error::Format("missing track after --block-music"))?;
+            cos.music_blocked.insert(v.to_string());
+            i += 2;
+            continue;
+        }
+        if a[i] == "--custom-music" {
+            cos.custom_music = Some(a.get(i + 1).map(std::path::PathBuf::from).ok_or(Error::Format("missing folder after --custom-music"))?);
             i += 2;
             continue;
         }
@@ -240,7 +275,7 @@ pub fn build(a: &[String]) -> Res<()> {
             println!("{n}");
         }
     }
-    for n in cosmetic::apply(&b.root, P::new(romfs), &cos)? {
+    for n in ootrr_core::now_playing::cosmetics(&b.root, P::new(romfs), &cos)? {
         println!("{n}");
     }
     let merged: ootrr_core::mod_merge::Merged = ootrr_core::mod_merge::apply(&b.root, romfs, P::new(load), name)?;

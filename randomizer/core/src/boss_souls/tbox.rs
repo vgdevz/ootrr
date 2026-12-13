@@ -50,14 +50,23 @@ pub fn shows(c: Carrier) -> bool {
     c == Carrier::Chest || carrier::shown(c)
 }
 
+/// The souls whose chest content the build makes: the ones the seed shows in a chest or a carrier,
+/// and in an Archipelago build every soul the mailbox can hand over from another world
+/// (crate::ap::mailbox::soul shows that content).
 pub fn wanted(d: &Data, seed: &SeedFile) -> BS<&'static str> {
-    seed.placements
+    let mut out: BS<&'static str> = seed
+        .placements
         .iter()
         .filter_map(|(loc, item)| {
             let b: &Boss = of_item(item)?;
             carrier::of(d, loc).filter(|c| shows(*c)).map(|_| b.tag)
         })
-        .collect()
+        .collect();
+    out.extend(crate::slice::data::extra_dungeon_items().into_iter().filter_map(|(i, _)| match i {
+        crate::gift_keys::Item::Soul(t) => Some(t),
+        _ => None,
+    }));
+    out
 }
 
 fn refs(y: &Byml) -> Vec<(String, String)> {
@@ -137,7 +146,7 @@ pub fn add_rows(tables: &mut [Vec<u8>; 3], tag: &str, p: &Pose) -> Res<()> {
 
 pub fn put_texts(m: &mut Msbt, tag: &str) -> Res<()> {
     let b: &Boss = of_tag(tag).ok_or_else(|| E::Msg(format!("boss souls: {tag} is not a boss soul")))?;
-    silver_box::put_text(m, &name(tag), b.item, b.text)
+    silver_box::put_text(m, &name(tag), &b.shown(), b.text)
 }
 
 pub fn fresh(n: &str) -> [String; 4] {

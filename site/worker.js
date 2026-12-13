@@ -6,16 +6,18 @@ const remote = remote_caller((m) => self.postMessage(m));
 
 const reader = typeof FileReaderSync === "function" ? new FileReaderSync() : null;
 let made = null;
+const program = new URL(import.meta.url).searchParams.get("program") === "ootrr-devtools" ? "ootrr-devtools" : "ootrr";
 
 const host = (async () => {
-  const r = await fetch(new URL("./ootrr.wasm", import.meta.url));
-  if (!r.ok) throw new Error(`ootrr.wasm could not be loaded (${r.status})`);
+  const r = await fetch(new URL(`./${program}.wasm`, import.meta.url));
+  if (!r.ok) throw new Error(`${program}.wasm could not be loaded (${r.status})`);
   const m = r.headers.get("content-type") === "application/wasm"
     ? await WebAssembly.compileStreaming(r)
     : await WebAssembly.compile(await r.arrayBuffer());
   const jspi = typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function";
   return new Host(m, {
     async: jspi,
+    args: program === "ootrr-devtools" ? [program, "--stdio"] : undefined,
     reader: (f) => new Uint8Array(reader.readAsArrayBuffer(f)),
     log: (t) => console.warn(t),
   });
@@ -24,6 +26,10 @@ const host = (async () => {
 async function run(d) {
   const h = await host;
   if (d.op === "hello") return { jspi: h.async, sync_files: !!reader };
+  if (d.op === "args") {
+    h.args = d.args;
+    return {};
+  }
   if (d.op === "mount_handle") {
     if (!h.async) throw new Error("this browser cannot read a picked folder in place");
     await h.mount_handle(d.at, d.handle);

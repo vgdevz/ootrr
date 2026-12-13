@@ -128,16 +128,12 @@ pub fn bars(r: &Room) -> Res<Option<(&'static str, String)>> {
 }
 
 pub fn show_bars(a: &mut Ainb, r: &Room, input: &str) -> Res<()> {
-    let [door] = a.find_els(SHUTTER)[..] else {
-        return Err(E::Msg(format!("silver: the lock module of {} should hold one shutter set", r.tag)));
-    };
-    let g: usize = a.find_in(door, BOOL, input).ok_or_else(|| E::Msg(format!("silver: the shutter of {} has no {input} input", r.tag)))?;
-    let x: crate::ainb::Input = a.input(BOOL, g).ok_or(E::Format("silver: input out of range"))?;
-    if x.src != -1 || x.val != 1u32.to_le_bytes() {
-        return Err(E::Msg(format!("silver: the shutter of {} should hide its bars with a constant {input}", r.tag)));
-    }
-    a.force_bool(door, input, false)?;
-    Ok(())
+    crate::ainb::bars::show(a, SHUTTER, input).map_err(|e| match e {
+        E::Format(crate::ainb::bars::ERR_SHUTTER) => E::Msg(format!("silver: the lock module of {} should hold one shutter set", r.tag)),
+        E::Format(crate::ainb::bars::ERR_INPUT) => E::Msg(format!("silver: the shutter of {} has no {input} input", r.tag)),
+        E::Format(crate::ainb::bars::ERR_NOT_HIDDEN) => E::Msg(format!("silver: the shutter of {} should hide its bars with a constant {input}", r.tag)),
+        other => other,
+    })
 }
 
 pub fn lock_reads(r: &Room) -> Res<Vec<String>> {
@@ -1397,5 +1393,25 @@ mod tests {
             }
         }
         let _ = std::fs::remove_dir_all(&load);
+    }
+
+    #[test]
+    fn show_bars_preserves_silver_error_messages() {
+        use crate::ainb::tests::{node, synth};
+        let f = |v: bool| -> Vec<u8> { u32::from(v).to_le_bytes().to_vec() };
+        let r: &Room = room("Forest").unwrap();
+        let mut none: Ainb = synth();
+        let e1: String = show_bars(&mut none, r, "InvalidLatticePlusZ").unwrap_err().to_string();
+        assert_eq!(e1, format!("silver: the lock module of {} should hold one shutter set", r.tag));
+        let mut a: Ainb = synth();
+        let door: usize = node(&mut a, SHUTTER, 0, &[(BOOL, "InvalidLatticeMinusZ", f(false)), (BOOL, "InvalidLatticePlusZ", f(true))]);
+        let e2: String = show_bars(&mut a, r, "MissingInput").unwrap_err().to_string();
+        assert_eq!(e2, format!("silver: the shutter of {} has no MissingInput input", r.tag));
+        let e3: String = show_bars(&mut a, r, "InvalidLatticeMinusZ").unwrap_err().to_string();
+        assert_eq!(e3, format!("silver: the shutter of {} should hide its bars with a constant InvalidLatticeMinusZ", r.tag));
+        show_bars(&mut a, r, "InvalidLatticePlusZ").unwrap();
+        assert_eq!(a.input(BOOL, a.find_in(door, BOOL, "InvalidLatticePlusZ").unwrap()).unwrap().val, f(false));
+        let e4: String = show_bars(&mut a, r, "InvalidLatticePlusZ").unwrap_err().to_string();
+        assert_eq!(e4, format!("silver: the shutter of {} should hide its bars with a constant InvalidLatticePlusZ", r.tag));
     }
 }

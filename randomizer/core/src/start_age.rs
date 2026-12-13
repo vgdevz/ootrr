@@ -144,15 +144,6 @@ pub fn holds(w: &World, base: &Placement, free: &[LocId], fixed: &[(LocId, ItemI
     Ok(explore(w, &place, &pool).loc_access(ped))
 }
 
-pub fn child_only(s: &Settings) -> Res<()> {
-    let mut bad: Vec<String> = Vec::new();
-    match read(s, &mut bad) {
-        Age::Child if bad.is_empty() => Ok(()),
-        Age::Child => Err(Error::Msg(bad.join("\n"))),
-        _ => Err(Error::Msg(format!("only a child start works with Archipelago, set {SETTING} to child"))),
-    }
-}
-
 pub fn settle(s: &Settings, seed: &str) -> Res<Settings> {
     let mut out: Settings = s.clone();
     if s.text(SETTING)? == "random" {
@@ -623,15 +614,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn archipelago_accepts_only_a_child_start() {
-        assert!(child_only(&Settings::default()).is_ok());
-        assert!(child_only(&with("child")).is_ok());
-        for age in ["adult", "random"] {
-            let e: String = child_only(&with(age)).unwrap_err().to_string();
-            assert!(e.contains("Archipelago"), "{age}: {e}");
-        }
-    }
 
     #[test]
     fn a_fixed_age_settles_to_the_same_settings_for_any_seed() {

@@ -37,7 +37,7 @@
         "dungeon": "Deku Tree",
         "locations": {
             "Deku Tree Compass Chest": "True",
-            "Deku Tree Compass Room Side Chest": "True",
+            "Deku Tree Compass Room Crawl Spot High Chest": "True",
             "Deku Tree GS Compass Room": "
                 (can_use(Slingshot) or can_use(Boomerang)) and (adult_attack or can_child_attack)"
         },

@@ -244,7 +244,7 @@ mod tests {
     #[test]
     fn only_variants_with_one_hash_take_the_primary() {
         let d: Data = Data::load().unwrap();
-        let ledge: &Loc = d.cat.by_name("KF West Ledge Chest").unwrap();
+        let ledge: &Loc = d.cat.by_name("LW Bridge Bean Chest Above Scrub").unwrap();
         let (primary, moved) = plan(ledge).unwrap();
         assert!(moved.iter().all(|(f, h)| f.contains("LostWood") && *h != primary), "{moved:?}");
         assert!(plan(d.cat.by_name("Hideout 1 Torch Jail Gerudo Key").unwrap()).is_none());

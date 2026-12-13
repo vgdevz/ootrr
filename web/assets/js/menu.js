@@ -366,7 +366,7 @@ function config_page(id, title, sub) {
       gen_draw = g.draw;
       kids.push(g.el);
     }
-    secs.push(section(label, kids, (id === "cosmetics" && label === "Colors") || label === "Folders" || label === "Mods"));
+    secs.push(section(label, kids, (id === "cosmetics" && label === "Colors") || (id === "music" && label === "Music by place") || label === "Folders" || label === "Mods"));
   }
   const own = id === "cosmetics" ? pages.find((p) => p.id === "cosmetics") : null;
   if (own) secs.push(...settings_secs(own).secs.filter(Boolean));
@@ -447,9 +447,9 @@ function nav_items() {
     if (p.id === "cosmetics") continue;
     out.push({ heading: p.heading, id: p.id, label: p.label });
     if (p.id === "excluded") out.push({ heading: p.heading, id: "plando", label: "Plandomizer" });
-    if (p.id === "hints") out.push({ heading: p.heading, id: "cosmetics", label: "Cosmetics" });
+    if (p.id === "hints") out.push({ heading: p.heading, id: "cosmetics", label: "Cosmetics" }, { heading: p.heading, id: "music", label: "Music" });
   }
-  if (!out.some((x) => x.id === "cosmetics")) out.push({ heading: "Gameplay", id: "cosmetics", label: "Cosmetics" });
+  if (!out.some((x) => x.id === "cosmetics")) out.push({ heading: "Gameplay", id: "cosmetics", label: "Cosmetics" }, { heading: "Gameplay", id: "music", label: "Music" });
   if (!out.some((x) => x.id === "plando")) out.push({ heading: "Randomizer", id: "plando", label: "Plandomizer" });
   out.push({ heading: "Mods", id: "mods", label: "Mods" });
   return out;
@@ -680,6 +680,7 @@ export function start_menu() {
   sidebar();
   register("config", screen(() => config_page("config", "Configuration", "Where you play, the game, and the seed")));
   register("cosmetics", screen(() => config_page("cosmetics", "Cosmetics", "Changes the mod you build, never the seed")));
+  register("music", screen(() => config_page("music", "Music", "Music and sound of the mod you build, never the seed")));
   register("mods", screen(() => {
     const [top, grid] = config_page("mods", "Mods", "Merge the seed with the other mods you play with");
     return [top, h("p", { class: "notice warn mwarn" }, "Experimental. Merging the seed with other mods is new and only partly tested in the game. If a merged seed misbehaves, build it again with no mods folder and report it on the Discord."), grid];

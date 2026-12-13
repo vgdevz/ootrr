@@ -3,6 +3,7 @@ pub mod look;
 pub mod pickup;
 pub mod place;
 pub mod ring;
+pub mod tcg_ring;
 #[cfg(test)]
 pub(crate) mod whole;
 
@@ -48,7 +49,7 @@ pub fn of(p: Pack) -> Option<&'static Paint> {
     match p.kind {
         Kind::Small => Some(x),
         Kind::Boss => x.gem.is_some().then_some(x),
-        Kind::Map | Kind::Compass | Kind::Soul => None,
+        Kind::Map | Kind::Compass | Kind::Soul | Kind::Tcg => None,
     }
 }
 
@@ -109,7 +110,7 @@ impl Colors {
         match kind {
             Kind::Small => self.small || self.rings != 0,
             Kind::Boss => self.boss,
-            Kind::Map | Kind::Compass | Kind::Soul => false,
+            Kind::Map | Kind::Compass | Kind::Soul | Kind::Tcg => false,
         }
     }
 
@@ -117,7 +118,7 @@ impl Colors {
         match kind {
             Kind::Small => self.small,
             Kind::Boss => self.boss,
-            Kind::Map | Kind::Compass | Kind::Soul => false,
+            Kind::Map | Kind::Compass | Kind::Soul | Kind::Tcg => false,
         }
     }
 
@@ -174,6 +175,19 @@ mod tests {
         assert!(of(p).is_none());
         assert!(!(Colors { small: true, boss: true, rings: 0 }).on(Kind::Soul));
         assert_eq!((Colors { small: true, boss: true, rings: 0 }).item(p), None);
+    }
+
+    #[test]
+    fn a_tcg_key_pack_is_not_coloured() {
+        let p: Pack = Pack { kind: Kind::Tcg, dungeon: crate::slice::tcg_keys::PACK_TAG };
+        assert!(of(p).is_none());
+        assert!(!(Colors { small: true, boss: true, rings: 0 }).on(Kind::Tcg));
+        assert_eq!((Colors { small: true, boss: true, rings: 0 }).item(p), None);
+        assert_eq!(held_of(p), None);
+        assert_eq!(item_of(p), None);
+        let d: Data = Data::load().unwrap();
+        let q: Pack = crate::dungeon_packs::of(&d, crate::slice::tcg_keys::KEY_ITEM).unwrap();
+        assert!(of(q).is_none());
     }
 
     #[test]

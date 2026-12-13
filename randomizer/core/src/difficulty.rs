@@ -1,11 +1,8 @@
 pub mod ambush;
-pub mod beamos;
 pub mod fireballs;
 pub mod gates;
 pub mod hook;
 pub mod hurt;
-pub mod leevers;
-pub mod mega_like;
 pub mod backup;
 pub mod battle_bgm;
 pub mod bowling;
@@ -14,8 +11,13 @@ pub mod cucco;
 pub mod drops;
 pub mod dupes;
 pub mod encounters;
+pub mod enemy_bound;
+pub mod enemy_presence;
+pub mod enemy_seals;
+pub mod enemy_shutters;
 pub mod extras;
 pub mod ground;
+pub mod moving_ground;
 pub mod horde;
 pub mod fairy;
 pub mod flows;
@@ -31,13 +33,12 @@ pub mod spawn;
 pub mod stats;
 pub mod surprises;
 pub mod sizes;
-pub mod swap;
 pub mod target;
 pub mod timers;
-pub mod volvagia;
 pub mod wake;
 
 use std::fs;
+use crate::enemy_rando::{data as enemy_data, plan as enemy_plan, swap_mix, swap_plando, write as enemy_write};
 
 use crate::error::Res;
 use crate::qol::{edit_plain, edit_zs, Have};
@@ -82,6 +83,8 @@ pub const VOLVAGIA: &str = "volvagia_roams";
 pub const MEGA_LIKE: &str = "mega_like_likes";
 pub const FUSES: &str = "random_fuses";
 pub const RANDOMIZER: &str = "enemy_randomizer";
+pub const GROUPS: &str = "enemy_groups";
+pub const MINIBOSSES_ANYWHERE: &str = "minibosses_anywhere";
 pub const SIZES: &str = "enemy_sizes";
 pub const SIZES_HEALTH: &str = "enemy_sizes_health";
 pub const ONE_HIT: &str = "one_hit_bosses";
@@ -117,6 +120,8 @@ pub const VOLVAGIA_NUM: u16 = 143;
 pub const MEGA_LIKE_NUM: u16 = 144;
 pub const FUSES_NUM: u16 = 151;
 pub const RANDOMIZER_NUM: u16 = 150;
+pub const GROUPS_NUM: u16 = 761;
+pub const MINIBOSSES_ANYWHERE_NUM: u16 = 762;
 pub const SIZES_NUM: u16 = 145;
 pub const SIZES_HEALTH_NUM: u16 = 146;
 pub const ONE_HIT_NUM: u16 = 214;
@@ -131,7 +136,7 @@ pub const ACTOR_PACKS: &str = "Pack/Actor";
 pub const MORE_RANGE: (i64, i64) = (100, 1000);
 pub const MORE_STEP: i64 = 50;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Opts {
     pub health: i64,
     pub damage: i64,
@@ -161,7 +166,9 @@ pub struct Opts {
     pub spawn_combo: bool,
     pub volvagia: bool,
     pub mega_like: bool,
-    pub randomizer: bool,
+    pub mix: swap_mix::Mix,
+    pub groups: Option<Vec<String>>,
+    pub minibosses_anywhere: bool,
     pub sizes: sizes::Range,
     pub sized_health: bool,
     pub one_hit: bool,
@@ -174,7 +181,7 @@ pub struct Opts {
 
 impl Default for Opts {
     fn default() -> Opts {
-        Opts { health: NORMAL, damage: NORMAL, hurt: hurt::Hurt::Normal, speed: NORMAL, no_hearts: false, no_fairies: false, no_ammo: false, lose_heart: false, no_bottles: false, no_target: false, no_dupes: false, extra: 0, respawn: false, minibosses: false, regen: false, minions: false, fairy_helps: false, backup: false, gates: false, encounters: false, cucco: false, bowling: false, talon: false, fireballs: false, spawn_combo: false, randomizer: false, sizes: sizes::Range::Off, sized_health: false, one_hit: false, fuses: false, mega_like: false, volvagia: false, forest_open: false, shops: false, mido_gone: false, entrances: gates::Shuffle::Off, timers: NORMAL }
+        Opts { health: NORMAL, damage: NORMAL, hurt: hurt::Hurt::Normal, speed: NORMAL, no_hearts: false, no_fairies: false, no_ammo: false, lose_heart: false, no_bottles: false, no_target: false, no_dupes: false, extra: 0, respawn: false, minibosses: false, regen: false, minions: false, fairy_helps: false, backup: false, gates: false, encounters: false, cucco: false, bowling: false, talon: false, fireballs: false, spawn_combo: false, mix: swap_mix::Mix::Vanilla, groups: None, minibosses_anywhere: false, sizes: sizes::Range::Off, sized_health: false, one_hit: false, fuses: false, mega_like: false, volvagia: false, forest_open: false, shops: false, mido_gone: false, entrances: gates::Shuffle::Off, timers: NORMAL }
     }
 }
 
@@ -196,7 +203,7 @@ impl Opts {
         if !self.gates {
             return Vec::new();
         }
-        gates::GATES.iter().filter(|g| !gates::HELD.contains(&g.id) && gates::active(g, self.forest_open, self.mido_gone, self.entrances)).copied().collect()
+        gates::all().iter().filter(|g| !g.held &&gates::active(g, self.forest_open, self.mido_gone, self.entrances)).copied().collect()
     }
 
     pub fn gates(&self) -> bool {
@@ -204,7 +211,7 @@ impl Opts {
     }
 
     pub fn any(&self) -> bool {
-        self.packs() || self.no_fairies || self.lose_heart || self.no_bottles || self.no_dupes || self.extra > 0 || self.respawn || self.minibosses || self.regen || self.minions || self.fairy_helps || self.backup || self.encounters || self.cucco || self.bowling || self.talon || self.fireballs || self.spawn_combo || self.randomizer || self.sizes.on() || self.fuses || self.mega_like || self.volvagia || self.timers != NORMAL || self.gates()
+        self.packs() || self.no_fairies || self.lose_heart || self.no_bottles || self.no_dupes || self.extra > 0 || self.respawn || self.minibosses || self.regen || self.minions || self.fairy_helps || self.backup || self.encounters || self.cucco || self.bowling || self.talon || self.fireballs || self.spawn_combo || self.mix.on() || self.sizes.on() || self.fuses || self.mega_like || self.volvagia || self.timers != NORMAL || self.gates()
     }
 
     pub fn notes(&self) -> Vec<String> {
@@ -255,10 +262,7 @@ impl Opts {
             out.push("A bottle won't take something another bottle already holds. This covers catching things, shops, Deku Scrubs, cows, Talon and the potion shops. A refused catch can still use up what you swung at. Bottle contents from chests and other items in the seed are not blocked.".to_string());
         }
         if self.extra > 0 {
-            out.push(format!("About {} in 100 of the ordinary enemies that no door, chest or event depends on get a twin next to them.", self.extra.min(extras::FULL)));
-        }
-        if self.extra > horde::FROM {
-            out.push(format!("More enemies at {}x: each area fills up toward that many times its usual enemies (at most {} per map), with fliers, water enemies and, from 5x, new kinds, small groups and the odd miniboss.", (self.extra + 100) as f32 / 100.0, horde::MAP_CAP));
+            out.push(format!("More enemies at {}x: adds the special encounters plus a share of the extra enemy spots (all of them at 10x), with their kinds drawn at random when Random enemies is on.", (self.extra + 100) as f32 / 100.0));
         }
         if self.respawn {
             out.push("Most ordinary enemies come back when you leave their room or area and return. Bosses, minibosses, Gold Skulltulas, Poes and Deku Scrubs stay beaten. Experimental, untested in the game.".to_string());
@@ -296,13 +300,25 @@ impl Opts {
             out.push(spawn::NOTE.to_string());
         }
         if self.volvagia {
-            out.push(volvagia::NOTE.to_string());
+            out.push(crate::custom_enemies::volvagia::NOTE.to_string());
         }
         if self.mega_like {
-            out.push(mega_like::NOTE.to_string());
+            out.push(crate::custom_enemies::likelike_storage::NOTE.to_string());
         }
-        if self.randomizer {
-            out.push(swap::NOTE.to_string());
+        if self.mix.on() {
+            out.push(enemy_write::NOTE.to_string());
+            out.push(swap_mix::note(self.mix));
+            if let Some(gs) = &self.groups {
+                if gs.is_empty() {
+                    out.push("Enemy kinds: none selected, so enemies keep their original kinds.".to_string());
+                } else {
+                    let labels: Vec<&str> = enemy_data::SOULS.iter().filter(|(id, _, _)| gs.iter().any(|x| x == id)).map(|(_, label, _)| *label).collect();
+                    out.push(format!("Enemy kinds: only {}.", labels.join(", ")));
+                }
+            }
+            if self.minibosses_anywhere {
+                out.push("Minibosses can appear in ordinary enemy spots, and miniboss rooms can hold ordinary enemies.".to_string());
+            }
         }
         if self.sizes.on() {
             out.push(sizes::NOTE.to_string());
@@ -321,7 +337,7 @@ impl Opts {
                 out.push(format!("A barrier blocks the way at {} while its guards are alive, and drops when they are beaten. At Zora's River the guards are Lizalfos added for this. The barrier and guards come back whenever the area reloads.", names.join(", ")));
             }
             if self.gate_list().iter().any(|g| g.new_kind == gates::LEEVER_GIANT) {
-                out.push(leevers::NOTE.to_string());
+                out.push(crate::custom_enemies::leevers::NOTE.to_string());
             }
             if let Some(n) = gates::shuffle_note(self.entrances) {
                 out.push(n);
@@ -366,15 +382,24 @@ pub fn read(s: &Settings, bad: &mut Vec<String>) -> Opts {
             false
         })
     };
-    let o: Opts = Opts { health, damage, hurt, speed, no_hearts: flag(NO_HEARTS), no_fairies: flag(NO_FAIRIES), no_ammo: flag(NO_AMMO), lose_heart: flag(LOSE_HEART), no_bottles: flag(NO_BOTTLES), no_target: flag(NO_TARGET), no_dupes: flag(NO_DUPES), extra: 0, respawn: flag(RESPAWN), minibosses: flag(MINIBOSSES), regen: flag(REGEN), minions: flag(MINIONS), fairy_helps: flag(FAIRY_HELPS), backup: flag(BACKUP), gates: flag(GATES), encounters: false, cucco: flag(CUCCO), bowling: flag(BOWLING), talon: flag(TALON), fireballs: flag(FIREBALLS), spawn_combo: flag(SPAWN_COMBO), randomizer: flag(RANDOMIZER), sizes: sizes::Range::Off, sized_health: flag(SIZES_HEALTH), one_hit: flag(ONE_HIT), fuses: flag(FUSES), mega_like: flag(MEGA_LIKE), volvagia: flag(VOLVAGIA), forest_open: false, shops: false, mido_gone: false, entrances: gates::Shuffle::Off, timers: NORMAL };
+    let o: Opts = Opts { health, damage, hurt, speed, no_hearts: flag(NO_HEARTS), no_fairies: flag(NO_FAIRIES), no_ammo: flag(NO_AMMO), lose_heart: flag(LOSE_HEART), no_bottles: flag(NO_BOTTLES), no_target: flag(NO_TARGET), no_dupes: flag(NO_DUPES), extra: 0, respawn: flag(RESPAWN), minibosses: flag(MINIBOSSES), regen: flag(REGEN), minions: flag(MINIONS), fairy_helps: flag(FAIRY_HELPS), backup: flag(BACKUP), gates: flag(GATES), encounters: false, cucco: flag(CUCCO), bowling: flag(BOWLING), talon: flag(TALON), fireballs: flag(FIREBALLS), spawn_combo: flag(SPAWN_COMBO), mix: swap_mix::Mix::Vanilla, groups: None, minibosses_anywhere: flag(MINIBOSSES_ANYWHERE), sizes: sizes::Range::Off, sized_health: flag(SIZES_HEALTH), one_hit: flag(ONE_HIT), fuses: flag(FUSES), mega_like: flag(MEGA_LIKE), volvagia: flag(VOLVAGIA), forest_open: false, shops: false, mido_gone: false, entrances: gates::Shuffle::Off, timers: NORMAL };
     let forest_open: bool = chosen(s.text(FOREST), bad).map(|t| t == "open").unwrap_or(true);
     let entrances: gates::Shuffle = chosen(s.text(ENTRANCES), bad).map(|t| gates::Shuffle::from_setting(t)).unwrap_or(gates::Shuffle::Wide);
     let shops: bool = chosen(s.text(crate::shops::plan::SETTING), bad).map(|t| t != "off").unwrap_or(false);
     let closed: bool = s.text(FOREST).map(|t| t == "closed").unwrap_or(true);
     let mido_gone: bool = !closed && s.flag(KAKARIKO).unwrap_or(false);
+    let mix: swap_mix::Mix = chosen(s.text(RANDOMIZER), bad).map(swap_mix::read).unwrap_or(swap_mix::Mix::Vanilla);
+    let groups: Option<Vec<String>> = match s.items(GROUPS) {
+        Ok(xs) if enemy_data::SOULS.iter().all(|(g, _, _)| xs.iter().any(|x| x == g)) => None,
+        Ok(xs) => Some(xs.to_vec()),
+        Err(e) => {
+            bad.push(e.to_string());
+            None
+        }
+    };
     let sizes: sizes::Range = chosen(s.text(SIZES), bad).map(sizes::Range::from_setting).unwrap_or_default();
     let timers: i64 = chosen(s.text(timers::SETTING), bad).and_then(timers::percent).unwrap_or(NORMAL);
-    Opts { extra, sizes, timers, encounters: extra > 0, forest_open, mido_gone, entrances, shops, ..o }
+    Opts { extra, sizes, mix, groups, timers, encounters: extra > 0, forest_open, mido_gone, entrances, shops, ..o }
 
 }
 
@@ -437,10 +462,8 @@ pub fn edit_pack(raw: &[u8], o: &Opts) -> Res<Option<Vec<u8>>> {
     }
     if o.no_bottles {
         for (n, d) in battle_bgm::edit(&es)? {
-            if let Some(e) = es.iter_mut().find(|e| e.name == n) {
-                e.data = d;
-                hit = true;
-            }
+            sarc::set(&mut es, &n, d);
+            hit = true;
         }
     }
     if !hit {
@@ -500,6 +523,30 @@ pub fn stage(rf: &mut Romfs, o: &Opts, have: Have, seed: &str) -> Res<Vec<Out>> 
 }
 
 pub fn stage_noted(rf: &mut Romfs, o: &Opts, have: Have, seed: &str, notes: &mut Vec<String>) -> Res<Vec<Out>> {
+    stage_flagged(rf, o, have, seed, notes, &mut false)
+}
+
+pub fn stage_flagged(rf: &mut Romfs, o: &Opts, have: Have, seed: &str, notes: &mut Vec<String>, gates: &mut bool) -> Res<Vec<Out>> {
+    stage_planned(rf, o, have, seed, &[], notes, gates, false)
+}
+
+pub fn picks(o: &Opts, seed: &str, plando: &[swap_plando::Entry]) -> Res<Vec<enemy_plan::Pick>> {
+    enemy_plan::plan_with(seed, o.mix, enemy_data::data()?, plando, o.minibosses_anywhere, o.groups.as_deref())
+}
+
+pub fn gate_picks(o: &Opts, seed: &str, base: &[enemy_plan::Pick]) -> Res<Vec<enemy_plan::Pick>> {
+    let ids: Vec<u8> = o.gate_list().into_iter().map(|g| g.id).collect();
+    enemy_plan::extra_gate_picks_with(seed, o.mix, &ids, enemy_data::data()?, base, o.groups.as_deref())
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn stage_planned(rf: &mut Romfs, o: &Opts, have: Have, seed: &str, plando: &[swap_plando::Entry], notes: &mut Vec<String>, gates: &mut bool, souls: bool) -> Res<Vec<Out>> {
+    let mode: crate::enemy_souls::Mode = if souls { crate::enemy_souls::Mode::Enemies } else { crate::enemy_souls::Mode::Off };
+    stage_planned_mode(rf, o, have, seed, plando, notes, gates, mode)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn stage_planned_mode(rf: &mut Romfs, o: &Opts, have: Have, seed: &str, plando: &[swap_plando::Entry], notes: &mut Vec<String>, gates: &mut bool, soul_mode: crate::enemy_souls::Mode) -> Res<Vec<Out>> {
     let mut outs: Vec<Out> = Vec::new();
     for f in pack_files(rf, o)? {
         if let Some(x) = pack_out(rf, have, &f, o)? {
@@ -524,7 +571,7 @@ pub fn stage_noted(rf: &mut Romfs, o: &Opts, have: Have, seed: &str, notes: &mut
     if o.regen || o.fairy_helps {
         step(rf, &mut outs, have, fx::link_stage)?;
     } else if o.mega_like {
-        step(rf, &mut outs, have, |rf, have| fx::link_stage_for(rf, have, vec![mega_like::BASE.to_string()]))?;
+        step(rf, &mut outs, have, |rf, have| fx::link_stage_for(rf, have, vec![crate::custom_enemies::likelike_storage::BASE.to_string()]))?;
     }
     if o.backup {
         step(rf, &mut outs, have, |rf, have| Ok(backup::stage(rf, have, ACTOR_PACKS)?.1))?;
@@ -558,9 +605,6 @@ pub fn stage_noted(rf: &mut Romfs, o: &Opts, have: Have, seed: &str, notes: &mut
             step(rf, &mut outs, have, |rf, have| Ok(vec![edit_plain(rf, have, &f, respawn::always)?]))?;
         }
     }
-    if o.extra > 0 {
-        step(rf, &mut outs, have, |rf, have| extras::stage(rf, have, seed, o.extra.min(extras::FULL)))?;
-    }
     if o.minibosses {
         for s in &minibosses::SPOTS {
             step(rf, &mut outs, have, |rf, have| Ok(minibosses::one(rf, have, s)?.to_vec()))?;
@@ -570,8 +614,6 @@ pub fn stage_noted(rf: &mut Romfs, o: &Opts, have: Have, seed: &str, notes: &mut
         step(rf, &mut outs, have, minions::stage)?;
     }
     if o.encounters {
-        step(rf, &mut outs, have, ambush::stage)?;
-        step(rf, &mut outs, have, encounters::stage)?;
         step(rf, &mut outs, have, |rf, have| surprises::stage(rf, have, seed))?;
     }
     if o.cucco {
@@ -596,33 +638,105 @@ pub fn stage_noted(rf: &mut Romfs, o: &Opts, have: Have, seed: &str, notes: &mut
         step(rf, &mut outs, have, spawn::stage)?;
     }
     let gl: Vec<gates::Gate> = o.gate_list();
+    let planned: Option<enemy_plan::Plan> = if o.mix.on() || !plando.is_empty() {
+        let ed: &enemy_data::Data = enemy_data::data()?;
+        Some(enemy_plan::planned(seed, o.mix, ed, &enemy_plan::fits_of_with(ed, o.minibosses_anywhere, o.groups.as_deref()), plando)?)
+    } else {
+        None
+    };
+    let mut gate: Vec<enemy_plan::Pick> = Vec::new();
+    let mut gput: Vec<enemy_write::Put> = Vec::new();
     if !gl.is_empty() {
-        step(rf, &mut outs, have, |rf, have| gates::stage(rf, have, &gl))?;
+        let base: &[enemy_plan::Pick] = planned.as_ref().map_or(&[][..], |p| p.picks.as_slice());
+        gate = gate_picks(o, seed, base)?;
+        let ov: std::collections::HashMap<String, String> = base.iter().chain(gate.iter()).filter(|p| p.from != p.to).map(|p| (p.id.clone(), p.to.clone())).collect();
+        step(rf, &mut outs, have, |rf, have| {
+            let (x, ps): (Vec<Out>, Vec<enemy_write::Put>) = gates::stage_with_mode(rf, have, &gl, &ov, soul_mode)?;
+            gput = ps;
+            Ok(x)
+        })?;
     }
-    if o.randomizer {
-        step(rf, &mut outs, have, |rf, have| swap::stage(rf, have, seed, notes))?;
+    let mut picked: Vec<enemy_plan::Pick> = Vec::new();
+    if let Some(plan) = planned {
+        notes.extend(plan.warn);
+        picked = plan.picks;
+        let w: enemy_write::Written = {
+            let seen = |p: &str| -> Option<Vec<u8>> { outs.iter().find(|x| x.path == p).map(|x| x.z.clone()).or_else(|| have(p)) };
+            enemy_write::write_forced(rf, &seen, &picked, plando)?
+        };
+        notes.push(format!("Enemy randomizer: {} enemies changed to another kind, {} of them copied from an enemy that has links to other actors, without those links.", picked.len(), w.linked.len()));
+        notes.extend(w.points);
+        *gates |= w.leevers;
+        merge(&mut outs, w.outs);
     }
-    if o.extra > horde::FROM {
-        step(rf, &mut outs, have, |rf, have| horde::stage(rf, have, seed, o.extra, o.encounters))?;
+    if o.mix.on() || !plando.is_empty() {
+        step(rf, &mut outs, have, crate::custom_enemies::mad_scrub::stage)?;
+    }
+    let mut adds: Vec<enemy_plan::Add> = Vec::new();
+    let mut puts: Vec<enemy_write::Put> = Vec::new();
+    if o.extra > 0 {
+        adds = enemy_plan::extras_with(seed, o.mix, o.extra, enemy_data::data()?, o.groups.as_deref())?;
+        let xs: Vec<Out> = {
+            let seen = |p: &str| -> Option<Vec<u8>> { outs.iter().find(|x| x.path == p).map(|x| x.z.clone()).or_else(|| have(p)) };
+            let (xs, ps): (Vec<Out>, Vec<enemy_write::Put>) = enemy_write::write_extras_put(rf, &seen, &adds)?;
+            puts = ps;
+            xs
+        };
+        notes.push(format!("More enemies: {} extra enemies placed.", adds.len()));
+        merge(&mut outs, xs);
+    }
+    if o.mix.on() || !plando.is_empty() || o.extra > 0 {
+        step(rf, &mut outs, have, enemy_write::stage_drown)?;
     }
     if o.sizes.on() {
         step(rf, &mut outs, have, |rf, have| sizes::stage(rf, have, seed, o.sizes, o.sized_health, notes))?;
     }
+    if soul_mode.on() {
+        let ed: &enemy_data::Data = enemy_data::data()?;
+        let wrote: Vec<enemy_plan::Pick> = gate.iter().filter(|p| gput.iter().any(|x| x.id == p.id)).cloned().collect();
+        let mut every: Vec<enemy_plan::Add> = crate::slice::enemy_rules::added(ed, &wrote);
+        every.extend(adds.iter().cloned());
+        let rows: Vec<enemy_bound::Row> = enemy_bound::bound_mode(ed, soul_mode, &picked, &every);
+        let mut t: enemy_presence::Tally = enemy_presence::Tally::default();
+        puts.extend(gput);
+        step(rf, &mut outs, have, |rf, have| {
+            let (x, n): (Vec<Out>, enemy_presence::Tally) = enemy_presence::stage_mode(rf, have, ed, &rows, &puts, soul_mode)?;
+            t = n;
+            Ok(x)
+        })?;
+        step(rf, &mut outs, have, |rf, have| {
+            let (x, _): (Vec<Out>, usize) = enemy_shutters::stage(rf, have, ed, &rows)?;
+            Ok(x)
+        })?;
+        step(rf, &mut outs, have, |rf, have| {
+            let (x, _): (Vec<Out>, usize) = enemy_seals::stage_mode(rf, have, ed, &rows, &gl, soul_mode)?;
+            Ok(x)
+        })?;
+        let mut c: enemy_bound::Counts = enemy_bound::counts(&rows);
+        c.multi = enemy_bound::multi(ed, &rows);
+        notes.push(enemy_presence::note(&c, &t));
+    }
     Ok(outs)
 }
 
-pub fn worked(rf: &mut Romfs, pk: &crate::modpack::Pack, o: &Opts, seed: &str, late: &mut Vec<Out>) -> Res<Vec<String>> {
+pub fn worked(rf: &mut Romfs, pk: &crate::modpack::Pack, o: &Opts, seed: &str, plando: &[swap_plando::Entry], souls: bool, late: &mut Vec<Out>) -> Res<(Vec<String>, bool)> {
+    let mode: crate::enemy_souls::Mode = if souls { crate::enemy_souls::Mode::Enemies } else { crate::enemy_souls::Mode::Off };
+    worked_mode(rf, pk, o, seed, plando, mode, late)
+}
+
+pub fn worked_mode(rf: &mut Romfs, pk: &crate::modpack::Pack, o: &Opts, seed: &str, plando: &[swap_plando::Entry], soul_mode: crate::enemy_souls::Mode, late: &mut Vec<Out>) -> Res<(Vec<String>, bool)> {
     let mut notes: Vec<String> = Vec::new();
-    if !o.any() {
-        return Ok(notes);
+    let mut gates: bool = false;
+    if !o.any() && plando.is_empty() && !soul_mode.on() {
+        return Ok((notes, gates));
     }
     let root: std::path::PathBuf = pk.work.join("romfs");
     let outs: Vec<Out> = {
         let have = |p: &str| -> Option<Vec<u8>> { late.iter().rev().find(|x| x.path == p).map(|x| x.z.clone()).or_else(|| fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok()) };
-        stage_noted(rf, o, &have, seed, &mut notes)?
+        stage_planned_mode(rf, o, &have, seed, plando, &mut notes, &mut gates, soul_mode)?
     };
     merge(late, outs);
-    Ok(notes)
+    Ok((notes, gates))
 }
 
 #[cfg(test)]
@@ -654,6 +768,251 @@ mod tests {
     }
 
     #[test]
+    fn the_enemy_randomizer_choice_keeps_the_strings_and_files_of_its_old_checkbox() {
+        let mut bad: Vec<String> = Vec::new();
+        assert_eq!(read(&Settings::default(), &mut bad).mix, swap_mix::Mix::Vanilla);
+        let sch: &crate::settings::Schema = crate::settings::schema();
+        let mut old: crate::settings::Schema = sch.clone();
+        let i: usize = old.settings.iter().position(|x| x.id == RANDOMIZER).unwrap();
+        old.settings[i] = crate::settings::Setting::toggle(RANDOMIZER_NUM, RANDOMIZER, "difficulty", "Enemy randomizer", false);
+        let mut on: crate::settings::Vals = old.defaults();
+        let off: String = old.encode(&on).unwrap();
+        assert_eq!(off, Settings::default().encode().unwrap());
+        on.insert(RANDOMIZER.to_string(), Value::Bool(true));
+        let was: String = old.encode(&on).unwrap();
+        let mut s: Settings = Settings::default();
+        s.set(RANDOMIZER, Value::s("ground")).unwrap();
+        assert_eq!(s.encode().unwrap(), was);
+        let back: Settings = Settings::decode(&was).unwrap().settings;
+        assert_eq!(read(&back, &mut bad).mix, swap_mix::Mix::PureRandom);
+        s.set(RANDOMIZER, Value::s("any")).unwrap();
+        let any: String = s.encode().unwrap();
+        assert_ne!(any, was);
+        let o: Opts = read(&Settings::decode(&any).unwrap().settings, &mut bad);
+        assert!(o.mix == swap_mix::Mix::PureRandom && o.any() && !o.packs());
+        assert_eq!(o.notes(), vec![enemy_write::NOTE.to_string(), swap_mix::note(swap_mix::Mix::PureRandom)]);
+        for (v, want) in [(true, "ground"), (false, "off")] {
+            let j: crate::json::Json = crate::json::Json::obj().with(RANDOMIZER, crate::json::Json::Bool(v));
+            let l: Settings = Settings::from_json(&j).unwrap().settings;
+            assert_eq!(l.text(RANDOMIZER).unwrap(), want);
+        }
+        assert!(bad.is_empty(), "{bad:?}");
+        let c: &crate::settings::Setting = sch.get(RANDOMIZER).unwrap();
+        let old: Vec<&str> = vec!["off", "ground", "any", "logic", "all", swap_mix::EVERY];
+        assert_eq!(c.choices.iter().take(old.len()).map(|x| x.id.as_str()).collect::<Vec<&str>>(), old);
+        assert!(c.choices.iter().skip(1).take(old.len() - 1).all(|x| x.hidden));
+        s.set(RANDOMIZER, Value::s("logic")).unwrap();
+        let o: Opts = read(&s, &mut bad);
+        assert!(o.mix == swap_mix::Mix::PureRandom && o.any());
+        assert!(o.notes().iter().any(|n| n == enemy_write::NOTE));
+        let logic: String = s.encode().unwrap();
+        s.set(RANDOMIZER, Value::s("all")).unwrap();
+        let all: String = s.encode().unwrap();
+        assert_ne!(all, logic);
+        let o: Opts = read(&Settings::decode(&all).unwrap().settings, &mut bad);
+        assert!(o.mix == swap_mix::Mix::PureRandom && o.any());
+        assert!(o.notes().iter().any(|n| n == enemy_write::NOTE));
+        s.set(RANDOMIZER, Value::s(swap_mix::EVERY)).unwrap();
+        let every: String = s.encode().unwrap();
+        assert_ne!(every, all);
+        let e: Opts = read(&Settings::decode(&every).unwrap().settings, &mut bad);
+        assert!(e.mix == swap_mix::Mix::PureRandom);
+        assert_eq!(e.notes().len(), o.notes().len());
+        assert!(e.notes().iter().any(|n| n == enemy_write::NOTE));
+        assert_eq!(e, o);
+        assert_eq!(swap_mix::legacy(RANDOMIZER, Value::Bool(true)), Value::s("ground"));
+        assert_eq!(swap_mix::legacy(MORE, Value::Bool(true)), Value::Bool(true));
+    }
+
+    #[test]
+    fn each_enemy_mode_reads_as_every_enemy_with_its_mix_and_an_old_string_reads_as_before() {
+        let mut bad: Vec<String> = Vec::new();
+        let mut s: Settings = Settings::default();
+        s.set(RANDOMIZER, Value::s("ground")).unwrap();
+        let old: String = s.encode().unwrap();
+        let o: Opts = read(&Settings::decode(&old).unwrap().settings, &mut bad);
+        assert_eq!(o.mix, swap_mix::Mix::PureRandom);
+        let mut seen: Vec<String> = Vec::new();
+        for (n, m) in swap_mix::MIXES {
+            s.set(RANDOMIZER, Value::s(n)).unwrap();
+            let t: String = s.encode().unwrap();
+            assert!(!seen.contains(&t) && t != old);
+            seen.push(t.clone());
+            let back: Settings = Settings::decode(&t).unwrap().settings;
+            assert_eq!(back.text(RANDOMIZER).unwrap(), *n);
+            let o: Opts = read(&back, &mut bad);
+            assert_eq!(o.mix, *m);
+            assert!(o.notes().contains(&swap_mix::note(*m)) && o.notes().iter().any(|x| x == enemy_write::NOTE));
+        }
+        s.set(RANDOMIZER, Value::s(swap_mix::EVERY)).unwrap();
+        let every: Opts = read(&s, &mut bad);
+        s.set(RANDOMIZER, Value::s("random")).unwrap();
+        assert_eq!(every, read(&s, &mut bad));
+        s.set(RANDOMIZER, Value::s("off")).unwrap();
+        let o: Opts = read(&s, &mut bad);
+        assert!(!o.any() && o.notes().is_empty());
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+
+    #[test]
+    fn an_old_string_or_file_with_every_enemy_and_its_mix_reads_as_that_mode() {
+        let sch: &crate::settings::Schema = crate::settings::schema();
+        let mut old: crate::settings::Schema = sch.clone();
+        let mut mix: crate::settings::Setting = crate::settings::Setting::choice(swap_mix::OLD.0, swap_mix::OLD.1, "difficulty", "Enemy mix", "random");
+        for (n, _) in swap_mix::MIXES {
+            mix = mix.opt(n, n, "");
+        }
+        old.settings.push(mix);
+        for (scope, n, want) in [(swap_mix::EVERY, "shuffle", "shuffle"), (swap_mix::EVERY, "random", "random"), (swap_mix::EVERY, "very_hard", "very_hard"), ("ground", "hard", "ground"), ("all", "even", "all")] {
+            let mut v: crate::settings::Vals = old.defaults();
+            v.insert(RANDOMIZER.to_string(), Value::s(scope));
+            v.insert(swap_mix::OLD.1.to_string(), Value::s(n));
+            let t: String = old.encode(&v).unwrap();
+            let (got, w) = sch.decode(&t).unwrap();
+            assert_eq!(got.get(RANDOMIZER), Some(&Value::s(want)), "{scope} {n}");
+            assert_eq!(w.len(), usize::from(scope != swap_mix::EVERY && n != "random"), "{scope} {n}: {w:?}");
+            let j: crate::json::Json = crate::json::Json::obj().with(RANDOMIZER, crate::json::Json::Str(scope.to_string())).with(swap_mix::OLD.1, crate::json::Json::Str(n.to_string()));
+            let l: Settings = Settings::from_json(&j).unwrap().settings;
+            assert_eq!(l.text(RANDOMIZER).unwrap(), want, "json {scope} {n}");
+        }
+    }
+
+    #[test]
+    fn the_settings_page_shows_one_enemy_choice_of_off_and_the_six_modes() {
+        let j: crate::json::Json = crate::settings::export::schema_json(crate::settings::schema(), &[]);
+        let all: &[crate::json::Json] = j.get("settings").and_then(|x| x.as_arr()).unwrap();
+        let ids: Vec<&str> = all.iter().filter_map(|x| x.get("id").and_then(|i| i.as_str())).collect();
+        assert!(!ids.iter().any(|i| *i == "enemy_mix"));
+        let r: &crate::json::Json = all.iter().find(|x| x.get("id").and_then(|i| i.as_str()) == Some(RANDOMIZER)).unwrap();
+        let shown: Vec<&str> = r.get("choices").and_then(|x| x.as_arr()).unwrap().iter().filter(|c| c.get("hidden").is_none()).filter_map(|c| c.get("id").and_then(|i| i.as_str())).collect();
+        assert_eq!(shown, vec!["off", "very_easy", "easy", "shuffle", "hard", "very_hard", "random"]);
+    }
+
+    #[test]
+    fn enemy_randomizer_wire_codes_preserve_old_strings_and_round_trip_very_easy() {
+        let sch: &crate::settings::Schema = crate::settings::schema();
+        let mut old: crate::settings::Schema = sch.clone();
+        let idx: usize = old.settings.iter().position(|x| x.id == RANDOMIZER).unwrap();
+        let mut legacy_setting: crate::settings::Setting = crate::settings::Setting::choice(RANDOMIZER_NUM, RANDOMIZER, "difficulty", "Random enemies", "off").tip("t");
+        let historical: [(&str, &str, swap_mix::Mix); 12] = [
+            ("off", "off", swap_mix::Mix::Vanilla),
+            ("ground", "ground", swap_mix::Mix::PureRandom),
+            ("any", "any", swap_mix::Mix::PureRandom),
+            ("logic", "logic", swap_mix::Mix::PureRandom),
+            ("all", "all", swap_mix::Mix::PureRandom),
+            ("every", "every", swap_mix::Mix::PureRandom),
+            ("even", "even", swap_mix::Mix::PureRandom),
+            ("shuffle", "shuffle", swap_mix::Mix::Shuffle),
+            ("easier", "easy", swap_mix::Mix::Easy),
+            ("random", "random", swap_mix::Mix::PureRandom),
+            ("harder", "hard", swap_mix::Mix::Hard),
+            ("nightmare", "very_hard", swap_mix::Mix::VeryHard),
+        ];
+        for (old_id, _, _) in historical {
+            legacy_setting = legacy_setting.opt(old_id, old_id, "");
+        }
+        old.settings[idx] = legacy_setting;
+        let cur: &crate::settings::Setting = sch.get(RANDOMIZER).unwrap();
+        let mut bad: Vec<String> = Vec::new();
+        for (code, (old_id, new_id, mix)) in historical.iter().enumerate() {
+            assert_eq!(cur.choice_wire(new_id), Some(code), "{new_id}");
+            assert_eq!(cur.choice_by_wire(code as u32).map(|c| c.id.as_str()), Some(*new_id), "code {code}");
+            let mut v: crate::settings::Vals = old.defaults();
+            v.insert(RANDOMIZER.to_string(), Value::s(old_id));
+            let encoded: String = old.encode(&v).unwrap();
+            let decoded: Settings = Settings::decode(&encoded).unwrap().settings;
+            let want_decoded: &str = if *old_id == swap_mix::EVERY { "random" } else { *new_id };
+            assert_eq!(decoded.text(RANDOMIZER).unwrap(), want_decoded, "decode {old_id} (code {code})");
+            assert_eq!(read(&decoded, &mut bad).mix, *mix, "mix {old_id} (code {code})");
+            if *old_id != swap_mix::EVERY {
+                assert_eq!(decoded.encode().unwrap(), encoded, "re-encode {old_id} (code {code})");
+            }
+        }
+        assert_eq!(cur.choice_wire("very_easy"), Some(12));
+        assert_eq!(cur.choice_by_wire(12).map(|c| c.id.as_str()), Some("very_easy"));
+        let mut s: Settings = Settings::default();
+        s.set(RANDOMIZER, Value::s("very_easy")).unwrap();
+        let t: String = s.encode().unwrap();
+        let back: Settings = Settings::decode(&t).unwrap().settings;
+        assert_eq!(back.text(RANDOMIZER).unwrap(), "very_easy");
+        assert_eq!(read(&back, &mut bad).mix, swap_mix::Mix::VeryEasy);
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+
+    #[test]
+    fn legacy_enemy_randomizer_choice_names_load_through_json_and_presets() {
+        let mut bad: Vec<String> = Vec::new();
+        for (alias, canonical, mix) in [("easier", "easy", swap_mix::Mix::Easy), ("harder", "hard", swap_mix::Mix::Hard), ("nightmare", "very_hard", swap_mix::Mix::VeryHard)] {
+            let j: crate::json::Json = crate::json::Json::obj().with(RANDOMIZER, crate::json::Json::Str(alias.to_string()));
+            let l: Settings = Settings::from_json(&j).unwrap().settings;
+            assert_eq!(l.text(RANDOMIZER).unwrap(), canonical, "json {alias}");
+            assert_eq!(read(&l, &mut bad).mix, mix, "json mix {alias}");
+            let text: String = format!(r#"{{"id":"old_{alias}","name":"Old","tip":"t","settings":{{"{RANDOMIZER}":"{alias}"}}}}"#);
+            let p: crate::settings::presets::Preset = crate::settings::presets::parse(&text).unwrap();
+            let applied: Settings = p.apply(&Settings::default()).unwrap();
+            assert_eq!(applied.text(RANDOMIZER).unwrap(), canonical, "preset {alias}");
+            assert_eq!(read(&applied, &mut bad).mix, mix, "preset mix {alias}");
+        }
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+
+    #[test]
+    fn an_old_enemy_randomizer_checkbox_loads_through_every_reader() {
+        let mut bad: Vec<String> = Vec::new();
+        let d: std::path::PathBuf = std::env::temp_dir().join(format!("ootrr_old_rando_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        for (v, want) in [(true, swap_mix::Mix::PureRandom), (false, swap_mix::Mix::Vanilla)] {
+            let j: crate::json::Json = crate::json::Json::obj().with(RANDOMIZER, crate::json::Json::Bool(v));
+            let l: Settings = Settings::from_json(&j).unwrap().settings;
+            assert_eq!(read(&l, &mut bad).mix, want);
+            let id: String = format!("old{}", v as u8);
+            let text: String = format!(r#"{{"id":"{id}","name":"Old","tip":"t","settings":{{"{RANDOMIZER}":{v}}}}}"#);
+            let p: crate::settings::presets::Preset = crate::settings::presets::parse(&text).unwrap();
+            assert_eq!(read(&p.apply(&Settings::default()).unwrap(), &mut bad).mix, want);
+            std::fs::write(d.join(format!("{id}.json")), &text).unwrap();
+            let s: String = l.encode().unwrap();
+            assert_eq!(read(&Settings::decode(&s).unwrap().settings, &mut bad).mix, want);
+        }
+        let ps: Vec<crate::settings::presets::Preset> = crate::settings::presets::load_dir(&d).unwrap();
+        let got: Vec<swap_mix::Mix> = ps.iter().map(|p| read(&p.apply(&Settings::default()).unwrap(), &mut bad).mix).collect();
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(got, vec![swap_mix::Mix::Vanilla, swap_mix::Mix::PureRandom]);
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+
+    #[test]
+    fn the_enemy_groups_setting_defaults_all_ticked_and_round_trips() {
+        let mut bad: Vec<String> = Vec::new();
+        let def: Settings = Settings::default();
+        assert!(def.is_enabled(GROUPS));
+        let o: Opts = read(&def, &mut bad);
+        assert!(bad.is_empty() && o.groups.is_none());
+        let mut s: Settings = Settings::default();
+        s.set(RANDOMIZER, Value::s("random")).unwrap();
+        assert!(s.is_enabled(GROUPS));
+        let all_on: String = s.encode().unwrap();
+        let o_all: Opts = read(&Settings::decode(&all_on).unwrap().settings, &mut bad);
+        assert!(bad.is_empty() && o_all.groups.is_none());
+        s.set(GROUPS, Value::set(&["stalfos", "keese", "stalchild"])).unwrap();
+        let sub: String = s.encode().unwrap();
+        assert_ne!(sub, all_on);
+        let back: Settings = Settings::decode(&sub).unwrap().settings;
+        let o_sub: Opts = read(&back, &mut bad);
+        assert!(bad.is_empty());
+        assert_eq!(o_sub.groups, Some(vec!["keese".to_string(), "stalchild".to_string(), "stalfos".to_string()]));
+        assert!(o_sub.notes().iter().any(|n| n.contains("Enemy kinds: only Keese, Stalchildren, Stalfos.")));
+        s.set(GROUPS, Value::set(&[])).unwrap();
+        let o_empty: Opts = read(&s, &mut bad);
+        assert_eq!(o_empty.groups, Some(Vec::new()));
+        assert!(o_empty.notes().iter().any(|n| n.contains("none selected")));
+        s.set(RANDOMIZER, Value::s("off")).unwrap();
+        s.normalize();
+        assert!(s.is_enabled(GROUPS));
+        assert_eq!(read(&s, &mut bad).groups, Some(Vec::new()));
+    }
+
+    #[test]
     fn the_size_settings_are_read_and_default_off() {
         let mut bad: Vec<String> = Vec::new();
         let o: Opts = read(&Settings::default(), &mut bad);
@@ -677,14 +1036,15 @@ mod tests {
         let mut bad: Vec<String> = Vec::new();
         let o: Opts = read(&s, &mut bad);
         assert!(bad.is_empty() && o.gates() && o.any() && !o.packs());
-        assert_eq!(o.gate_list().len(), gates::GATES.len() - gates::HELD.len());
+        let live: usize = gates::all().iter().filter(|g| !g.held).count();
+        assert_eq!(o.gate_list().len(), live);
         assert_eq!(o.notes().len(), 1);
         s.set(FOREST, Value::s("open")).unwrap();
         let o: Opts = read(&s, &mut bad);
-        assert!(o.gates() && o.gate_list().len() == gates::GATES.len() - gates::HELD.len() - 1);
+        assert!(o.gates() && o.gate_list().len() == live - 1);
         s.set(KAKARIKO, Value::Bool(true)).unwrap();
         let o: Opts = read(&s, &mut bad);
-        assert!(o.mido_gone && o.gate_list().len() == gates::GATES.len() - gates::HELD.len() - 1);
+        assert!(o.mido_gone && o.gate_list().len() == live - 1);
         s.set(KAKARIKO, Value::Bool(false)).unwrap();
         s.set(ENTRANCES, Value::s("dungeons")).unwrap();
         let o: Opts = read(&s, &mut bad);
@@ -720,19 +1080,20 @@ mod tests {
         s.set(HEALTH, Value::Int(250)).unwrap();
         s.set(DAMAGE, Value::Int(50)).unwrap();
         s.set(SPEED, Value::Int(200)).unwrap();
-        for id in [NO_HEARTS, NO_FAIRIES, NO_AMMO, LOSE_HEART, NO_BOTTLES, NO_TARGET, NO_DUPES, RESPAWN, MINIBOSSES, REGEN, MINIONS, FAIRY_HELPS, BACKUP, GATES, CUCCO, SPAWN_COMBO, FIREBALLS, BOWLING, TALON, MEGA_LIKE, FUSES, RANDOMIZER, VOLVAGIA] {
+        for id in [NO_HEARTS, NO_FAIRIES, NO_AMMO, LOSE_HEART, NO_BOTTLES, NO_TARGET, NO_DUPES, RESPAWN, MINIBOSSES, REGEN, MINIONS, FAIRY_HELPS, BACKUP, GATES, CUCCO, SPAWN_COMBO, FIREBALLS, BOWLING, TALON, MEGA_LIKE, FUSES, VOLVAGIA] {
             s.set(id, Value::Bool(true)).unwrap();
         }
+        s.set(RANDOMIZER, Value::s("ground")).unwrap();
         s.set(MORE, Value::Int(150)).unwrap();
         let back: Settings = Settings::decode(&s.encode().unwrap()).unwrap().settings;
         let mut bad: Vec<String> = Vec::new();
         let o: Opts = read(&back, &mut bad);
         assert!(bad.is_empty());
-        assert_eq!(o, Opts { health: 250, damage: 50, speed: 200, no_hearts: true, no_fairies: true, no_ammo: true, lose_heart: true, no_bottles: true, no_target: true, no_dupes: true, extra: 50, respawn: true, minibosses: true, regen: true, minions: true, fairy_helps: true, backup: true, gates: true, encounters: true, cucco: true, bowling: true, talon: true, fireballs: true, spawn_combo: true, randomizer: true, fuses: true, mega_like: true, volvagia: true, ..Opts::default() });
+        assert_eq!(o, Opts { health: 250, damage: 50, speed: 200, no_hearts: true, no_fairies: true, no_ammo: true, lose_heart: true, no_bottles: true, no_target: true, no_dupes: true, extra: 50, respawn: true, minibosses: true, regen: true, minions: true, fairy_helps: true, backup: true, gates: true, encounters: true, cucco: true, bowling: true, talon: true, fireballs: true, spawn_combo: true, mix: swap_mix::Mix::PureRandom, fuses: true, mega_like: true, volvagia: true, ..Opts::default() });
         assert!(o.any() && o.packs());
-        assert_eq!(o.notes().len(), 30);
+        assert_eq!(o.notes().len(), 31);
         assert_eq!(o.notes().iter().collect::<std::collections::BTreeSet<&String>>().len(), o.notes().len());
-        assert!(o.notes().iter().any(|n| n.contains("About 50 in 100")));
+        assert!(o.notes().iter().any(|n| n.contains("More enemies at 1.5x:")));
         assert!(Opts { extra: 100, ..Opts::default() }.any() && !Opts { extra: 100, ..Opts::default() }.packs());
         assert!(s.set(MORE, Value::Int(1050)).is_err() || s.clone().finish().is_err());
         assert!(o.notes().iter().any(|n| n.contains("Queen Gohma (Stalfos)") && n.contains("Phantom Ganon (weak Stalfos)") && n.contains("Played with")));
@@ -1009,8 +1370,9 @@ mod tests {
         let mut rf: Romfs = Romfs::open(&root).unwrap();
         assert!(stage(&mut rf, &Opts::default(), &none, "seed").unwrap().is_empty());
         let only: Vec<Out> = stage(&mut rf, &Opts { bowling: true, ..Opts::default() }, &none, "seed").unwrap();
-        assert_eq!(only.len(), 1);
+        assert_eq!(only.len(), 2);
         assert_eq!(only[0].path, bowling::PACK);
+        assert_eq!(only[1].path, bowling::PACK_B);
         assert!(Opts { bowling: true, ..Opts::default() }.any());
         assert_eq!(Opts { bowling: true, ..Opts::default() }.notes(), vec![bowling::NOTE.to_string()]);
     }
@@ -1051,9 +1413,6 @@ mod tests {
         for m in ambush::MAPS {
             at(&ambush::file(m, "Static"));
         }
-        for f in encounters::files() {
-            at(&f);
-        }
         for f in surprises::drop_packs(&rf).unwrap() {
             at(&f);
         }
@@ -1061,6 +1420,7 @@ mod tests {
             at(&f);
         }
         at(bowling::PACK);
+        at(bowling::PACK_B);
         assert!(!outs.iter().any(|x| x.path.contains("Player_")), "the player packs are left alone");
         let plain: Vec<Out> = stage(&mut rf, &Opts { health: 200, damage: 150, speed: 150, no_hearts: true, no_ammo: true, no_target: true, ..Opts::default() }, &none, "seed").unwrap();
         for x in plain.iter().filter(|x| x.path.ends_with(".pack.zs")) {
@@ -1085,9 +1445,13 @@ mod tests {
         assert!(calm.iter().any(|e| e.name.starts_with(stats::LIFE_DIR) && moved(&e.name)), "King Dodongo keeps his scaled health");
         let count = |y: &Byml| -> usize { y.root.get("Actors").and_then(|a| a.as_arr()).map_or(0, |a| a.len()) };
         let has = |y: &Byml, g: &str| -> usize { y.root.get("Actors").and_then(|a| a.as_arr()).unwrap_or(&[]).iter().filter(|a| a.get("Gyaml").and_then(|v| v.as_str()) == Some(g)).count() };
-        let solo: Vec<Out> = extras::stage(&mut rf, &none, "seed", 100).unwrap();
+        let adds: Vec<enemy_plan::Add> = enemy_plan::extras("seed", swap_mix::Mix::Vanilla, 100, enemy_data::data().unwrap()).unwrap();
+        let solo: Vec<Out> = enemy_write::write_extras(&mut rf, &none, &adds).unwrap();
         for r in minions::ROOMS.iter() {
-            let now: Byml = Byml::parse(&rf.zs.decompress(&at(r.free).z).unwrap()).unwrap();
+            let now: Byml = match outs.iter().find(|x| x.path == r.free) {
+                Some(x) => Byml::parse(&rf.zs.decompress(&x.z).unwrap()).unwrap(),
+                None => rf.read_byml(r.free).unwrap(),
+            };
             let base: Byml = match solo.iter().find(|x| x.path == r.free) {
                 Some(x) => Byml::parse(&rf.zs.decompress(&x.z).unwrap()).unwrap(),
                 None => rf.read_byml(r.free).unwrap(),
@@ -1114,7 +1478,7 @@ mod tests {
         let vanilla_emits = |n: &str| -> usize { crate::ainb::Ainb::parse(&sarc::get(&vanilla, n).unwrap().data).unwrap().find_els(fx::EMIT).len() };
         for name in ["AI/Enemy_Stalfos.utility.root.ainb", "AI/EnemyBase.utility.root.ainb"] {
             let caller: crate::ainb::Ainb = crate::ainb::Ainb::parse(&sarc::get(&shared, name).unwrap().data).unwrap();
-            assert_eq!((caller.find_els(regen::HEAL).len(), caller.find_els(fairy::CLEAR).len(), caller.find_els(backup::REQUEST).len(), caller.find_els(fx::EMIT).len() - vanilla_emits(name)), (4, 1, 2, 7), "{name} carries regen, fairy and backup, each with its flash");
+            assert_eq!((caller.find_els(regen::HEAL).len(), caller.find_els(fairy::CLEAR).len(), caller.find_els(backup::REQUEST).len(), caller.find_els(fx::EMIT).len() - vanilla_emits(name)), (4, 1, 1, 7),"{name} carries regen, fairy and backup, each with its flash");
             assert!(crate::ainb::audit(&caller).is_empty());
         }
         assert_eq!(outs.iter().filter(|x| x.path == "Pack/Actor/Enemy_Stalfos.pack.zs").count(), 1);
@@ -1168,14 +1532,21 @@ mod tests {
             let link: String = battle_bgm::linked(&was).unwrap()[0].clone();
             assert!(link.ends_with("EnemyNoBattleBgm.game__component__BattlePresentationParam.bgyml"));
             assert_eq!(bgm_of(&was, &link), None);
-            assert_eq!(bgm_of(&now, &link).as_deref(), Some(battle_bgm::THEME), "{}", x.path);
-            let changed: Vec<&str> = now.iter().filter(|e| sarc::get(&was, &e.name).is_none_or(|w| w.data != e.data)).map(|e| e.name.as_str()).collect();
-            assert_eq!(changed, vec![link.as_str()], "{} changes that one file", x.path);
+            assert_eq!(sarc::get(&now, &link).map(|e| &e.data), sarc::get(&was, &link).map(|e| &e.data), "{}: the shared quiet file stays vanilla", x.path);
+            let mine: String = battle_bgm::own(&link);
+            assert_eq!(battle_bgm::linked(&now).unwrap(), vec![mine.clone()], "{}", x.path);
+            assert_eq!(bgm_of(&now, &mine).as_deref(), Some(battle_bgm::THEME), "{}", x.path);
+            let mut changed: Vec<&str> = now.iter().filter(|e| sarc::get(&was, &e.name).is_none_or(|w| w.data != e.data)).map(|e| e.name.as_str()).collect();
+            changed.retain(|n| *n != mine);
+            assert!(changed.len() == 1 && changed[0].starts_with(battle_bgm::ACTOR_DIR), "{} changes its actor and adds its own file: {changed:?}", x.path);
             assert!(x.new > x.old);
-            let inner: Option<u32> = t.get(&link);
-            assert!(crate::staging::grow_out(&mut rf, &mut t, x).unwrap() >= 2, "the pack and the file inside it grow in the size table");
-            assert!(t.get(&link) > inner);
+            assert!(crate::staging::grow_out(&mut rf, &mut t, x).unwrap() >= 1, "the pack grows in the size table");
         }
+        assert!(t.get(&battle_bgm::own(battle_bgm::linked(&sarc::parse(&rf.read_zs(battle_bgm::SIZE_FROM).unwrap()).unwrap()).unwrap()[0].as_str())).is_none());
+        battle_bgm::size(&mut rf, &mut t).unwrap();
+        let quiet_file: String = battle_bgm::linked(&sarc::parse(&rf.read_zs(battle_bgm::SIZE_FROM).unwrap()).unwrap()).unwrap()[0].clone();
+        assert!(t.get(&battle_bgm::own(&quiet_file)) >= t.get(&quiet_file), "the own file gets a size entry at least the shared one's");
+        assert!(names.contains(&battle_bgm::SIZE_FROM.to_string()));
         let copies: Vec<Vec<u8>> = quiet.iter().map(|q| {
             let es: Vec<Entry> = sarc::parse(&rf.zs.decompress(&outs.iter().find(|x| x.path.contains(&format!("/{q}."))).unwrap().z).unwrap()).unwrap();
             let link: String = battle_bgm::linked(&es).unwrap()[0].clone();
@@ -1517,7 +1888,7 @@ mod tests {
         assert_eq!(max_life(&es, life), Some(Node::I32(a * 2)));
         let global: Vec<Entry> = sarc::parse(&rf.zs.decompress(&outs.iter().find(|x| x.path == backup::GLOBAL).unwrap().z).unwrap()).unwrap();
         let graph: crate::ainb::Ainb = crate::ainb::Ainb::parse(&sarc::get(&global, "AI/Enemy_Stalfos.utility.root.ainb").unwrap().data).unwrap();
-        assert_eq!(graph.find_els(backup::REQUEST).len(), 2);
+        assert_eq!(graph.find_els(backup::REQUEST).len(), 1);
         assert!(sarc::get(&es, backup::STALFOS_GRAPH).map(|e| &e.data) == sarc::get(&was, backup::STALFOS_GRAPH).map(|e| &e.data), "the module itself is vanilla");
         assert!(sarc::get(&es, backup::HELPERS[backup::helper_of("Enemy_Stalfos")].1).is_some() && sarc::get(&was, backup::HELPERS[backup::helper_of("Enemy_Stalfos")].1).is_none());
         assert_eq!(backup::holder_of(&es, "Enemy_Stalfos").unwrap().as_deref(), Some(backup::HELPERS[backup::helper_of("Enemy_Stalfos")].1));
@@ -1582,5 +1953,240 @@ mod tests {
         for k in &ambush::NOOKS {
             assert!(outs.iter().any(|x| x.path == k.plan(true).graph), "the child graph of nook {}", k.name);
         }
+    }
+
+    #[test]
+    fn kokiri_bare_gate_stages_both_soul_barrier_and_soul_seal_in_both_modes_and_with_mix() {
+        let Some(root) = dump() else {
+            eprintln!("skipped: set OOTRR_ROMFS");
+            return;
+        };
+        let mut rf: Romfs = Romfs::open(&root).unwrap();
+        let kf_static: &str = "Banc/KokiriForest/KokiriForest_Child_Static.bcett.byml.zs";
+        for (mode, want_flag) in [
+            (crate::enemy_souls::Mode::Regional, "Ootrr_EnemySoul_Region_Kokiri"),
+            (crate::enemy_souls::Mode::Enemies, "Ootrr_EnemySoul_Deku_Baba"),
+        ] {
+            let o: Opts = Opts { gates: true, forest_open: false, mido_gone: false, ..Opts::default() };
+            let mut notes: Vec<String> = Vec::new();
+            let mut gates_on: bool = false;
+            let outs: Vec<Out> = stage_planned_mode(&mut rf, &o, &none, "kokiri-gate6-seal", &[], &mut notes, &mut gates_on, mode).unwrap();
+            let s_out: &Out = outs.iter().find(|x| x.path == kf_static).unwrap();
+            let byml: Byml = Byml::parse(&rf.zs.decompress(&s_out.z).unwrap()).unwrap();
+            let actors: &[Node] = byml.root.get("Actors").and_then(Node::as_arr).unwrap();
+            assert!(actors.iter().any(|a| a.get("Gyaml").and_then(Node::as_str) == Some(gates::SOUL_BARRIER)), "{mode:?}: missing {}", gates::SOUL_BARRIER);
+            let seals: Vec<&Node> = actors.iter().filter(|a| a.get("Gyaml").and_then(Node::as_str) == Some("CheckAttentionActor_Soul")).collect();
+            assert!(!seals.is_empty(), "{mode:?}: bare gate 6 has no CheckAttentionActor_Soul");
+            assert!(
+                seals.iter().any(|a| a.get("Presence").and_then(|p| p.get("FlagName")).and_then(Node::as_str) == Some(want_flag)),
+                "{mode:?}: expected {want_flag} in {seals:?}"
+            );
+            let g06: &Out = outs.iter().find(|x| x.path.starts_with("Logic/Gimmick_EnemyGate_06_") && x.path.ends_with(".logic.module.ainb")).unwrap();
+            let raw_ainb: String = String::from_utf8_lossy(&g06.z).into_owned();
+            assert!(raw_ainb.contains(want_flag), "{mode:?}: {} lacks {want_flag}", g06.path);
+        }
+        let mixed: Opts = Opts { gates: true, forest_open: false, mido_gone: false, mix: swap_mix::Mix::PureRandom, ..Opts::default() };
+        let mut notes: Vec<String> = Vec::new();
+        let mut gates_on: bool = false;
+        let outs: Vec<Out> = stage_planned_mode(&mut rf, &mixed, &none, "kokiri-gate6-mix", &[], &mut notes, &mut gates_on, crate::enemy_souls::Mode::Enemies).unwrap();
+        let s_out: &Out = outs.iter().find(|x| x.path == kf_static).unwrap();
+        let byml: Byml = Byml::parse(&rf.zs.decompress(&s_out.z).unwrap()).unwrap();
+        let actors: &[Node] = byml.root.get("Actors").and_then(Node::as_arr).unwrap();
+        let seals: Vec<&Node> = actors.iter().filter(|a| a.get("Gyaml").and_then(Node::as_str) == Some("CheckAttentionActor_Soul")).collect();
+        assert!(!seals.is_empty(), "mixed bare gate 6 missing CheckAttentionActor_Soul");
+        let g06: &Out = outs.iter().find(|x| x.path.starts_with("Logic/Gimmick_EnemyGate_06_") && x.path.ends_with(".logic.module.ainb")).unwrap();
+        let raw_ainb: String = String::from_utf8_lossy(&g06.z).into_owned();
+        let list_y: Option<Byml> = outs.iter().find(|x| x.path == crate::chest_slot::LIST).map(|x| Byml::parse(&rf.zs.decompress(&x.z).unwrap()).unwrap());
+        let exps: &[Node] = list_y.as_ref().and_then(|y| y.root.get("Data").and_then(|d| d.get("BoolExp")).and_then(Node::as_arr)).unwrap_or(&[]);
+        let seal_has = |seal_flag: &str, soul_flag: &str| -> bool {
+            if seal_flag.contains(soul_flag) {
+                return true;
+            }
+            let h: u64 = u64::from(crate::flags::hash_name(seal_flag));
+            let tok: Node = crate::bool_exp::tok(crate::bool_exp::OP_BOOL, Some(u64::from(crate::flags::hash_name(soul_flag))));
+            exps.iter()
+                .find(|r| crate::bool_exp::row_hash(r) == Some(h))
+                .and_then(|r| r.get("Values").and_then(Node::as_arr))
+                .is_some_and(|v| v.contains(&tok))
+        };
+        let mut swapped: bool = false;
+        let mut checked_bound: bool = false;
+        for h in [0x2aeff97ee0b5388cu64, 0xfc29187ae9e8945eu64] {
+            let act: &Node = actors.iter().find(|a| crate::placement::hash_of(a) == Some(h)).unwrap();
+            if act.get("Gyaml").and_then(Node::as_str) != Some("Enemy_Dekubaba_Withered") {
+                swapped = true;
+            }
+            if let Some(raw_flag) = act.get("Presence").and_then(|p| p.get("FlagName")).and_then(Node::as_str).filter(|f| f.starts_with(crate::enemy_souls::souls::FLAG_PREFIX)) {
+                checked_bound = true;
+                let soul_flag: &str = raw_flag.split("_And_").next().unwrap_or(raw_flag);
+                assert!(raw_ainb.contains(soul_flag), "mixed gate 06 barrier AINB {} lacks swapped guard flag {soul_flag}", g06.path);
+                assert!(
+                    seals.iter().any(|s| s.get("Presence").and_then(|p| p.get("FlagName")).and_then(Node::as_str).is_some_and(|f| seal_has(f, soul_flag))),
+                    "mixed gate 06 seal lacks swapped guard flag {soul_flag}: {seals:?}"
+                );
+            }
+        }
+        assert!(swapped && checked_bound, "expected at least one swapped bound Gate 6 guard under PureRandom mix");
+    }
+
+    #[test]
+    fn enemy_rando_clears_is_drown_when_in_water_without_breaking_controls_or_mixed_edits() {
+        let Some(root) = dump() else {
+            eprintln!("skipped: set OOTRR_ROMFS");
+            return;
+        };
+        let mut rf: Romfs = Romfs::open(&root).unwrap();
+        let off: Vec<Out> = stage(&mut rf, &Opts::default(), &none, "drown-off").unwrap();
+        assert!(!off.iter().any(|x| x.path.starts_with("Pack/Actor/") && x.path.ends_with(".pack.zs")));
+        let int_vals = |rf: &mut Romfs, z: &[u8]| -> Vec<(String, bool, usize)> {
+            let es: Vec<Entry> = sarc::parse(&rf.zs.decompress(z).unwrap()).unwrap();
+            let mut out: Vec<(String, bool, usize)> = Vec::new();
+            for e in &es {
+                if e.name.starts_with("BSA/InterruptSeqParam/") && e.name.ends_with(".game__bsa__InterruptSeqParam.bgyml") {
+                    let y: Byml = Byml::parse(&e.data).unwrap();
+                    if let Some(Node::Bool(b)) = y.root.get("InterruptSeqParam").and_then(|m| m.get("IsDrownWhenInWater")) {
+                        out.push((e.name.clone(), *b, e.data.len()));
+                    }
+                }
+            }
+            out
+        };
+        let mix_on: Opts = Opts { mix: swap_mix::Mix::PureRandom, ..Opts::default() };
+        let outs: Vec<Out> = stage(&mut rf, &mix_on, &none, "drown-on").unwrap();
+        for kind in enemy_write::DROWN_KINDS {
+            let path: String = enemy_write::pack(kind);
+            let old_z: Vec<u8> = rf.read(&path).unwrap();
+            let old_raw: Vec<u8> = rf.zs.decompress(&old_z).unwrap();
+            let old_vals: Vec<(String, bool, usize)> = int_vals(&mut rf, &old_z);
+            assert!(!old_vals.is_empty(), "{path}");
+            let out: &Out = outs.iter().find(|x| x.path == path).unwrap_or_else(|| panic!("missing {path}"));
+            let new_raw: Vec<u8> = rf.zs.decompress(&out.z).unwrap();
+            assert_eq!(out.old, old_raw.len(), "{path}");
+            assert_eq!(out.new, old_raw.len(), "{path}");
+            assert_eq!(new_raw.len(), old_raw.len(), "{path}");
+            let new_vals: Vec<(String, bool, usize)> = int_vals(&mut rf, &out.z);
+            assert_eq!(new_vals.len(), old_vals.len(), "{path}");
+            for ((name, _, old_len), (_, val, new_len)) in old_vals.iter().zip(new_vals.iter()) {
+                assert!(!val, "{path} {name} still true");
+                assert_eq!(new_len, old_len, "{path} {name} changed length");
+            }
+        }
+        let controls: [&str; 5] = ["Enemy_Leever", "Enemy_Leever_Big", "Enemy_Leever_Fixed", "Enemy_Stalchild", "Enemy_Stalchild_Big"];
+        for kind in controls {
+            let path: String = enemy_write::pack(kind);
+            let check_z: Vec<u8> = outs.iter().find(|x| x.path == path).map(|x| x.z.clone()).unwrap_or_else(|| rf.read(&path).unwrap());
+            let vals: Vec<(String, bool, usize)> = int_vals(&mut rf, &check_z);
+            assert!(!vals.is_empty() && vals.iter().all(|(_, b, _)| *b), "control {path}: {vals:?}");
+        }
+        let have_outs = |p: &str| -> Option<Vec<u8>> { outs.iter().find(|x| x.path == p).map(|x| x.z.clone()) };
+        let rst: crate::rsizetable::Rst = crate::rsizetable::load(&mut rf).unwrap();
+        let mut clone_outs: Vec<Out> = Vec::new();
+        clone_outs.extend(crate::custom_enemies::darklink::stage(&mut rf, &have_outs, &rst).unwrap().outs);
+        clone_outs.extend(crate::custom_enemies::gerudo::stage(&mut rf, &have_outs, &rst).unwrap().outs);
+        clone_outs.extend(crate::custom_enemies::tektites::stage_with(&mut rf, &have_outs, &rst, &crate::custom_enemies::knuckles::copies(), crate::custom_enemies::knuckles::base_of, crate::custom_enemies::knuckles::build).unwrap().outs);
+        clone_outs.extend(crate::custom_enemies::middle_boss_lizalfos::stage(&mut rf, &have_outs, &rst).unwrap().outs);
+        clone_outs.extend(crate::custom_enemies::moblin_spear::stage(&mut rf, &have_outs, &rst).unwrap().outs);
+        clone_outs.extend(crate::custom_enemies::poe::stage(&mut rf, &have_outs, &rst, &["Enemy_C_PoeFire", "Enemy_C_PoeGreen", "Enemy_C_PoeBlue", "Enemy_C_PoeRed", "Enemy_C_PoeBig"]).unwrap().outs);
+        for c in ["Enemy_C_DarkLink", "Enemy_C_Gerudo", "Enemy_C_KnuckleBlack", "Enemy_C_KnuckleSilver", "Enemy_C_KnuckleWhite", "Enemy_C_MiddleBossLizalfos", "Enemy_C_MoblinSpear", "Enemy_C_PoeFire", "Enemy_C_PoeGreen", "Enemy_C_PoeBlue", "Enemy_C_PoeRed"] {
+            let p: String = enemy_write::pack(c);
+            let o: &Out = clone_outs.iter().find(|x| x.path == p).unwrap_or_else(|| panic!("missing clone {p}"));
+            let vals: Vec<(String, bool, usize)> = int_vals(&mut rf, &o.z);
+            assert!(!vals.is_empty() && vals.iter().all(|(_, b, _)| !*b), "clone {p}: {vals:?}");
+        }
+        let big_poe: &Out = clone_outs.iter().find(|x| x.path == enemy_write::pack("Enemy_C_PoeBig")).unwrap();
+        let big_vals: Vec<(String, bool, usize)> = int_vals(&mut rf, &big_poe.z);
+        assert!(big_vals.iter().any(|(n, b, _)| n == "BSA/InterruptSeqParam/Enemy_Poe_Hyrule.game__bsa__InterruptSeqParam.bgyml" && !*b), "Enemy_C_PoeBig: {big_vals:?}");
+        let mut ctrl_clones: Vec<Out> = Vec::new();
+        ctrl_clones.extend(crate::custom_enemies::stalchild::stage(&mut rf, &have_outs, &rst, &["Enemy_C_Stalchild", "Enemy_C_StalchildBig"]).unwrap().outs);
+        ctrl_clones.extend(crate::custom_enemies::leevers::stage(&mut rf, &have_outs, &rst, &["Enemy_C_Leever", "Enemy_C_LeeverGiant"]).unwrap().outs);
+        for c in ["Enemy_C_Stalchild", "Enemy_C_StalchildBig", "Enemy_C_Leever", "Enemy_C_LeeverGiant"] {
+            let p: String = enemy_write::pack(c);
+            let o: &Out = ctrl_clones.iter().find(|x| x.path == p).unwrap_or_else(|| panic!("missing control clone {p}"));
+            let vals: Vec<(String, bool, usize)> = int_vals(&mut rf, &o.z);
+            assert!(!vals.is_empty() && vals.iter().all(|(_, b, _)| *b), "control clone {p}: {vals:?}");
+        }
+        let combo: Opts = Opts { mix: swap_mix::Mix::PureRandom, health: 200, no_bottles: true, ..Opts::default() };
+        let ed_data: &enemy_data::Data = enemy_data::data().unwrap();
+        let keese_pl: &enemy_data::Placement = ed_data.placements.iter().find(|p| p.scope == enemy_data::Scope::Enemy && p.source == enemy_data::Source::Vanilla && p.kind == "Enemy_Keese" && p.can_be_swapped && !p.id.contains('/') && p.hash.is_some()).unwrap();
+        let wake_entry: swap_plando::Entry = swap_plando::parse(&format!("{}:{:016x}={}", keese_pl.map, keese_pl.hash.unwrap(), horde::wake_kind())).unwrap();
+        let combined: Vec<Out> = stage_planned(&mut rf, &combo, &none, "drown-combo", &[wake_entry], &mut Vec::new(), &mut false, false).unwrap();
+        let wolf_pack: &Out = combined.iter().find(|x| x.path == "Pack/Actor/Enemy_Wolfos.pack.zs").unwrap();
+        let wolf_es: Vec<Entry> = sarc::parse(&rf.zs.decompress(&wolf_pack.z).unwrap()).unwrap();
+        let wolf_van: Vec<Entry> = sarc::parse(&rf.read_zs("Pack/Actor/Enemy_Wolfos.pack.zs").unwrap()).unwrap();
+        let wolf_vals: Vec<(String, bool, usize)> = int_vals(&mut rf, &wolf_pack.z);
+        assert!(!wolf_vals.is_empty() && wolf_vals.iter().all(|(_, b, _)| !*b), "{wolf_vals:?}");
+        let old_life: &Entry = wolf_van.iter().find(|e| e.name.starts_with(stats::LIFE_DIR) && e.name.ends_with(stats::LIFE_EXT)).unwrap();
+        let new_life: &Entry = sarc::get(&wolf_es, &old_life.name).unwrap();
+        let old_hp: i32 = match Byml::parse(&old_life.data).unwrap().root.get("MaxLife") { Some(Node::I32(v)) => *v, _ => panic!() };
+        let new_hp: i32 = match Byml::parse(&new_life.data).unwrap().root.get("MaxLife") { Some(Node::I32(v)) => *v, _ => panic!() };
+        assert_eq!(new_hp, stats::scaled_life(old_hp, 200));
+        let mob_pack: &Out = combined.iter().find(|x| x.path == "Pack/Actor/Enemy_Moblin.pack.zs").unwrap();
+        let mob_es: Vec<Entry> = sarc::parse(&rf.zs.decompress(&mob_pack.z).unwrap()).unwrap();
+        let mob_van: Vec<Entry> = sarc::parse(&rf.read_zs("Pack/Actor/Enemy_Moblin.pack.zs").unwrap()).unwrap();
+        let mob_link: String = battle_bgm::linked(&mob_van).unwrap()[0].clone();
+        assert_eq!(battle_bgm::linked(&mob_es).unwrap(), vec![battle_bgm::own(&mob_link)], "battle_bgm edit preserved alongside IsDrownWhenInWater: false");
+        let mob_vals: Vec<(String, bool, usize)> = int_vals(&mut rf, &mob_pack.z);
+        assert!(!mob_vals.is_empty() && mob_vals.iter().all(|(_, b, _)| !*b), "{mob_vals:?}");
+        let kn_pack: &Out = combined.iter().find(|x| x.path == wake::PACK).unwrap();
+        assert!(wake::done(&mut rf, &|p| (p == wake::PACK).then(|| kn_pack.z.clone())).unwrap(), "wake edit preserved");
+        let kn_vals: Vec<(String, bool, usize)> = int_vals(&mut rf, &kn_pack.z);
+        assert!(!kn_vals.is_empty() && kn_vals.iter().all(|(_, b, _)| !*b), "{kn_vals:?}");
+    }
+
+    #[test]
+    fn minibosses_anywhere_setting_defaults_off_and_parses_into_opts() {
+        assert_eq!(MINIBOSSES_ANYWHERE, "minibosses_anywhere");
+        assert_eq!(MINIBOSSES_ANYWHERE_NUM, 762);
+        let sch: &crate::settings::Schema = crate::settings::schema();
+        let st: &crate::settings::Setting = sch.get(MINIBOSSES_ANYWHERE).unwrap();
+        assert_eq!(st.num, 762);
+        assert_eq!(st.default, Value::Bool(false));
+        assert!(!st.tip.contains(';') && !st.tip.contains('\u{2014}'), "{}", st.tip);
+        assert!(!Opts::default().minibosses_anywhere);
+        let mut bad: Vec<String> = Vec::new();
+        let mut s: Settings = Settings::default();
+        assert!(!read(&s, &mut bad).minibosses_anywhere);
+        let j_off: crate::json::Json = crate::json::Json::obj().with(MINIBOSSES_ANYWHERE, crate::json::Json::Bool(true));
+        let l_off: Settings = Settings::from_json(&j_off).unwrap().settings;
+        assert!(!read(&l_off, &mut bad).minibosses_anywhere);
+        s.set(RANDOMIZER, Value::s("random")).unwrap();
+        let o_false: Opts = read(&s, &mut bad);
+        assert!(!o_false.minibosses_anywhere);
+        assert_eq!(o_false.notes().len(), 2);
+        s.set(MINIBOSSES_ANYWHERE, Value::Bool(true)).unwrap();
+        let code: String = s.encode().unwrap();
+        let back: Settings = Settings::decode(&code).unwrap().settings;
+        let o_true: Opts = read(&back, &mut bad);
+        assert!(o_true.minibosses_anywhere);
+        assert_eq!(o_true.notes().len(), 3);
+        assert!(o_true.notes()[2].contains("Minibosses"));
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+
+    #[test]
+    fn picks_respects_minibosses_anywhere_flag() {
+        let ed: &enemy_data::Data = enemy_data::data().unwrap();
+        let o_off: Opts = Opts { mix: swap_mix::Mix::PureRandom, minibosses_anywhere: false, ..Opts::default() };
+        let p_off: Vec<enemy_plan::Pick> = picks(&o_off, "mb-flag-seed", &[]).unwrap();
+        assert!(!p_off.is_empty());
+        for pk in &p_off {
+            let from_mb: bool = ed.kind(&pk.from).is_some_and(enemy_data::Kind::is_miniboss);
+            let to_mb: bool = ed.kind(&pk.to).is_some_and(enemy_data::Kind::is_miniboss);
+            assert_eq!(from_mb, to_mb, "pick {} crossed miniboss boundary: {} -> {}", pk.id, pk.from, pk.to);
+        }
+        let o_on: Opts = Opts { mix: swap_mix::Mix::PureRandom, minibosses_anywhere: true, ..Opts::default() };
+        let mut crossed: usize = 0;
+        for i in 0..5 {
+            let seed: String = format!("mb-flag-seed-{i}");
+            let p_on: Vec<enemy_plan::Pick> = picks(&o_on, &seed, &[]).unwrap();
+            for pk in &p_on {
+                let from_mb: bool = ed.kind(&pk.from).is_some_and(enemy_data::Kind::is_miniboss);
+                let to_mb: bool = ed.kind(&pk.to).is_some_and(enemy_data::Kind::is_miniboss);
+                if from_mb != to_mb {
+                    crossed += 1;
+                }
+            }
+        }
+        assert!(crossed > 0, "expected minibosses_anywhere=true to allow cross-swaps");
     }
 }

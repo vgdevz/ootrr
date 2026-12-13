@@ -12,11 +12,16 @@ const ALIASES = {
   shuffle_cows: "cowsanity",
   shuffle_boss_souls: "soul souls soulsanity boss gohma dodongo barinade phantom volvagia morpha bongo twinrova",
   shuffle_ganon_soul: "soul souls soulsanity boss ganon ganondorf tower navi door",
+  shuffle_enemy_souls: "soul souls soulsanity enemy enemies kill kinds navi",
+  enemy_souls_mode: "soul souls soulsanity enemy enemies region regional area group",
+  starting_enemy_souls: "soul souls soulsanity enemy enemies start starting count random",
   skip_cutscenes: "cutscene",
   skip_intro: "cutscene",
   skip_story_scenes: "cutscene",
   faster_chests: "fast chest animation",
   faster_blocks: "push pull slide block puzzle",
+  enemy_randomizer: "enemy rando randomizer mix shuffle swap even very easy easy hard very hard easier harder nightmare kinds",
+  enemy_groups: "enemy kinds souls filter categories pool list exclude include",
 };
 
 function hay(label, tip, choices, extra) {
@@ -42,7 +47,7 @@ export function build_index(schema, pages, fields) {
         const s = by_id.get(it.id);
         if (!s) return;
         const v = it.view;
-        const choices = v ? v.opts.map((o) => ({ label: o.label })) : s.choices;
+        const choices = v ? v.opts.map((o) => ({ label: o.label })) : (s.choices || []).filter((c) => !c.hidden);
         out.push({ kind: "setting", id: it.id, s, view: v, choices, page: p, section: sec.label, h: hay(v ? v.label : s.label, v ? v.tip : s.tip, choices, `${ALIASES[it.id] || ""} ${it.id} ${sec.label} ${p.label}`) });
       });
     }

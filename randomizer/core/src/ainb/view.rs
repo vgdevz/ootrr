@@ -92,4 +92,16 @@ impl Ainb {
         let e: &[u8] = self.props[k].get(g * PSZ[k]..(g + 1) * PSZ[k])?;
         Some(self.s(rd32(e, 0)))
     }
+
+    pub fn cmd_root(&self, name: &str) -> Option<usize> {
+        let mut o: usize = 0;
+        while o + 0x18 <= self.cmds.len() {
+            if self.s(rd32(&self.cmds, o)) == name {
+                let i: usize = rd32(&self.cmds, o + 0x14) as usize;
+                return (i < self.els.len()).then_some(i);
+            }
+            o += 0x18;
+        }
+        None
+    }
 }

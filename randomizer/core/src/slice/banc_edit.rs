@@ -57,7 +57,8 @@ pub fn edit_file_with(file: &str, raw: &[u8], ts: &[Target], keys: bool, small: 
             }
         };
         if n > 0 {
-            crate::slice::treasure::set_view(&mut y, t.hash, &t.new_actor);
+            crate::slice::treasure::set_view(&mut y, t.hash, &t.new_actor, &t.new_item);
+            crate::slice::tcg_keys::set_view(&mut y, t.hash, &t.new_actor, &t.new_item);
             if let Some(k) = t.key {
                 place_key(&mut y, t.hash, k).ok_or(E::Format("edited key chest vanished"))?;
             }

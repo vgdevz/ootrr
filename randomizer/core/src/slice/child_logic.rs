@@ -75,26 +75,26 @@ pub(crate) mod tests {
         let d: Data = Data::load().unwrap();
         let w: World = build(&d);
         let rows: [(&str, &str); 22] = [
-            ("Deku Tree Lobby Upper Ledge Recovery Heart 1", "Deku Tree Compass Room"),
-            ("Deku Tree Lobby Upper Ledge Recovery Heart 2", "Deku Tree Compass Room"),
-            ("Deku Tree Lobby Upper Ledge Recovery Heart 3", "Deku Tree Compass Room"),
+            ("Deku Tree Lobby Third Floor Skulltula Recovery Heart 3", "Deku Tree Compass Room"),
+            ("Deku Tree Lobby Third Floor Skulltula Recovery Heart 2", "Deku Tree Compass Room"),
+            ("Deku Tree Lobby Third Floor Skulltula Recovery Heart 1", "Deku Tree Compass Room"),
             ("Deku Tree Before Boss Pool Recovery Heart 1", "Deku Tree Before Boss"),
-            ("Deku Tree Grass 3", "Deku Tree Compass Room"),
-            ("Deku Tree Grass 4", "Deku Tree Compass Room"),
-            ("Deku Tree Grass 6", "Deku Tree Slingshot Room"),
-            ("Deku Tree Grass 10", "Deku Tree Slingshot Room"),
-            ("Deku Tree Grass 11", "Deku Tree Slingshot Room"),
-            ("Deku Tree Grass 5", "Deku Tree Basement Water Room"),
-            ("Deku Tree Grass 12", "Deku Tree Basement Water Room"),
-            ("Deku Tree Grass 13", "Deku Tree Basement Water Room"),
-            ("Dodongos Cavern Last Block Pot 4", "Dodongos Cavern Lower Right Side"),
-            ("Dodongos Cavern Before Boss Remake Pot 1", "Dodongos Cavern Lower Right Side"),
-            ("Dodongos Cavern Before Boss Remake Pot 3", "Dodongos Cavern Lower Right Side"),
-            ("Dodongos Cavern Before Boss Remake Pot 4", "Dodongos Cavern Torch Room"),
-            ("Dodongos Cavern Before Boss Remake Pot 2", "Dodongos Cavern Upper Lizalfos"),
-            ("Dodongos Cavern Lower Right Side Remake Pot 1", "Dodongos Cavern Before Upper Lizalfos"),
-            ("Dodongos Cavern Climb Remake Pot 3", "Dodongos Cavern Before Boss"),
-            ("King Dodongo Boss Room Remake Pot 1", "Dodongos Cavern Before Boss"),
+            ("Deku Tree Behind Compass Chest Grass 1", "Deku Tree Compass Room"),
+            ("Deku Tree Behind Compass Chest Grass 2", "Deku Tree Compass Room"),
+            ("Deku Tree Slingshot Room Pit Grass 3", "Deku Tree Slingshot Room"),
+            ("Deku Tree Slingshot Room Pit Grass 1", "Deku Tree Slingshot Room"),
+            ("Deku Tree Slingshot Room Pit Grass 2", "Deku Tree Slingshot Room"),
+            ("Deku Tree Push Block Skulltula Room Grass", "Deku Tree Basement Water Room"),
+            ("Deku Tree Basement Scrub Room Grass 1", "Deku Tree Basement Water Room"),
+            ("Deku Tree Basement Scrub Room Grass 2", "Deku Tree Basement Water Room"),
+            ("Dodongos Cavern Lower Lizalfos Cave Pot 1", "Dodongos Cavern Lower Right Side"),
+            ("Dodongos Cavern Lower Lizalfos Cave Pot 2", "Dodongos Cavern Lower Right Side"),
+            ("Dodongos Cavern Lower Lizalfos Cave Pot 3", "Dodongos Cavern Lower Right Side"),
+            ("Dodongos Cavern Torch Room Pot 3", "Dodongos Cavern Torch Room"),
+            ("Dodongos Cavern 2 Eye Switches Fire Room Pot 1", "Dodongos Cavern Upper Lizalfos"),
+            ("Dodongos Cavern 1 Eye Switch Fire Room Pot 2", "Dodongos Cavern Before Upper Lizalfos"),
+            ("Dodongos Cavern Before Boss Upper Pot 1", "Dodongos Cavern Before Boss"),
+            ("King Dodongo Before Boss Lower Pot", "Dodongos Cavern Before Boss"),
             ("Jabu Jabus Belly Main Remake Crate 1", "Jabu Jabus Belly Before Boss"),
             ("Jabu Jabus Belly Before Boss Remake Crate 1", "Jabu Jabus Belly Before Boss"),
         ];
@@ -109,7 +109,7 @@ pub(crate) mod tests {
         let d: Data = Data::load().unwrap();
         let w: World = build(&d);
         let shots: [&str; 2] = ["Slingshot", "Boomerang"];
-        for at in ["Deku Tree Compass Chest", "Deku Tree Lobby Upper Ledge Recovery Heart 1", "Deku Tree Grass 3"] {
+        for at in ["Deku Tree Compass Chest", "Deku Tree Lobby Third Floor Skulltula Recovery Heart 3", "Deku Tree Behind Compass Chest Grass 1"] {
             assert!(reach(&w, &d, &[], at), "{at}");
             assert!(!reach(&w, &d, &shots, at), "{at} without a shot");
         }
@@ -125,8 +125,8 @@ pub(crate) mod tests {
         assert!(reach(&w, &d, &FIRE[2..], back));
         assert!(!reach(&w, &d, &FIRE, back));
         assert!(reach(&w, &d, &FIRE, "Deku Tree Basement Water Room"));
-        assert!(reach(&w, &d, &FIRE, "Deku Tree Grass 5"));
-        assert!(!reach(&w, &d, &FIRE, "Deku Tree Grass 1"));
+        assert!(reach(&w, &d, &FIRE, "Deku Tree Push Block Skulltula Room Grass"));
+        assert!(!reach(&w, &d, &FIRE, "Deku Tree Basement Back Room Grass 1"));
     }
 
     #[test]
@@ -134,8 +134,8 @@ pub(crate) mod tests {
         let d: Data = Data::load().unwrap();
         let w: World = build(&d);
         assert!(reach(&w, &d, &BLAST, "Dodongos Cavern Climb"));
-        assert!(reach(&w, &d, &BLAST, "Dodongos Cavern Last Block Pot 4"));
-        for at in ["Dodongos Cavern Climb Remake Pot 3", "King Dodongo Boss Room Remake Pot 1"] {
+        assert!(reach(&w, &d, &BLAST, "Dodongos Cavern Lower Lizalfos Cave Pot 1"));
+        for at in ["Dodongos Cavern Before Boss Upper Pot 1", "King Dodongo Before Boss Lower Pot"] {
             assert!(reach(&w, &d, &[], at), "{at}");
             assert!(!reach(&w, &d, &BLAST, at), "{at} without explosives or the Hammer");
         }
@@ -146,7 +146,7 @@ pub(crate) mod tests {
     fn the_dodongo_bridge_skulltula_wants_the_wall_broken() {
         let d: Data = Data::load().unwrap();
         let w: World = build(&d);
-        let alcove: &str = "Dodongos Cavern GS Alcove Above Stairs";
+        let alcove: &str = "Dodongos Cavern GS Before Bridge Bombable Wall";
         assert_eq!(region_of(&w, alcove), "Dodongos Cavern Far Bridge");
         assert!(reach(&w, &d, &BLAST, "Dodongos Cavern Far Bridge"));
         assert!(!reach(&w, &d, &BLAST, alcove));
@@ -154,7 +154,7 @@ pub(crate) mod tests {
         let names = crate::slice::skull_names::names().unwrap();
         let name = |h: u64| names.spots.iter().find(|s| s.hash == h).map(|s| s.name.clone()).unwrap();
         assert_eq!(name(4565265801822094851), alcove);
-        assert_eq!(name(13690401647626643497), "Dodongos Cavern GS Back Room");
+        assert_eq!(name(13690401647626643497), "Dodongos Cavern GS Back Room Before Boss");
     }
 
     #[test]
@@ -182,8 +182,8 @@ pub(crate) mod tests {
             .filter(|f| f.starts_with("Jabu"))
             .collect();
         assert_eq!(into, vec!["Jabu Jabus Belly Past Big Octo"]);
-        assert!(reach(&w, &d, &[], "Jabu Jabus Belly GS Near Boss"));
-        assert!(!reach(&w, &d, &["Boomerang"], "Jabu Jabus Belly GS Near Boss"));
+        assert!(reach(&w, &d, &[], "Jabu Jabus Belly GS Before Boss Climbable Wall"));
+        assert!(!reach(&w, &d, &["Boomerang"], "Jabu Jabus Belly GS Before Boss Climbable Wall"));
     }
 
     // The remake entrance wants a strength upgrade from a child (a Bomb Bag alone does not open

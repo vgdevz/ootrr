@@ -202,6 +202,17 @@ html[data-theme="hyrule"] body {
 .cib svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .cib[aria-pressed="true"] { color: var(--m-mark); }
 .app .cedbar select { width: auto; }
+.med .cfolds { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+.mrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto; }
+.app .mrow select { width: 100%; min-width: 0; }
+.chex.err { color: var(--err); }
+.app .music-find { flex: 1 1 240px; width: auto; min-width: 0; }
+.mpicks { display: grid; gap: 4px; min-width: 0; }
+.app .mpicks .mpick { width: 100%; min-width: 0; }
+.mout .crows { max-height: 420px; overflow-y: auto; padding-right: 14px; }
+.mout > .cedbar { margin: 6px 0; }
+.mout-row { grid-template-columns: minmax(0, 1fr) auto; }
+.mout-toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--m-muted); white-space: nowrap; }
 .cbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .cbar > span { color: var(--m-muted); font-size: 12px; display: flex; gap: 8px; align-items: center; }
 .cbar .dot[hidden] { display: inline-grid; visibility: hidden; }

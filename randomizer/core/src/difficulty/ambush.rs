@@ -72,7 +72,7 @@ impl Nook {
         let tag: u32 = murmur3_32(format!("{SEED} {key} module").as_bytes(), 0) & 0xffff;
         let stem: String = if sword { format!("{}_{SWORD_KEY}", self.name) } else { self.name.to_string() };
         let name: String = format!("{PREFIX}{stem}_{tag:04x}");
-        Plan { module: format!("Logic/Module/{PREFIX}{stem}/{name}.logic.module.ain"), graph: format!("Logic/{name}.logic.module.ainb"), guards, modes, hands: Vec::new(), area, counters: Vec::new(), sword }
+        Plan { module: format!("Logic/Module/{PREFIX}{stem}/{name}.logic.module.ain"), graph: format!("Logic/{name}.logic.module.ainb"), guards, modes, hands: Vec::new(), area, counters: Vec::new(), sword, soul_flags: Vec::new() }
     }
 }
 

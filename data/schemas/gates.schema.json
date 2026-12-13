@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gates",
+  "description": "One entry per enemy gate, keyed by gate id: what it opens and which placements it watches. The kill rule of a watched placement is derived from its kind (logic/LogicHelpers.json), never stored here.",
+  "type": "object",
+  "propertyNames": { "pattern": "^[A-Za-z0-9_]+/[A-Za-z0-9_]+$" },
+  "additionalProperties": { "$ref": "#/$defs/gate" },
+  "$defs": {
+    "point": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+    "names": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["map", "room", "module", "timed", "opens", "watches", "requires", "is_gate", "not_a_gate_reason", "guards_can_be_swapped", "guards_cannot_be_swapped_reason"],
+      "allOf": [
+        { "if": { "properties": { "is_gate": { "const": true } } }, "then": { "properties": { "not_a_gate_reason": { "type": "null" } } } },
+        { "if": { "properties": { "is_gate": { "const": false } } }, "then": { "properties": { "not_a_gate_reason": { "type": "string" } } } },
+        { "if": { "properties": { "guards_can_be_swapped": { "const": true } } }, "then": { "properties": { "guards_cannot_be_swapped_reason": { "type": "null" } } } },
+        { "if": { "properties": { "guards_can_be_swapped": { "const": false } } }, "then": { "properties": { "guards_cannot_be_swapped_reason": { "type": "string" } } } }
+      ],
+      "properties": {
+        "source": { "enum": ["vanilla", "extra"] },
+        "setting": { "type": ["string", "null"] },
+        "map": { "type": "string", "minLength": 1 },
+        "room": { "type": ["integer", "null"] },
+        "module": { "type": ["string", "null"] },
+        "timed": { "type": "boolean" },
+        "opens": {
+          "description": "What the gate guards. null: not traced yet, so its guards stay vanilla. An object with three empty lists: traced, the gate guards nothing.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["locations", "exits", "entries"],
+          "properties": {
+            "locations": { "$ref": "#/$defs/names" },
+            "exits": { "$ref": "#/$defs/names" },
+            "entries": { "$ref": "#/$defs/names" }
+          }
+        },
+        "watches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["placement", "reads", "counted"],
+            "properties": {
+              "placement": { "type": "string", "minLength": 1 },
+              "reads": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+              "counted": { "type": "boolean" }
+            }
+          }
+        },
+        "requires": { "type": ["string", "null"] },
+        "is_gate": {
+          "description": "False where nothing in the game files reads the enemies' deaths, or the kill only sets a flag nothing is seen to read.",
+          "type": "boolean"
+        },
+        "not_a_gate_reason": {
+          "description": "Why the group is no gate, when is_gate is false; null when it is true.",
+          "type": ["string", "null"],
+          "minLength": 1
+        },
+        "guards_can_be_swapped": {
+          "description": "True where the gate's enemies may be swapped as-is. When false, the reason says why or starts \"needs fixing: \".",
+          "type": "boolean"
+        },
+        "guards_cannot_be_swapped_reason": {
+          "description": "Why not, when guards_can_be_swapped is false; null when it is true.",
+          "type": ["string", "null"],
+          "minLength": 1
+        },
+        "barrier": {
+          "description": "The wall a custom gate raises. The guard positions are the gate's extra/gate/NN/J placements (J 0 is the first guard).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "map", "walls", "sink", "radius", "guard_kind", "more_kind", "loose", "scale", "closed_forest_only", "held"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "map": { "type": "string", "minLength": 1 },
+            "walls": {
+              "description": "Wall segments, each [a, b] as two [x, y, z] ends; the first is the main wall.",
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/point" } }
+            },
+            "sink": { "type": "number" },
+            "radius": { "type": "number" },
+            "guard_kind": { "description": "The kind placed at guard 0; null where the gate adds no guard.", "type": ["string", "null"] },
+            "more_kind": { "description": "The kind of the guards after the first; null for the same kind.", "type": ["string", "null"] },
+            "loose": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+            "scale": { "type": "number" },
+            "closed_forest_only": { "type": "boolean" },
+            "held": { "description": "True where the gate is kept out of the build.", "type": "boolean" },
+            "spot": { "description": "Where the editor's guard side was clicked; used only while the gate has no guard placement.", "$ref": "#/$defs/point" },
+            "zone": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["center", "half", "height", "yaw"],
+              "properties": {
+                "center": { "$ref": "#/$defs/point" },
+                "half": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+                "height": { "type": "number" },
+                "yaw": { "type": "number" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

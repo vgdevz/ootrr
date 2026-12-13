@@ -39,6 +39,43 @@ pub fn mute(y: &mut Byml) -> Res<()> {
     Ok(())
 }
 
+/// Turns the fanfare sound groups (those that duck the music while they play) all the way down.
+/// Returns how many groups were muted.
+pub fn mute_fanfares(y: &mut Byml) -> Res<usize> {
+    let all: Vec<String> = fanfare::ducking_groups(y).into_iter().collect();
+    if all.is_empty() {
+        return Err(E::Format("music: no sound group ducks the music, so the fanfares cannot be found"));
+    }
+    for g in &all {
+        let set: bool = y.root.get_mut("GroupParam").and_then(|p| p.get_mut(g)).and_then(|e| e.get_mut("Default")).is_some_and(|d| d.set("Volume", Node::F32(0.0)));
+        if !set {
+            return Err(E::Msg(format!("music: the sound groups have no volume for {g}")));
+        }
+    }
+    Ok(all.len())
+}
+
+/// Mutes the fanfares: item gets, puzzle solved, boss cleared and the like. The music they
+/// pause still waits for them, as their length is unchanged.
+pub fn apply_fanfares(mod_root: &P, rf: &mut Romfs) -> Res<Vec<String>> {
+    let z: Vec<u8> = rf.read(GROUP_FILE)?;
+    let old: Vec<u8> = rf.zs.decompress(&z)?;
+    let mut y: Byml = Byml::parse(&old)?;
+    mute_fanfares(&mut y)?;
+    let new: Vec<u8> = y.write()?;
+    put(mod_root, GROUP_FILE, &zs::compress_raw(&new, zs::dict_of(&z))?)?;
+    let at: PB = mod_root.join("romfs").join(rsizetable::TABLE_PATH);
+    let mut t: Rst = match fs::read(&at) {
+        Ok(b) if !b.is_empty() => Rst::parse(&rf.zs.decompress(&b)?)?,
+        _ => rsizetable::load(rf)?,
+    };
+    if t.grow(GROUP_FILE, old.len() as u64, new.len() as u64, MARGIN)?.is_none() {
+        return Err(E::Format("music: the size table has no entry for the sound groups"));
+    }
+    put(mod_root, rsizetable::TABLE_PATH, &t.to_zs()?)?;
+    Ok(vec!["Fanfares are muted.".to_string()])
+}
+
 fn put(mod_root: &P, rel: &str, data: &[u8]) -> Res<()> {
     let out: PB = mod_root.join("romfs").join(rel);
     if let Some(d) = out.parent() {
@@ -114,6 +151,38 @@ mod tests {
         }
         assert!(mute(&mut groups(&[&QUIET[1..], &["FanfareDefault"]].concat())).is_err());
         assert!(mute(&mut groups(&QUIET)).is_err(), "no group ducks the music");
+    }
+
+    #[test]
+    fn muting_the_fanfares_leaves_the_music_groups_alone() {
+        let others: [&str; 3] = ["OcarinaPlaying", "BgmActorPlaying", SCENE];
+        let mut y: Byml = groups(&[&QUIET[..], &["FanfareDefault"], &others[..]].concat());
+        assert_eq!(mute_fanfares(&mut y).unwrap(), 1);
+        assert_eq!(volume(&y, "FanfareDefault"), Some(Node::F32(0.0)));
+        for g in QUIET.iter().chain(others.iter()) {
+            assert_eq!(volume(&y, g), Some(Node::F32(1.0)), "{g}");
+        }
+        assert!(mute_fanfares(&mut groups(&QUIET)).is_err(), "no group ducks the music");
+    }
+
+    #[test]
+    fn the_real_fanfare_groups_hold_the_fanfares_and_no_area_music() {
+        let Some(root) = ootrr_game::test_romfs::env_var().ok().map(PB::from).filter(|p| p.join("Pack").join("ZsDic.pack.zs").is_file()) else {
+            return;
+        };
+        let mut rf: Romfs = Romfs::open(&root).unwrap();
+        let y: Byml = rf.read_byml(GROUP_FILE).unwrap();
+        let duck: BS<String> = fanfare::ducking_groups(&y);
+        let raw: Vec<u8> = rf.read_zs(SLINK).unwrap();
+        let link: Link = Link::read(&raw).unwrap();
+        let heard: BS<String> = link.calls.iter().filter(|c| link.group(&raw, c).is_some_and(|g| duck.contains(&g))).filter_map(|c| link.asset(&raw, c)).collect();
+        println!("fanfare groups {duck:?} play {heard:?}");
+        for f in ["BGM_ItemGet_Small", "BGM_ItemGet_Large", "BGM_HeartGet", "BGM_ReadRiddle", "BGM_GameOver"] {
+            assert!(heard.contains(f), "{f}");
+        }
+        for m in ["BGM_GoronCity", "BGM_House", "BGM_EnemyBattle", "BGM_DungeonBoss"] {
+            assert!(!heard.contains(m), "{m}");
+        }
     }
 
     #[test]

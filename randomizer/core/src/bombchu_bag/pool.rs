@@ -1,6 +1,6 @@
 use crate::bombchu_bag::{ACTOR, ITEM};
 
-pub const HOME: &str = "Bottom of the Well Front Center Bombable Chest";
+pub const HOME: &str = "Bottom of the Well Front Center Crawl Underwater Chest";
 pub const HOME_ITEM: &str = "Rupees (5)";
 
 pub fn with(mut d: crate::slice::data::Data, bag: crate::bombchu_bag::Bag) -> crate::slice::data::Data {

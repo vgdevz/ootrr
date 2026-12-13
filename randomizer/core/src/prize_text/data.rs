@@ -371,7 +371,7 @@ pub const ENTRIES: &[Entry] = &[
     },
     Entry {
         file: POT_GORON,
-        locs: &["GC Darunia Pot 3"],
+        locs: &["GC Near Bed Pot 2"],
         ammo: AmmoMode::Named,
         lines: &[
             before("Talk_04", "And I've got %1 hidden around here...{5.0} You never know when that'll come in handy."),
@@ -411,7 +411,7 @@ pub const ENTRIES: &[Entry] = &[
     },
     Entry {
         file: SCRUB,
-        locs: &["HF Deku Scrub Grotto"],
+        locs: &["HF Paradox Deku Scrub Grotto"],
         ammo: AmmoMode::Vague,
         lines: &[
             after("Enemy_Scrub_Business_Secret_07", "Or...{5.0}take a look at what I don't got.{5.1} I'm completely out of things to sell.|I had %1 that I just couldn't sell, but a little fairy bought me out recently.|That was the last of my stock. {5.0}Sorry to disappoint you."),

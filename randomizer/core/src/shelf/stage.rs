@@ -333,6 +333,13 @@ pub fn run(romfs: &P, base: Option<&P>, load: &P, mod_name: &str, host: Host, jo
 }
 
 pub fn run_with(romfs: &P, base: Option<&P>, load: &P, mod_name: &str, host: Host, jobs: &[Job], credits: &[hook::Credit]) -> Res<Done> {
+    run_hunt(romfs, base, load, mod_name, host, jobs, credits, None)
+}
+
+/// [`run_with`], with the seed's Triforce Hunt: a shelf selling a Triforce piece counts it when
+/// bought (crate::triforce::patch_shop).
+#[allow(clippy::too_many_arguments)]
+pub fn run_hunt(romfs: &P, base: Option<&P>, load: &P, mod_name: &str, host: Host, jobs: &[Job], credits: &[hook::Credit], hunt: Option<crate::triforce::Hunt>) -> Res<Done> {
     if jobs.is_empty() {
         return Err(E::Format("no shelf slot to write"));
     }
@@ -357,7 +364,17 @@ pub fn run_with(romfs: &P, base: Option<&P>, load: &P, mod_name: &str, host: Hos
         })
         .collect();
     let bottles: Vec<hook::Bottle> = hook::bottles(jobs, &|a: &str| made.iter().find(|s| s.name == a).map(|s| s.who.clone()))?;
-    files.push(c.file(hook::FLOW, |r: &[u8]| crate::dungeon_packs::shop_file(&hook::edit_with(r, &sold, &shared, credits, &bottles, true)?, &keys))?);
+    let pieces: Option<(crate::triforce::Hunt, crate::triforce::Ending)> = match hunt {
+        Some(h) if jobs.iter().any(|j| matches!(&j.what, What::Deal { item, .. } if item == crate::triforce_look::PACK)) => Some((h, crate::triforce::ending(&mut c.rf)?)),
+        _ => None,
+    };
+    files.push(c.file(hook::FLOW, |r: &[u8]| {
+        let out: Vec<u8> = crate::dungeon_packs::shop_file(&hook::edit_with(r, &sold, &shared, credits, &bottles, true)?, &keys)?;
+        match &pieces {
+            Some((h, end)) => crate::triforce::shop_file(&out, *h, end),
+            None => Ok(out),
+        }
+    })?);
     files.extend(text_files(&mut c, &made)?);
     let mut note: String = String::new();
     let pk: Pack = Pack::create_for(load, TITLE_ID, mod_name, host)?;
@@ -653,7 +670,19 @@ mod tests {
         let t = crate::shops::table().unwrap();
         let mut rf: Romfs = Romfs::open(&root).unwrap();
         let mut want: Vec<(String, Option<String>)> = Vec::new();
+        let mut packs: BS<crate::dungeon_packs::Pack> = BS::new();
         for i in d.items.iter().filter(|i| crate::shops::rules::class(&d, &i.name).is_some() && i.name != crate::bombchu_bag::ITEM && i.name != crate::master_sword::ITEM) {
+            if let Some(p) = crate::dungeon_packs::of(&d, &i.name) {
+                match crate::shops::jobs::deal(&d, &i.name, None, 10).unwrap() {
+                    What::Deal { item, model, .. } => {
+                        assert_eq!(item, p.name(), "{}", i.name);
+                        want.push((item, model));
+                    }
+                    w => panic!("{} sells as {w:?}", i.name),
+                }
+                packs.insert(p);
+                continue;
+            }
             match crate::shops::rules::class(&d, &i.name).unwrap() {
                 crate::shops::rules::Class::Upgrade => want.extend(i.tiers.iter().map(|a| (a.clone(), crate::shops::jobs::donor(t, a)))),
                 crate::shops::rules::Class::Song => want.push((i.actor.clone().unwrap(), t.song_models.first().cloned())),
@@ -667,11 +696,26 @@ mod tests {
         for m in t.song_models.iter().skip(1) {
             want.push(("Item_Melody_SariaSong".to_string(), Some(m.clone())));
         }
+        let load: PB = std::env::temp_dir().join(format!("ootrr_shelf_classes_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&load);
+        let base: PB = load.join("romfs");
+        let builds: Vec<crate::pickup_pack::batch::Job> = packs
+            .iter()
+            .map(|p| {
+                let k: crate::slice::key_spots::Pick = p.pick();
+                let (spec, mut layers): (crate::pickup_pack::Spec, crate::pickup_pack::Layers) = crate::pickup_pack::catalog::spec(&k.content, &k.args).unwrap();
+                layers.spin = true;
+                crate::pickup_pack::batch::Job { spec, layers, kit: false }
+            })
+            .collect();
+        crate::pickup_pack::batch::run(&root, Some(&base), &builds).unwrap();
         let mut langs: Vec<String> = rf.list("Mals").unwrap().into_iter().filter(|f| f.ends_with(text::ARCHIVE_TAIL)).collect();
         langs.sort();
-        let mals: Vec<u8> = rf.read_zs(&langs[0]).unwrap();
+        let stock: Vec<u8> = rf.read_zs(&langs[0]).unwrap();
+        let mals: Vec<u8> = crate::dungeon_packs::text_file(&stock, &packs, crate::dungeon_text::is_english(&langs[0])).unwrap();
         for (a, m) in &want {
-            match actor::make(&mut rf, None, a, m.as_deref(), &crate::shelf::shelf_name(a, 10), 10) {
+            let from: Option<&PB> = crate::dungeon_packs::by_name(a).map(|_| &base);
+            match actor::make(&mut rf, from, a, m.as_deref(), &crate::shelf::shelf_name(a, 10), 10) {
                 Ok(sh) => {
                     if let Err(e) = text::archive(&mals, &[sh.who.clone()]) {
                         bad.push(format!("{a}: {e}"));
@@ -680,8 +724,11 @@ mod tests {
                 Err(e) => bad.push(format!("{a}: {e}")),
             }
         }
+        let _ = fs::remove_dir_all(&load);
         assert!(bad.is_empty(), "{bad:#?}");
         assert!(want.len() > 30, "{}", want.len());
+        assert!(want.iter().any(|(a, m)| a == "Obj_TCGKey_Market" && m.is_none()), "the Treasure Chest Game key does not stand on a shelf as its pack");
+        assert!(!want.iter().any(|(a, _)| a == "Obj_MiniGame_SmallKey"), "the Treasure Chest Game key stands on a shelf as its own actor");
     }
 
     fn built(rf: &mut Romfs, back: &PB, path: &str) -> Byml {

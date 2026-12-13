@@ -45,7 +45,7 @@
     "has_both_explosives": "Bombs and has_bombchus",
     # Setting Bombchu Bowling: vanilla opens with the Goron Ruby quest (King Dodongo), the other
     # choices with the first Bomb Bag or the Bombchu Bag.
-    "bombchu_bowling_open": "(bombchu_bowling == 'vanilla' and 'Defeat King Dodongo') or (bombchu_bowling == 'bomb_bag' and Bomb_Bag) or (bombchu_bowling == 'bombchu_bag' and Bombchu_Bag)",
+    "bombchu_bowling_open": "(bombchu_bowling == 'vanilla' and 'Dodongos Cavern Cleared') or (bombchu_bowling == 'bomb_bag' and Bomb_Bag) or (bombchu_bowling == 'bombchu_bag' and Bombchu_Bag)",
     "is_child": "age == 'child'",
     "is_adult": "age == 'adult'",
     "is_starting_age": "age == starting_age",
@@ -56,7 +56,7 @@
     "can_child_damage": "is_child and (Slingshot or Boomerang or Sticks or Kokiri_Sword or Bombs or can_use(Dins_Fire) or can_use(Megaton_Hammer))",
     "can_cut_shrubs": "adult_sword or child_only(Sticks) or child_only(Kokiri_Sword) or child_only(Boomerang) or Bombs or can_use(Megaton_Hammer)",
     "can_dive": "Progressive_Scale",
-    "can_leave_forest": "open_forest != 'closed' or is_adult or 'Defeat Queen Gohma'
+    "can_leave_forest": "open_forest != 'closed' or is_adult or 'Deku Tree Cleared'
         or glitch_itemless_forest_escape
         or (glitch_pokey_escape and Deku_Shield and (Kokiri_Sword or Sticks))
         or (glitch_wess_escape and (Kokiri_Sword or Sticks))",
@@ -157,31 +157,31 @@
     "can_kill_octorok_with_explosives_or_magic": "has_soul(Octorok) and (Bombs or (is_child and (Boomerang or Slingshot or Deku_Shield)) or (is_adult and (Magic_Meter or Bow or Hookshot or Hylian_Shield or can_use(Slingshot) or can_use(Boomerang))))",
     "can_kill_beamos": "has_soul(Beamos) and Bombs",
     "can_kill_beamos_with_bomb_flower": "has_soul(Beamos) and (Bombs or Progressive_Strength_Upgrade)",
-    "can_kill_biri": "has_soul(Biri_and_Bari) and ((is_child and ((Kokiri_Sword and (can_take_damage or Nuts or Magic_Meter)) or Sticks or Boomerang or can_use(Megaton_Hammer))) or (is_adult and ((has_adult_sword and can_take_damage) or (has_adult_sword and Nuts) or Hookshot or Bow or Megaton_Hammer or (has_adult_sword and Magic_Meter) or can_use(Sticks))) or Bombs or (Nuts and has_bombchus) or can_use(Dins_Fire))",
-    "can_kill_bari": "has_soul(Biri_and_Bari) and ((is_child and ((Kokiri_Sword and (can_take_damage or Nuts or Magic_Meter or Boomerang)) or Sticks or can_use(Megaton_Hammer))) or (is_adult and ((has_adult_sword and can_take_damage) or (has_adult_sword and Nuts) or Hookshot or Bow or Megaton_Hammer or (has_adult_sword and Magic_Meter) or can_use(Sticks))) or Bombs or ((Nuts or can_use(Boomerang)) and has_bombchus) or can_use(Dins_Fire))",
+    "can_kill_biri": "has_soul(Biri) and ((is_child and ((Kokiri_Sword and (can_take_damage or Nuts or Magic_Meter)) or Sticks or Boomerang or can_use(Megaton_Hammer))) or (is_adult and ((has_adult_sword and can_take_damage) or (has_adult_sword and Nuts) or Hookshot or Bow or Megaton_Hammer or (has_adult_sword and Magic_Meter) or can_use(Sticks))) or Bombs or (Nuts and has_bombchus) or can_use(Dins_Fire))",
+    "can_kill_bari": "has_soul(Biri) and ((is_child and ((Kokiri_Sword and (can_take_damage or Nuts or Magic_Meter or Boomerang)) or Sticks or can_use(Megaton_Hammer))) or (is_adult and ((has_adult_sword and can_take_damage) or (has_adult_sword and Nuts) or Hookshot or Bow or Megaton_Hammer or (has_adult_sword and Magic_Meter) or can_use(Sticks))) or Bombs or ((Nuts or can_use(Boomerang)) and has_bombchus) or can_use(Dins_Fire))",
     "can_kill_tailsparan": "has_soul(Tailpasaran) and ((is_child and ((Kokiri_Sword and (Magic_Meter or can_take_damage)) or Sticks or Boomerang or can_use(Megaton_Hammer))) or (is_adult and ((has_adult_sword and Magic_Meter) or (has_adult_sword and can_take_damage) or Megaton_Hammer or can_use(Sticks) or can_use(Boomerang))))",
     "can_kill_stinger": "has_soul(Stinger) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or Bombs or can_use(Megaton_Hammer))",
     "can_kill_tektite": "has_soul(Tektite) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or Bombs or can_use(Megaton_Hammer))",
     "can_kill_skulltula": "has_soul(Skulltula) and (adult_attack or can_child_damage)",
     "can_kill_wolfos": "has_soul(Wolfos) and (adult_sword_or_bow or child_only(Slingshot) or child_only(Sticks) or child_only(Kokiri_Sword) or can_use(Dins_Fire) or can_use(Megaton_Hammer))",
-    "can_kill_redead": "has_soul(Redead_and_Gibdo) and (adult_sword or child_only(Sticks) or child_only(Kokiri_Sword) or can_use(Dins_Fire) or can_use(Megaton_Hammer))",
+    "can_kill_redead": "has_soul(ReDead) and (adult_sword or child_only(Sticks) or child_only(Kokiri_Sword) or can_use(Dins_Fire) or can_use(Megaton_Hammer))",
     "can_kill_keese": "has_soul(Keese) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or child_only(Boomerang) or (Nuts and Bombs) or can_use(Megaton_Hammer))",
     "can_kill_keese_stationary": "has_soul(Keese) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or child_only(Boomerang) or Bombs or can_use(Megaton_Hammer))",
-    "can_kill_scrub": "has_soul(Deku_Scrub) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or child_only(Boomerang) or can_use(Dins_Fire) or (Nuts and Bombs) or can_use(Megaton_Hammer))",
+    "can_kill_scrub": "adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or child_only(Boomerang) or can_use(Dins_Fire) or (Nuts and Bombs) or can_use(Megaton_Hammer)",
     "can_kill_blue_bubble": "has_soul(Bubble) and (Bombs or (is_adult and ((has_adult_sword and Nuts) or (has_adult_sword and Hylian_Shield) or (has_adult_sword and Mirror_Shield) or (has_adult_sword and Hookshot) or Megaton_Hammer or Bow or (has_adult_sword and can_use(Boomerang)))) or (is_child and (can_use(Megaton_Hammer) or ( (Boomerang or Nuts or Deku_Shield or Hylian_Shield) and (Sticks or Kokiri_Sword or Slingshot) )) ))",
     "can_kill_green_bubble": "has_soul(Bubble) and (adult_sword_or_bow or Bombs or child_only(Sticks) or child_only(Kokiri_Sword) or child_only(Slingshot) or can_use(Megaton_Hammer))",
     "can_kill_floormaster": "has_soul(Floormaster) and (adult_sword_or_bow or child_only(Slingshot) or child_only(Sticks) or child_only(Kokiri_Sword) or (Bombs and Nuts) or has_bombchus or can_use(Dins_Fire) or can_use(Megaton_Hammer))",
     "can_kill_wallmaster": "has_soul(Wallmaster) and (adult_attack or can_child_damage)",
     "can_kill_like_like": "has_soul(Like_Like) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or Bombs or can_use(Dins_Fire) or can_use(Megaton_Hammer))",
-    "can_kill_lizalfos": "has_soul(Lizalfos_and_Dinalfos) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or (Bombs and Nuts) or can_use(Megaton_Hammer))",
-    "can_kill_lizalfos_with_bombs": "has_soul(Lizalfos_and_Dinalfos) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or Bombs or can_use(Megaton_Hammer))",
-    "can_kill_dinolfos": "has_soul(Lizalfos_and_Dinalfos) and (adult_sword or child_only(Kokiri_Sword) or child_only(Sticks) or (child_only(Slingshot) and Nuts) or can_use(Megaton_Hammer))",
+    "can_kill_lizalfos": "has_soul(Lizalfos) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or (Bombs and Nuts) or can_use(Megaton_Hammer))",
+    "can_kill_lizalfos_with_bombs": "has_soul(Lizalfos) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or Bombs or can_use(Megaton_Hammer))",
+    "can_kill_dinolfos": "has_soul(Dinolfos) and (adult_sword or child_only(Kokiri_Sword) or child_only(Sticks) or (child_only(Slingshot) and Nuts) or can_use(Megaton_Hammer))",
     "can_kill_deku_baba": "has_soul(Deku_Baba) and (can_use(Fire_Arrows) or can_use(Ice_Arrows) or can_use(Light_Arrows) or (blue_fire_arrows and can_use(Blue_Fire_Arrows)))",
     "can_kill_withered_deku_baba": "has_soul(Deku_Baba) and (adult_sword or child_only(Kokiri_Sword) or child_only(Boomerang))",
     "can_kill_dodongo": "has_soul(Dodongo) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or Bombs or can_use(Megaton_Hammer))",
     "can_kill_dodongo_with_bomb_flower": "has_soul(Dodongo) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or Bombs or Progressive_Strength_Upgrade or can_use(Megaton_Hammer))",
     "can_kill_gohma_larva": "has_soul(Gohma_Larvae) and (adult_attack or can_child_attack)",
-    "can_kill_baby_dodongo": "has_soul(Baby_Dodongo) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or child_only(Boomerang) or Bombs or can_use(Megaton_Hammer))",
+    "can_kill_baby_dodongo": "has_soul(Dodongo) and (adult_sword_or_bow or child_only(Kokiri_Sword) or child_only(Sticks) or child_only(Slingshot) or child_only(Boomerang) or Bombs or can_use(Megaton_Hammer))",
     "can_kill_stalfos": "has_soul(Stalfos) and (adult_sword or child_only(Kokiri_Sword) or can_use(Megaton_Hammer))",
     "can_kill_peahat": "has_soul(Peahat) and is_child and (Sticks or Kokiri_Sword or Slingshot or Bombs or can_use(Dins_Fire) or can_use(Megaton_Hammer))",
     "can_kill_flying_peahat": "has_soul(Peahat) and is_child and (Slingshot or Bombs or can_use(Dins_Fire))",
@@ -208,7 +208,7 @@
         (open_door_of_time == 'stones_oot_sot' and story_stones and (Ocarina, 2) and can_play(Song_of_Time)))",
     "can_build_rainbow_bridge": "(
         (bridge == 'open') or
-        (bridge == 'vanilla' and 'Light Arrows Scene Done') or
+        (bridge == 'vanilla' and 'Defeat Bongo Bongo' and 'Defeat Twinrova') or
         (bridge == 'stones' and has_stones(bridge_stones)) or
         (bridge == 'medallions' and has_medallions(bridge_medallions)) or
         (bridge == 'dungeons' and has_dungeon_rewards(bridge_rewards)) or
@@ -216,8 +216,7 @@
         (bridge == 'hearts' and has_hearts(bridge_hearts)) or
         (bridge == 'triforce' and (Triforce_Piece, bridge_triforce)))",
     "can_trigger_lacs": "(
-        (lacs_condition == 'vanilla' and medallion_gates and Shadow_Medallion and Spirit_Medallion) or
-        (lacs_condition == 'vanilla' and not medallion_gates and 'Defeat Bongo Bongo' and 'Defeat Twinrova') or
+        (lacs_condition == 'vanilla' and 'Defeat Bongo Bongo' and 'Defeat Twinrova') or
         (lacs_condition == 'stones' and has_stones(lacs_stones)) or
         (lacs_condition == 'medallions' and has_medallions(lacs_medallions)) or
         (lacs_condition == 'dungeons' and has_dungeon_rewards(lacs_rewards)) or

@@ -34,11 +34,30 @@ const VIEWS: [(&str, &str); 4] = [
     ("TBox_Rupee_Red", "Obj_OrnamentalRupee_Red_MiniGame"),
 ];
 
-pub fn mode(s: &Settings, bad: &mut Vec<String>) -> bool {
-    s.flag(SETTING).unwrap_or_else(|e| {
-        bad.push(e.to_string());
-        false
-    })
+pub const OFF: &str = "off";
+
+pub const REWARD: &str = "reward";
+
+pub const KEYS: &str = "keys";
+
+pub fn mode(s: &Settings, bad: &mut Vec<String>) -> (bool, bool) {
+    match s.text(SETTING) {
+        Ok(OFF) => (false, false),
+        Ok(REWARD) => (true, false),
+        Ok(KEYS) => (true, true),
+        Ok(v) => {
+            bad.push(format!("{SETTING} is {v}, which is not a known choice"));
+            (false, false)
+        }
+        Err(e) => {
+            bad.push(e.to_string());
+            (false, false)
+        }
+    }
+}
+
+pub fn old_value(b: bool) -> &'static str {
+    if b { REWARD } else { OFF }
 }
 
 pub fn opens(on: bool, name: &str) -> bool {
@@ -61,7 +80,15 @@ pub fn view_of(actor: &str) -> String {
     }
 }
 
-pub fn set_view(y: &mut Byml, hash: u64, actor: &str) -> usize {
+pub fn view_for(actor: &str, item: &str) -> String {
+    let known: bool = VIEWS.iter().any(|(a, _)| *a == actor) || actor.starts_with("Item_") || crate::boss_souls::tbox::is(actor);
+    match crate::pot_slice::pickup::of(item) {
+        Some(w) if !known => w.to_string(),
+        _ => view_of(actor),
+    }
+}
+
+pub fn set_view(y: &mut Byml, hash: u64, actor: &str, item: &str) -> usize {
     if hash != FIRST {
         return 0;
     }
@@ -79,7 +106,7 @@ pub fn set_view(y: &mut Byml, hash: u64, actor: &str) -> usize {
         if d.get(VIEW).is_none() {
             continue;
         }
-        d.set(VIEW, Node::Str(view_of(actor)));
+        d.set(VIEW, Node::Str(view_for(actor, item)));
         d.set(REPEAT_OPEN, Node::Bool(false));
         n += 1;
     }
@@ -89,7 +116,7 @@ pub fn set_view(y: &mut Byml, hash: u64, actor: &str) -> usize {
 pub fn test_edit(y: &mut Byml, actor: &str, view: bool) -> Res<usize> {
     let n: usize = set_drop_ev(y, FIRST, VANILLA, actor, Some(Ev::Keep))?;
     if view {
-        set_view(y, FIRST, actor);
+        set_view(y, FIRST, actor, "");
     }
     Ok(n)
 }
@@ -174,7 +201,7 @@ mod tests {
 
     fn on() -> Settings {
         let mut s: Settings = Settings::default();
-        s.set(SETTING, Value::Bool(true)).unwrap();
+        s.set(SETTING, Value::s(REWARD)).unwrap();
         s
     }
 
@@ -211,6 +238,18 @@ mod tests {
             key: None,
             heart_chest: false,
         }
+    }
+
+    #[test]
+    fn a_chest_view_shows_the_world_pickup_of_an_item_with_no_minigame_model() {
+        assert_eq!(view_for("TBox_Rupee_Purple", "Rupees (50)"), "Obj_Rupee_Purple");
+        assert_eq!(view_for("TBox_Rupee_Gold", "Rupees (200)"), "Obj_Rupee_Gold");
+        assert_eq!(view_for("TBox_DekuSeed", "Deku Seeds (30)"), "Obj_DekuSeed");
+        assert_eq!(view_for("TBox_Bomb", "Bombs (20)"), "Obj_Bomb");
+        assert_eq!(view_for("TBox_Rupee_Red", "Rupees (20)"), "Obj_OrnamentalRupee_Red_MiniGame");
+        assert_eq!(view_for("Obj_Heart_Piece", "Piece of Heart"), "Obj_Heart_Piece_MiniGame");
+        assert_eq!(view_for("Item_Hammer", "Megaton Hammer"), "Item_Hammer");
+        assert_eq!(view_for("TBox_Unknown", "No Such Item"), "Obj_Heart_Piece_MiniGame");
     }
 
     #[test]
@@ -362,8 +401,8 @@ mod tests {
         c.root.set("Actors", Node::Arr(new.to_vec()));
         assert_eq!(c, after);
         let mut back: Byml = after.clone();
-        assert_eq!(set_view(&mut back, REPEAT, "Item_Hammer"), 0);
-        assert_eq!(set_view(&mut back, FIRST, "Obj_Heart_Piece"), 1);
+        assert_eq!(set_view(&mut back, REPEAT, "Item_Hammer", ""), 0);
+        assert_eq!(set_view(&mut back, FIRST, "Obj_Heart_Piece", ""), 1);
         assert_eq!(text(&dynamic(&back, FIRST), VIEW), "Obj_Heart_Piece_MiniGame");
         let mut m: Byml = before.clone();
         assert_eq!(test_edit(&mut m, "Item_Hammer", true).unwrap(), 1);

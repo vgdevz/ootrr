@@ -1,0 +1,10 @@
+#pal{position:fixed;z-index:60;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--accent);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#pal[hidden]{display:none}
+#pal .pal-h{position:sticky;top:0;padding:3px 10px;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--dim);background:var(--bg);border-bottom:1px solid var(--line)}
+#pal .pal-r{display:flex;gap:10px;align-items:baseline;justify-content:space-between;padding:4px 10px;cursor:pointer;border-bottom:1px solid var(--line)}
+#pal .pal-l{overflow-wrap:break-word;word-break:normal;min-width:0}
+#pal .pal-s{color:var(--dim);font-size:11px;text-align:right;flex-shrink:0;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pal .pal-more{color:var(--accent);font-size:12px}
+#pal .pal-r.pal-on{background:var(--accent);color:#fff}
+#pal .pal-r.pal-on .pal-s{color:#fff;opacity:.85}
+#pal .pal-none{padding:8px 10px;color:var(--dim)}

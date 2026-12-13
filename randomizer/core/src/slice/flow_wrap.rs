@@ -260,7 +260,7 @@ mod tests {
         assert!(!crate::scrubs_b::shares_sale(&d, &early, "DMC Deku Scrub"));
         early.insert("Jabu Jabus Belly Deku Scrub".to_string(), "Rupees (50)".to_string());
         assert!(crate::scrubs_b::shares_sale(&d, &early, "DMC Deku Scrub"));
-        assert!(!crate::scrubs_b::shares_sale(&d, &early, "HF Deku Scrub Grotto"));
+        assert!(!crate::scrubs_b::shares_sale(&d, &early, "HF Paradox Deku Scrub Grotto"));
     }
 
     #[test]

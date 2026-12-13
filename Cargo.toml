@@ -1,6 +1,26 @@
 [workspace]
 resolver = "3"
-members = ["randomizer/game", "randomizer/logic", "randomizer/cosmetics", "randomizer/core", "randomizer/mem", "randomizer/os", "randomizer/cli", "web"]
+members = [
+  "randomizer/game",
+  "randomizer/logic",
+  "randomizer/cosmetics",
+  "randomizer/core",
+  "randomizer/mem",
+  "randomizer/os",
+  "randomizer/cli",
+  "web",
+  "devtools",
+]
+default-members = [
+  "randomizer/game",
+  "randomizer/logic",
+  "randomizer/cosmetics",
+  "randomizer/core",
+  "randomizer/mem",
+  "randomizer/os",
+  "randomizer/cli",
+  "web",
+]
 
 [workspace.package]
 version = "0.9.0"

@@ -52,7 +52,7 @@ fn next_mut(k: &mut Kind) -> Option<&mut u16> {
     }
 }
 
-fn cut(f: &mut Flow, say: &str, caption: &str) -> Res<()> {
+pub(crate) fn cut(f: &mut Flow, say: &str, caption: &str) -> Res<()> {
     let s: usize = find(f, say)?;
     let c: usize = find(f, caption)?;
     let after: u16 = match (&f.events[s].kind, &f.events[c].kind) {
@@ -68,7 +68,7 @@ fn cut(f: &mut Flow, say: &str, caption: &str) -> Res<()> {
     Ok(())
 }
 
-pub fn patch(b: &mut Bf) -> Res<()> {
+pub fn patch(b: &mut Bf, extra: &[u32]) -> Res<()> {
     let f: &mut Flow = b.flows.iter_mut().find(|f| f.name == FLOW).ok_or(Error::Format("short get: GetPouchContent has no flow"))?;
     for (say, caption) in PAIRS {
         cut(f, say, caption)?;
@@ -81,7 +81,7 @@ pub fn patch(b: &mut Bf) -> Res<()> {
     let by: usize = find(f, BY_ITEM)?;
     match &mut f.events[by].kind {
         Kind::Switch { cases, .. } => {
-            for c in cases.iter_mut().filter(|c| !KEEP.contains(&c.val)) {
+            for c in cases.iter_mut().filter(|c| !KEEP.contains(&c.val) && !extra.contains(&c.val)) {
                 c.ev = default;
             }
         }
@@ -153,8 +153,8 @@ pub fn patch_pickup_window(b: &mut Bf) -> Res<usize> {
     Ok(n)
 }
 
-pub fn stage(rf: &mut Romfs, late: &mut Vec<Out>, work: &std::path::Path) -> Res<()> {
-    crate::story_skip::stage_late(rf, late, work, FLOW, patch)?;
+pub fn stage(rf: &mut Romfs, late: &mut Vec<Out>, work: &std::path::Path, extra: &[u32]) -> Res<()> {
+    crate::story_skip::stage_late(rf, late, work, FLOW, |b| patch(b, extra))?;
     for w in WINDOW_FLOWS {
         crate::story_skip::stage_late(rf, late, work, w, |b| {
             if patch_pickup_window(b)? == 0 {
@@ -184,7 +184,7 @@ mod tests {
         let Some(mut rf) = rf() else { return };
         let raw: Vec<u8> = rf.read_zs(&format!("Event/EventFlow/{FLOW}.bfevfl.zs")).unwrap();
         let mut b: Bf = Bf::parse(&raw).unwrap();
-        patch(&mut b).unwrap();
+        patch(&mut b, &[]).unwrap();
         let f: &Flow = &b.flows[0];
         let Kind::Switch { cases, .. } = &f.events[find(f, BY_ITEM).unwrap()].kind else { panic!() };
         let default: u16 = find(f, DEFAULT).unwrap() as u16;
@@ -204,5 +204,79 @@ mod tests {
             assert!(patch_pickup_window(&mut b).unwrap() > 0, "{w}");
             assert!(crate::dungeon_credit::sound(&b.flows[0]).is_empty(), "{w}");
         }
+    }
+
+    use crate::flow_sim::db::{Def, Ty};
+    use crate::flow_sim::run::{Env, Fin, Mach, Sim};
+    use crate::flow_sim::state::{State, V};
+    use crate::slice::tcg_keys::{credit_window, WINDOW_CASE, WINDOW_ENTRY};
+    use std::collections::HashMap;
+
+    fn vanilla(rf: &mut Romfs) -> Bf {
+        Bf::parse(&rf.read_zs(&format!("Event/EventFlow/{FLOW}.bfevfl.zs")).unwrap()).unwrap()
+    }
+
+    fn case_of(f: &Flow, v: u32) -> u16 {
+        let Kind::Switch { cases, .. } = &f.events[find(f, BY_ITEM).unwrap()].kind else { panic!("{BY_ITEM} is not a switch") };
+        cases.iter().find(|c| c.val == v).unwrap().ev
+    }
+
+    fn set_case(f: &mut Flow, v: u32, to: u16) {
+        let i: usize = find(f, BY_ITEM).unwrap();
+        let Kind::Switch { cases, .. } = &mut f.events[i].kind else { panic!("{BY_ITEM} is not a switch") };
+        cases.iter_mut().find(|c| c.val == v).unwrap().ev = to;
+    }
+
+    fn doors_set(f: &Fin) -> Vec<String> {
+        f.m.writes.iter().filter(|(k, _)| k.starts_with("OOTRR_TCG_Door_")).map(|(k, v)| format!("{k}={v}")).collect()
+    }
+
+    #[test]
+    fn with_the_minigame_key_case_kept_the_window_still_calls_the_key_entry_and_sets_one_door_flag() {
+        let Some(mut rf) = rf() else { return };
+        let old: Bf = vanilla(&mut rf);
+        let to: u16 = case_of(&old.flows[0], WINDOW_CASE);
+        assert!(matches!(&old.flows[0].events[usize::from(to)].kind, Kind::Sub { entry, .. } if entry == WINDOW_ENTRY));
+        let mut b: Bf = old.clone();
+        credit_window(&mut b).unwrap();
+        patch(&mut b, &[WINDOW_CASE]).unwrap();
+        let f: &Flow = &b.flows[0];
+        let now: u16 = case_of(f, WINDOW_CASE);
+        assert!(matches!(&f.events[usize::from(now)].kind, Kind::Sub { entry, .. } if entry == WINDOW_ENTRY), "case 0x4 goes to {:?}", f.events[usize::from(now)]);
+        let default: u16 = find(f, DEFAULT).unwrap() as u16;
+        let Kind::Switch { cases, .. } = &f.events[find(f, BY_ITEM).unwrap()].kind else { panic!() };
+        assert!(cases.iter().filter(|c| !KEEP.contains(&c.val) && c.val != WINDOW_CASE).all(|c| c.ev == default));
+        let p: std::path::PathBuf = ootrr_game::test_romfs::path();
+        let fl: HashMap<String, Flow> = HashMap::from([(FLOW.to_string(), f.clone())]);
+        let mut s: Sim = crate::flow_extra::sim::sim(&p, fl).unwrap();
+        let mut st: State = State::new();
+        for n in 1..=6 {
+            let h: u32 = s.db.reg(&format!("OOTRR_TCG_Door_{n}"));
+            s.db.defs.insert(h, Def { ty: Ty::Bool, dv: V::B(false), vals: Vec::new(), exp: Vec::new() });
+            st.v.insert(h, V::B(false));
+        }
+        s.opts.answers.insert("EventQueryCheckUIMessageTargetActorName".to_string(), WINDOW_CASE);
+        let m: Mach = s.start(FLOW, "OpenGetWindow", st, Env::new()).unwrap();
+        let fins: Vec<Fin> = s.explore(m);
+        assert!(!fins.is_empty());
+        for x in &fins {
+            assert_eq!(doors_set(x), vec!["OOTRR_TCG_Door_1=true".to_string()], "{:?}", x.m.writes);
+        }
+    }
+
+    #[test]
+    fn with_no_extra_case_the_patch_reroutes_the_minigame_key_case_and_differs_from_the_kept_one_only_there() {
+        let Some(mut rf) = rf() else { return };
+        let old: Bf = vanilla(&mut rf);
+        let mut off: Bf = old.clone();
+        patch(&mut off, &[]).unwrap();
+        let mut on: Bf = old.clone();
+        patch(&mut on, &[WINDOW_CASE]).unwrap();
+        let default: u16 = find(&off.flows[0], DEFAULT).unwrap() as u16;
+        assert_eq!(case_of(&off.flows[0], WINDOW_CASE), default);
+        assert_ne!(case_of(&on.flows[0], WINDOW_CASE), default, "the kept case was rerouted too");
+        let mut want: Bf = on.clone();
+        set_case(&mut want.flows[0], WINDOW_CASE, default);
+        assert_eq!(off.write().unwrap(), want.write().unwrap());
     }
 }

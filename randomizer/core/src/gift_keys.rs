@@ -10,7 +10,7 @@
 
 use std::collections::BTreeSet as BS;
 
-use crate::bfevfl::{Cont, Flow, Kind, Val};
+use crate::bfevfl::{Case, Cont, Flow, Kind, Val};
 use crate::dungeon_credit::{action_slot, flag, idx, push, set_bool, talk, HOLDER, SET, TALK, TALKER};
 use crate::dungeon_grant::{struct_of, Kind as Grant};
 use crate::error::{Error as E, Res};
@@ -24,6 +24,7 @@ const WINDOW: &str = "DisplayGetByActorName";
 const ADD: &str = "PouchSystemActor.EventTriggerAddOrRemovePouchContent";
 const ADD_INT: &str = "EventTriggerAddOrSubGameDataInt";
 const PARAM: &str = "ActorName";
+const ASK_BOOL: &str = "EventQueryIsGameDataBool";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Item {
@@ -154,6 +155,31 @@ pub fn credit(f: &mut Flow, item: Item, d: &'static str, end: u16) -> Res<u16> {
     Ok(at)
 }
 
+/// Give routines that hold a whole sale: the offer, the price check and the refusal. A call into
+/// one returns whether or not the player bought, and the routine writes its flag true after a
+/// sale and false after a refusal, both well before it returns (a write is not readable in the
+/// same frame). The one time Business Scrub sale (DMC, LW Near Bridge, LW Grotto Front and HF
+/// Grotto scrubs) is the only one a grant calls.
+const SALES: [(&str, &str); 1] = [("SimpleShopSub_Scrub_Business_OneTime", crate::scrubs_b::flow::BOUGHT)];
+
+pub(crate) fn sale_flag(entry: &str) -> Option<&'static str> {
+    SALES.iter().find(|(e, _)| *e == entry).map(|(_, f)| *f)
+}
+
+/// A question on `flag` in front of the credit at `credit`: true goes on to the credit, false
+/// skips it to `skip`. Without it a refused or unaffordable scrub sale still credited its key and
+/// said the key line, once per talk (player report 2026-12-08: 12 Gerudo Training Ground keys).
+pub(crate) fn only_if_bought(f: &mut Flow, flag: &str, credit: u16, skip: u16) -> Res<u16> {
+    let (a, q): (u16, u16) = crate::progressive::ensure(f, HOLDER, ASK_BOOL)?;
+    let c: Cont = Cont { items: vec![("Index".to_string(), Val::Int(-1)), ("GameDataName".to_string(), Val::Str(flag.to_string()))] };
+    let mut cases: Vec<Case> = vec![Case { val: 0, ev: credit }];
+    // A question with no case for its answer ends the flow, like the game's own sale rows.
+    if skip != crate::bfevfl::flow::NONE {
+        cases.push(Case { val: 1, ev: skip });
+    }
+    push(f, Kind::Switch { actor: a, query: q, cases, params: Some(c) })
+}
+
 /// Turns one grant into the get window plus the credit. A call into a give routine (an NPC
 /// handover, a Dm_SY_GetInEvent item get, a local reward entry) calls the routine's window-only copy
 /// `window` (crate::item_window), so the item is still shown and Link still holds it up. A direct
@@ -172,11 +198,14 @@ pub fn edit_flow(f: &mut Flow, index: usize, event: &str, item: Item, d: &'stati
         f.events[index].kind = k;
         return Ok(());
     }
-    let next: u16 = match &f.events[index].kind {
-        Kind::Sub { next, .. } => *next,
+    let (next, sold): (u16, Option<&str>) = match &f.events[index].kind {
+        Kind::Sub { next, entry, .. } => (*next, sale_flag(entry)),
         _ => return Err(E::Msg(format!("gift keys: {event} in {} is not a give, the game files differ", f.name))),
     };
-    let first: u16 = credit(f, item, d, next)?;
+    let mut first: u16 = credit(f, item, d, next)?;
+    if let Some(flag) = sold {
+        first = only_if_bought(f, flag, first, next)?;
+    }
     let k: &mut Kind = &mut f.events[index].kind;
     let Kind::Sub { next, params, flow, entry } = k else { unreachable!() };
     *next = first;
@@ -206,7 +235,11 @@ pub const SMALL_KEY_ITEM: &str = "Item_Dungeon_SmallKey";
 pub const SMALL_KEY_SHOWN: &str = "Obj_MiniGame_SmallKey";
 
 pub fn shown(item: &str) -> Option<String> {
-    if item == SMALL_KEY_ITEM { Some(SMALL_KEY_SHOWN.to_string()) } else { crate::key_colors::held_form(item) }
+    if item != SMALL_KEY_ITEM {
+        return crate::key_colors::held_form(item);
+    }
+    let held: &str = if crate::slice::tcg_keys::ringed() { crate::key_colors::tcg_ring::PLAIN } else { SMALL_KEY_SHOWN };
+    Some(held.to_string())
 }
 
 fn hold_up_key(params: &mut Option<Cont>) {
@@ -279,6 +312,26 @@ mod tests {
             Val::Str(s) => Some(s.clone()),
             _ => None,
         }).unwrap()
+    }
+
+    fn scope_seed(item: &str) -> SeedFile {
+        let mut s: SeedFile = SeedFile::new("x", &crate::settings::Settings::default(), "g", Default::default()).unwrap();
+        s.placements.insert("A".to_string(), item.to_string());
+        s
+    }
+
+    #[test]
+    fn a_small_key_is_shown_as_the_plain_held_key_only_inside_a_scope_that_holds_the_treasure_chest_game_ring() {
+        assert_eq!(shown(SMALL_KEY_ITEM).as_deref(), Some("Obj_MiniGame_SmallKey"));
+        {
+            let _on: crate::key_rings::Scope = crate::key_rings::enter(&scope_seed("Small Key Ring (Fire Temple)"));
+            assert_eq!(shown(SMALL_KEY_ITEM).as_deref(), Some("Obj_MiniGame_SmallKey"));
+        }
+        {
+            let _on: crate::key_rings::Scope = crate::key_rings::enter(&scope_seed("Small Key Ring (Treasure Chest Game)"));
+            assert_eq!(shown(SMALL_KEY_ITEM).as_deref(), Some("Obj_PlainHeldKey"));
+        }
+        assert_eq!(shown(SMALL_KEY_ITEM).as_deref(), Some("Obj_MiniGame_SmallKey"));
     }
 
     /// GC Rolling Goron as Adult (SageOfFire Event18) holds its item up through

@@ -10,21 +10,21 @@
         },
         "locations": {
             "Kak Windmill Roof Chest": "can_use(Longshot)",
-            "Kak Hole Beehive 1": "can_open_bomb_grotto and can_break_hole_beehive",
-            "Kak Hole Beehive 2": "can_open_bomb_grotto and can_break_hole_beehive",
-            "Kak Hole Beehive 3": "can_open_bomb_grotto and can_break_hole_beehive",
-            "Kak Hole Beehive 4": "can_open_bomb_grotto and can_break_hole_beehive",
-            "Kak Hole Beehive 5": "can_open_bomb_grotto and can_break_hole_beehive",
-            "Kak Hole Beehive 6": "can_open_bomb_grotto and can_break_hole_beehive",
-            "Kak Hole Beehive 7": "can_open_bomb_grotto and can_break_hole_beehive",
+            "Kak Bombable Grotto Beehive 1": "can_open_bomb_grotto and can_break_hole_beehive",
+            "Kak Bombable Grotto Beehive 2": "can_open_bomb_grotto and can_break_hole_beehive",
+            "Kak Bombable Grotto Beehive 3": "can_open_bomb_grotto and can_break_hole_beehive",
+            "Kak Bombable Grotto Beehive 4": "can_open_bomb_grotto and can_break_hole_beehive",
+            "Kak Bombable Grotto Beehive 5": "can_open_bomb_grotto and can_break_hole_beehive",
+            "Kak Bombable Grotto Beehive 6": "can_open_bomb_grotto and can_break_hole_beehive",
+            "Kak Bombable Grotto Beehive 7": "can_open_bomb_grotto and can_break_hole_beehive",
             "Sheik in Kakariko": "
                 is_adult and Forest_Medallion and Fire_Medallion and Water_Medallion",
             "Kak Anju as Adult": "is_adult and at_day",
             "Kak Anju as Child": "is_child and at_day and (can_break_crate or chicken_count < 7)",
             "Kak Anju Trade Pocket Cucco": "'Cojiro Access'",
             "Kak Guard Tower Pot": "is_child or is_adult",
-            "Kak Near Odd Medicine Building Pot 1": "is_child or is_adult",
-            "Kak Near Odd Medicine Building Pot 2": "is_child or is_adult",
+            "Kak Outside Granny Shop Pot 1": "is_child or is_adult",
+            "Kak Outside Granny Shop Pot 2": "is_child or is_adult",
             "Kak Near Potion Shop Pot 1": "is_child or is_adult",
             "Kak Near Potion Shop Pot 2": "is_child or is_adult",
             "Kak Outside Impa's House Pot": "is_child or is_adult",
@@ -38,7 +38,7 @@
             "Kak GS House Under Construction": "is_child and can_get_night_gs",
             "Kak GS Skulltula House": "is_child and can_get_night_gs",
             "Kak GS Near Gate Guard": "is_child and can_get_night_gs",
-            "Kak GS Tree": "is_child and can_get_night_gs and can_bonk",
+            "Kak GS Tree": "is_child",
             "Kak GS Watchtower": "
                 is_child and can_get_night_gs and
                 (Slingshot or has_bombchus or (logic_kakariko_tower_gs and (Sticks or Kokiri_Sword)))",
@@ -103,8 +103,8 @@
         "scene": "Kakariko Village",
         "hint": "KAKARIKO_VILLAGE",
         "locations": {
-            "Kak Near Odd Medicine Building Pot 1": "is_child or is_adult",
-            "Kak Near Odd Medicine Building Pot 2": "is_child or is_adult"
+            "Kak Outside Granny Shop Pot 1": "is_child or is_adult",
+            "Kak Outside Granny Shop Pot 2": "is_child or is_adult"
         },
         "exits": {
             "Kakariko Village": "True",

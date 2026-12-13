@@ -252,9 +252,49 @@ pub fn encode_bc3(b: &mut [u8], want: &[Px; 16], f: &dyn Fn([u8; 3]) -> [u8; 3])
     }
 }
 
+/// A BC4 block for sixteen single channel values: the eight step ramp from the largest to the
+/// smallest value, each texel on its nearest step.
+pub fn encode_bc4(want: &[u8; 16]) -> [u8; 8] {
+    let (hi, lo): (u8, u8) = (*want.iter().max().unwrap_or(&0), *want.iter().min().unwrap_or(&0));
+    let mut b: [u8; 8] = [hi, lo, 0, 0, 0, 0, 0, 0];
+    if hi == lo {
+        return b;
+    }
+    let mut pal: [[u8; 4]; 16] = [[0; 4]; 16];
+    let mut steps: [u8; 8] = [0; 8];
+    for (k, s) in steps.iter_mut().enumerate() {
+        let mut probe: [u8; 8] = b;
+        let bits: u64 = (0..16).fold(0, |a, i| a | (k as u64) << (3 * i));
+        probe[2..].copy_from_slice(&bits.to_le_bytes()[..6]);
+        alphas(&probe, &mut pal);
+        *s = pal[0][3];
+    }
+    let mut bits: u64 = 0;
+    for (i, v) in want.iter().enumerate() {
+        let k: usize = (0..8).min_by_key(|k| (steps[*k] as i32 - *v as i32).abs()).unwrap_or(0);
+        bits |= (k as u64) << (3 * i);
+    }
+    b[2..].copy_from_slice(&bits.to_le_bytes()[..6]);
+    b
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_bc4_block_decodes_close_to_what_it_was_made_from() {
+        let want: [u8; 16] = std::array::from_fn(|i| (i * 13 + 20) as u8);
+        let b: [u8; 8] = encode_bc4(&want);
+        let mut out: [[u8; 4]; 16] = [[0; 4]; 16];
+        assert!(decode_bc4(&b, &mut out));
+        for (o, w) in out.iter().zip(want) {
+            assert!((o[0] as i32 - w as i32).abs() <= 14, "{o:?} {w}");
+        }
+        assert_eq!(encode_bc4(&[77; 16])[..2], [77, 77]);
+        decode_bc4(&encode_bc4(&[77; 16]), &mut out);
+        assert!(out.iter().all(|o| o[0] == 77));
+    }
 
     fn block(c0: [u8; 3], c1: [u8; 3], idx: u32) -> [u8; 8] {
         let mut b: [u8; 8] = [0; 8];

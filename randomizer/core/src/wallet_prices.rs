@@ -841,8 +841,8 @@ pub(crate) mod tests {
         }
     }
 
-    const SINGLE: [&str; 4] = ["DMC Deku Scrub", "HF Deku Scrub Grotto", "LW Deku Scrub Grotto Front", "LW Deku Scrub Near Bridge"];
-    const HF: &str = "HF Deku Scrub Grotto";
+    const SINGLE: [&str; 4] = ["DMC Deku Scrub", "HF Paradox Deku Scrub Grotto", "LW Deku Scrub Grotto Front", "LW Deku Scrub Near Bridge"];
+    const HF: &str = "HF Paradox Deku Scrub Grotto";
 
     pub(crate) fn wallet_on(s: &mut Settings, keys: &[&str], x: [u8; 4]) {
         for k in keys {
@@ -940,7 +940,7 @@ pub(crate) mod tests {
         wallet_on(&mut s, &["scrub"], DEFAULT.w);
         let none: Vec<(String, i32)> = priced(&d, &plan_of(&s), "off");
         assert!(none.is_empty(), "{none:?}");
-        for typed in [HF, "hf deku scrub grotto", "HF DEKU SCRUB GROTTO"] {
+        for typed in [HF, "hf paradox deku scrub grotto", "HF PARADOX DEKU SCRUB GROTTO"] {
             s.set("disabled_locations", Value::set(&[typed])).unwrap();
             let got: Vec<(String, i32)> = priced(&d, &plan_of(&s), "off");
             assert_eq!(names(&got), vec![HF], "{typed}");

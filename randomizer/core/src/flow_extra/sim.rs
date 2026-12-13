@@ -880,7 +880,7 @@ mod tests {
             ("DMC Deku Scrub", scrub, "Enemy_Scrub_Business_Heart_02", "Obj_Heart_Piece", "DeathMountain_Enemy_Scrub_Business_HeartPiece_01", 100),
             ("LW Deku Scrub Near Bridge", scrub, "Enemy_Scrub_Business_DekuStickPouch_01", "Item_StickBag_Medium", "LostWood_Enemy_Scrub_Business_DekuStickPouch_01", 40),
             ("LW Deku Scrub Grotto Front", scrub, "Enemy_Scrub_Business_DekuNutsPouch_01", "Item_NutBag_Medium", "Lostwood_Enemy_Scrub_Business_DekuNutsPouch_01", 40),
-            ("HF Deku Scrub Grotto", scrub, "Enemy_Scrub_Business_Heart", "Obj_Heart_Piece", "HyruleField_Enemy_Scrub_Business_HeartPiece_01", 100),
+            ("HF Paradox Deku Scrub Grotto", scrub, "Enemy_Scrub_Business_Heart", "Obj_Heart_Piece", "HyruleField_Enemy_Scrub_Business_HeartPiece_01", 100),
         ];
         for item in ["Item_BombBundle_Small", "TBox_ArrowBundle_Medium", "TBox_DekuSeedBundle"] {
             for (loc, flow, entry, shown, sold, price) in cases {

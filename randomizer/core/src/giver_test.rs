@@ -23,7 +23,7 @@ pub const GIVERS: [(&str, &str); 7] = [
     ("KF Midos Top Left Chest", "chest"),
     ("LW Deku Scrub Near Bridge", "scrub sale"),
     ("KF Sarias House Recovery Heart 1", "ground item"),
-    ("KF House of Twins Pot 1", "pot"),
+    ("KF Outside Know it All House Pot 1", "pot"),
     ("KF Shop Right Side Top Left", "shop shelf"),
     ("LW Gift from Saria", "script add"),
 ];
@@ -492,7 +492,7 @@ pub(crate) mod tests {
         }
         let plain: crate::byml::Byml = rf.read_byml(scrub::MAP).unwrap();
         assert_eq!(plain.root.get("Actors").unwrap().as_arr().unwrap().iter().filter(|a| a.get("Gyaml").and_then(|v| v.as_str()) == Some(scrub::BODY)).count(), 1);
-        let dropped: bool = b.report.lines().any(|l| l.contains("Obj_Wallet_Medium") && l.contains("KF House of Twins Pot 1") && l.contains("KF Sarias House Recovery Heart 1"));
+        let dropped: bool = b.report.lines().any(|l| l.contains("Obj_Wallet_Medium") && l.contains("KF Outside Know it All House Pot 1") && l.contains("KF Sarias House Recovery Heart 1"));
         assert!(dropped, "the pot and the heart do not hold the wallet pickup");
         assert!(b.report.lines().any(|l| l.contains("KF Shop Right Side Top Left | Progressive Wallet")), "the wallet shelf is missing");
         let scrub: Flow = flow_of(&mut rf, Some(&root), "Enemy_Scrub_Business_Common").unwrap();

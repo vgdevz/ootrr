@@ -59,8 +59,8 @@ mod tests {
         let d: Data = Data::load().unwrap();
         let w: World = open(&d);
         let p: Placement = stripped(&w, &d, &["Progressive Hookshot", "Bow"]);
-        let cage: &str = "Fire Temple Map Chest";
-        assert!(reached(&w, &p, &["Hover Boots"], "Fire Temple Boulder Maze Lower Chest"));
+        let cage: &str = "Fire Temple Eye Switch Door Chest";
+        assert!(reached(&w, &p, &["Hover Boots"], "Fire Temple Boulder Maze Lower Right Jail Chest"));
         assert!(reached(&w, &p, &["Hover Boots"], "Fire Temple Boulder Maze Upper Chest"));
         assert!(!reached(&w, &p, &["Hover Boots"], cage));
         assert!(reached(&w, &p, &["Hover Boots", "Progressive Hookshot"], cage));
@@ -73,7 +73,7 @@ mod tests {
         let d: Data = Data::load().unwrap();
         let w: World = open(&d);
         let p: Placement = stripped(&w, &d, &["Progressive Strength Upgrade"]);
-        assert!(reached(&w, &p, &["Bomb Bag"], "Fire Temple Boulder Maze Lower Chest"));
+        assert!(reached(&w, &p, &["Bomb Bag"], "Fire Temple Boulder Maze Lower Right Jail Chest"));
         assert!(reached(&w, &p, &["Bomb Bag"], "Fire Temple Megaton Hammer Chest"));
     }
 
@@ -83,11 +83,11 @@ mod tests {
         let w: World = open(&d);
         let p: Placement = stripped(&w, &d, &["Song of Time", "Scarecrow Song"]);
         for (song, loc) in [
-            ("Song of Time", "Fire Temple GS Song of Time Room"),
-            ("Song of Time", "Fire Temple Highest Goron Chest"),
+            ("Song of Time", "Fire Temple GS Song of Time Block Room"),
+            ("Song of Time", "Fire Temple Highest Jail Chest"),
             ("Scarecrow Song", "Fire Temple Scarecrow Chest"),
             ("Scarecrow Song", "Fire Temple Scarecrow Ledge Third Chest"),
-            ("Scarecrow Song", "Fire Temple GS Scarecrow Top"),
+            ("Scarecrow Song", "Fire Temple GS Scarecrow Top Over Lava Pit"),
         ] {
             assert!(!reached(&w, &p, &[], loc), "{loc}");
             assert!(reached(&w, &p, &[song], loc), "{loc}");
@@ -121,10 +121,10 @@ mod tests {
     fn each_fire_key_door_costs_its_place_and_one_key_of_slack_when_keys_roam() {
         let d: Data = Data::load().unwrap();
         let doors: [(usize, &str); 7] = [
-            (1, "Fire Temple Big Lava Room Lower Open Door Chest"),
+            (1, "Fire Temple Big Lava Room Lower Left Jail Chest"),
             (3, "Fire Temple Elevator Room"),
-            (4, "Fire Temple Map Chest"),
-            (5, "Fire Temple Compass Chest"),
+            (4, "Fire Temple Eye Switch Door Chest"),
+            (5, "Fire Temple Fire and Boulder Maze Outside Jail Chest"),
             (6, "Fire Temple Flame Maze Far Side"),
             (7, "Fire Temple Megaton Hammer Chest"),
             (8, "Fire Temple Boss Key Chest"),
@@ -143,11 +143,11 @@ mod tests {
     // name, which had no remake chest. The flame maze Goron chest keeps the N64 Compass
     // name but holds the eighth key, the one the N64 Side Room chest held.
     const OPENED: [(&str, &str); 5] = [
-        ("Fire Temple Near Boss Chest", "Small Key (Fire Temple)"),
-        ("Fire Temple Big Lava Room Lower Open Door Chest", "Small Key (Fire Temple)"),
-        ("Fire Temple Boulder Maze Lower Chest", "Small Key (Fire Temple)"),
-        ("Fire Temple Boulder Maze Side Room Chest", "Map (Fire Temple)"),
-        ("Fire Temple Compass Chest", "Small Key (Fire Temple)"),
+        ("Fire Temple Near Boss Jail Chest", "Small Key (Fire Temple)"),
+        ("Fire Temple Big Lava Room Lower Left Jail Chest", "Small Key (Fire Temple)"),
+        ("Fire Temple Boulder Maze Lower Right Jail Chest", "Small Key (Fire Temple)"),
+        ("Fire Temple Boulder Maze Lower Left Jail Chest", "Map (Fire Temple)"),
+        ("Fire Temple Fire and Boulder Maze Outside Jail Chest", "Small Key (Fire Temple)"),
     ];
 
     #[test]

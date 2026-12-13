@@ -16,25 +16,34 @@
         "region_name": "Bottom of the Well Main Area",
         "dungeon": "Bottom of the Well",
         "locations": {
-            "Bottom of the Well Front Center Bombable Chest": "Bombs",
+            "Bottom of the Well Front Center Crawl Underwater Chest": "is_child and can_play(Zeldas_Lullaby)",
             "Bottom of the Well Freestanding Key": "((Progressive_Scale, 2) or can_play(Zeldas_Lullaby)) and (child_only(Sticks) or can_use(Dins_Fire))",
             "Bottom of the Well Map Chest": "
                 Bombs or
                 (Progressive_Strength_Upgrade and
                     (at('Bottom of the Well Behind Locked Doors', True) or can_use(Dins_Fire)))",
             "Bottom of the Well Near Entrance Pot 1": "True",
+            "Bottom of the Well Underwater Near Entrance 3": "True",
             "Bottom of the Well Near Entrance Pot 2": "True",
+            "Bottom of the Well Underwater Near Entrance 4": "True",
             "Bottom of the Well Basement Pot 1": "True",
             "Bottom of the Well Basement Pot 2": "True",
             "Bottom of the Well Basement Pot 3": "True",
             "Bottom of the Well Basement Pot 4": "True",
+            "Bottom of the Well Center Right Underwater Pot": "True",
             "Bottom of the Well Basement Pot 5": "True",
+            "Bottom of the Well Front Left Pot 1": "True",
             "Bottom of the Well Basement Pot 6": "True",
+            "Bottom of the Well Basement Beneath Keese Locked Room Pot 1": "True",
             "Bottom of the Well Basement Pot 7": "True",
             "Bottom of the Well Basement Pot 8": "True",
             "Bottom of the Well Basement Pot 9": "True",
             "Bottom of the Well Basement Pot 10": "True",
+            "Bottom of the Well Basement Beneath Keese Locked Room Pot 2": "True",
             "Bottom of the Well Basement Pot 12": "True",
+            "Bottom of the Well Left Underwater Pot": "can_play(Zeldas_Lullaby)",
+            "Bottom of the Well Front Left Pot 2": "True",
+            "Bottom of the Well Basement Near Pond Pot": "True",
             "Bottom of the Well Basement Silver Rupee Wood Beam Front": "True",
             "Bottom of the Well Basement Silver Rupee Wood Beam Back": "True",
             "Bottom of the Well Basement Silver Rupee Ladders Bottom": "True",
@@ -57,11 +66,12 @@
             "Bottom of the Well Right Bottom Fake Wall Chest": "True",
             "Bottom of the Well Compass Chest": "True",
             "Bottom of the Well Center Skulltula Chest": "True",
-            "Bottom of the Well Back Left Bombable Chest": "Bombs",
+            "Bottom of the Well Back Left Fake Wall Chest": "Bombs",
             # The east rooms past the fake walls are open in the remake: no key is spent
             # on the way to the Deku Shield chest or the Like Like cage.
             "Bottom of the Well Fire Keese Chest": "True",
             "Bottom of the Well Fire Keese Pot": "True",
+            "Bottom of the Well Invisible Gap Chest": "True",
             "Bottom of the Well GS Like Like Cage": "child_only(Boomerang)"
         },
         "exits": {
@@ -76,7 +86,7 @@
         "locations": {
             "Bottom of the Well Lens of Truth Chest": "child_only(Kokiri_Sword) or (shuffle_master_sword and adult_sword)",
             # Up a hidden ladder above the Dead Hand pit.
-            "Bottom of the Well Invisible Chest": "logic_lens_botw or can_use(Lens_of_Truth)",
+            "Bottom of the Well Invisible High Chest": "logic_lens_botw or can_use(Lens_of_Truth)",
             "Bottom of the Well Underwater Left Chest": "True",
             "Bottom of the Well Underwater Front Chest": "True",
             "Bottom of the Well Underwater Pot": "True"
@@ -101,6 +111,7 @@
             "Bottom of the Well West Inner Room Flying Pot 3": "True",
             # In the west inner room.
             "Bottom of the Well Basement Pot 11": "True",
+            "Bottom of the Well Deku Baba Locked Room Pot 2": "True",
             "Bottom of the Well GS West Inner Room": "child_only(Boomerang)",
             "Bottom of the Well GS East Inner Room": "child_only(Boomerang)"
         }

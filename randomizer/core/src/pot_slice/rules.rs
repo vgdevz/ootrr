@@ -64,14 +64,14 @@ mod tests {
     fn pots_take_any_item_with_a_pickup() {
         let d: Data = Data::load().unwrap();
         let w: World = world(&d).unwrap();
-        let pot: &str = "KF House of Twins Pot 1";
+        let pot: &str = "KF Outside Know it All House Pot 1";
         let chest: &str = "KF Midos Top Left Chest";
         assert_eq!(probe(&d, &w, "Rupees (20)", pot), Some(true));
         assert_eq!(probe(&d, &w, "Fire Arrows", pot), Some(true));
-        assert_eq!(probe(&d, &w, "Fire Arrows", "Dodongos Cavern Right Side Pot 1"), Some(true));
-        assert_eq!(probe(&d, &w, "Megaton Hammer", "Dodongos Cavern Right Side Pot 1"), Some(true));
-        assert_eq!(probe(&d, &w, "Gold Skulltula Token", "Dodongos Cavern Right Side Pot 1"), Some(true));
-        assert_eq!(probe(&d, &w, "Heart Container", "Dodongos Cavern Right Side Pot 1"), Some(true));
+        assert_eq!(probe(&d, &w, "Fire Arrows", "Dodongos Cavern Blade Room Pot 3"), Some(true));
+        assert_eq!(probe(&d, &w, "Megaton Hammer", "Dodongos Cavern Blade Room Pot 3"), Some(true));
+        assert_eq!(probe(&d, &w, "Gold Skulltula Token", "Dodongos Cavern Blade Room Pot 3"), Some(true));
+        assert_eq!(probe(&d, &w, "Heart Container", "Dodongos Cavern Blade Room Pot 3"), Some(true));
         assert_eq!(probe(&d, &w, "Recovery Heart", pot), Some(true));
         assert_eq!(probe(&d, &w, "Progressive Strength Upgrade", pot), Some(true));
         assert_eq!(probe(&d, &w, "Piece of Heart", pot), Some(true));
@@ -178,7 +178,7 @@ mod tests {
     fn a_beehive_takes_any_item_with_a_pickup() {
         let d: Data = Data::load().unwrap();
         let w: World = world(&d).unwrap();
-        let hive: &str = "Kak Hole Beehive 3";
+        let hive: &str = "Kak Bombable Grotto Beehive 3";
         assert_eq!(crate::slice::copies::copies(&d, hive), 3);
         assert_eq!(probe(&d, &w, "Rupees (20)", hive), Some(true));
         assert_eq!(probe(&d, &w, "Recovery Heart", hive), Some(true));
@@ -231,10 +231,10 @@ mod tests {
     fn the_default_settings_never_touch_a_beehive() {
         let d: Data = Data::load().unwrap();
         let g: Generated = generate_data(&d, &Settings::default(), "default hives", &GenOpts::default()).unwrap();
-        assert!(g.seed_file.placements.keys().all(|k| !k.starts_with("Kak Hole Beehive")));
+        assert!(g.seed_file.placements.keys().all(|k| !k.starts_with("Kak Bombable Grotto Beehive")));
         let s: Settings = with(&[("shuffle_pots", "all"), ("shuffle_crates", "all")]);
         let g: Generated = generate_data(&d, &s, "pots no hives", &GenOpts::default()).unwrap();
-        assert!(g.seed_file.placements.keys().all(|k| !k.starts_with("Kak Hole Beehive")));
+        assert!(g.seed_file.placements.keys().all(|k| !k.starts_with("Kak Bombable Grotto Beehive")));
     }
 
     #[test]

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logic Graphs</title>
+<link rel="stylesheet" href="node-graph.css">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="palette.css">
+</head><body>
+<div id="bar">
+<button id="browse" aria-haspopup="true" aria-expanded="false" title="Browse: the drawer of enemy kinds, maps, gates and the recent items">Browse</button>
+<span id="crumb" aria-label="where you are">Logic Graphs</span>
+<input id="q" type="search" placeholder="search (press / to focus)" aria-label="search">
+<button id="fbtn" aria-haspopup="true" aria-expanded="false" title="filters: they narrow the search results">Filters</button>
+<span id="achips" aria-label="active filters"></span>
+<span id="cnt">connecting...</span><span id="note"></span>
+</div>
+<div id="fpop" hidden>
+<div class="frow"><label>source <select id="fs" aria-label="source"><option value="">all</option><option value="map">map logic</option><option value="kind">enemy kinds</option><option value="ai">AI graphs</option></select></label>
+<label>map <select id="fm" aria-label="map"></select></label></div>
+<div class="frow"><label><input id="fg" type="checkbox"> has a gate</label>
+<label>verdict <select id="fv" aria-label="gate verdict"><option value="">all</option><option value="REAL GATE">REAL GATE</option><option value="NOT A GATE">NOT A GATE</option><option value="COSMETIC">COSMETIC</option></select></label>
+<label><input id="fd" type="checkbox"> differs from the original</label></div>
+<div class="frow"><label>enemy kind <select id="fe" aria-label="enemy kind"></select></label></div>
+<div class="frow"><span class="lab">node families</span><span id="fchips" aria-label="node class families (a group passes with any node of a chosen family)"></span></div>
+<div class="frow"><label>node class <select id="fk" aria-label="node class"></select></label></div>
+<div class="frow"><button id="clr" title="clear the search and the filters">clear</button></div>
+</div>
+<div id="main">
+<div id="mid"><div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="start">Press / to search, or Browse.</div>
+<div id="tools" role="toolbar" aria-label="graph tools">
+<button id="zin" title="zoom in">+</button><button id="zout" title="zoom out">-</button><button id="fit" title="fit the whole graph">fit</button><button id="relay" title="put every box back where the layout put it">re-layout</button>
+<span class="sep"></span>
+<label class="nb"><input id="nbon" type="checkbox"> only within &plusmn;<input id="nbn" type="number" min="1" max="30" value="3" aria-label="wires around the centre"> wires</label><span id="nbc"></span><span id="nbnote"></span>
+<span class="sep"></span>
+<button id="gdbtn" aria-pressed="true" title="our grey dashed box that joins the nodes reading and writing the same GameData flag; the game has no such wire">GameData box</button>
+<button id="clsbtn" aria-haspopup="true" aria-expanded="false" title="list the nodes of a class family in the details panel">classes</button>
+<span class="sep t-always"></span>
+<button id="findbtn" class="t-always" title="find inside this graph (Ctrl+F)">find</button>
+<button id="mapbtn" class="t-always" aria-pressed="true" title="toggle corner minimap">map</button>
+<button id="diffbtn" class="t-always" aria-pressed="false" title="compare this custom copy's AI graph inline against vanilla" hidden>diff vs vanilla</button>
+<button id="specbtn" class="t-always" title="view and export your mod-design annotations">spec</button>
+</div>
+<div id="gfind" hidden role="search" aria-label="find in graph">
+<input id="gfq" type="search" placeholder="find in graph (Ctrl+F)" aria-label="find in graph">
+<span id="gfcnt"></span>
+<button id="gfprev" title="previous match (Shift+Enter)">&#8593;</button>
+<button id="gfnext" title="next match (Enter)">&#8595;</button>
+<button id="gfclose" title="close (Esc)">&times;</button>
+</div>
+<div id="minimap" aria-label="graph minimap"><svg id="mmsvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div id="cpop" hidden><span class="lab">node classes (click: list them in the details panel)</span><span id="chips"></span></div>
+<div id="hint">drag the background to pan, the wheel to zoom, a box to move it, a frame title to fold it, click a box or a wire for its fields</div>
+<div id="pvbar" aria-label="file types of the enemy kind" hidden></div>
+<div id="rolebar" aria-label="box roles of the gate drawing: click a role to hide or show it" hidden></div>
+<div id="drawer" role="dialog" aria-label="browse" hidden>
+<div id="dtabs" role="tablist"><button id="dt-kinds" role="tab" data-tab="kinds">Enemy kinds</button><button id="dt-maps" role="tab" data-tab="maps">Maps</button><button id="dt-gates" role="tab" data-tab="gates">Gates</button><button id="dt-recent" role="tab" data-tab="recent">Recent</button></div>
+<input id="dq" type="search" placeholder="narrow this list" aria-label="narrow this list">
+<div id="dbody"></div></div>
+<button id="stab" title="show the details card" hidden>details</button>
+</div></div>
+<div id="side" hidden><div id="shead"><span id="stitle">details</span><button id="spin" aria-pressed="false" title="pin the card open">pin</button><button id="scol" title="collapse the card to a tab">&#8250;</button></div><div id="sbody"></div></div>
+</div>
+<div id="specpop" hidden role="dialog" aria-label="mod design spec">
+<div id="spechead"><span>Mod design spec</span><button id="speccopy">copy markdown</button><button id="specclear">clear all</button><button id="specclose">&times;</button></div>
+<div id="specbody"></div>
+</div>
+<script src="node-graph.js"></script>
+<script src="palette.js"></script>
+<script src="packview.js"></script>
+<script src="logic-graphs.js"></script>
+</body></html>

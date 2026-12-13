@@ -40,7 +40,7 @@ function shown(s, v) {
 function tip_content(s, vals) {
   return () => {
     const kids = [h("div", { class: "tiptext" }, s.tip)];
-    const cs = (s.choices || []).filter((c) => c.tip);
+    const cs = (s.choices || []).filter((c) => c.tip && !c.hidden);
     if (s.kind === "choice" && cs.length) kids.push(h("dl", null, cs.map((c) => [h("dt", null, c.label), h("dd", null, c.tip)])));
     if (s.kind === "number") kids.push(h("dl", null, h("dd", null, `From ${shown(s, s.min)} to ${shown(s, max_of(s, vals()))}. Default ${shown(s, s.default)}.`)));
     return kids;
@@ -63,7 +63,7 @@ function choice(s, ctx, terms) {
   const sel = h(
     "select",
     { id: `c_${s.id}`, onchange: () => ctx.set(s.id, sel.value) },
-    s.choices.map((c) => h("option", { value: c.id }, c.label)),
+    s.choices.map((c) => h("option", { value: c.id, hidden: c.hidden === true }, c.label)),
   );
   return {
     label: h("label", { for: `c_${s.id}` }, marked(s.label, terms)),
@@ -124,10 +124,22 @@ function multi(s, ctx, terms) {
   const btn = (text, title, onclick) => h("button", { type: "button", class: "btn small", title, onclick }, text);
   const preset = s.default.length > 0;
   const none = btn(preset ? "None" : "Clear", preset ? "Untick every box" : null, () => store([]));
+  const shuffle = preset
+    ? btn("Shuffle", "Pick a random number of boxes", () => {
+        const pool = [...open];
+        if (!pool.length) return;
+        const n = 1 + Math.floor(Math.random() * pool.length);
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        store(pool.slice(0, n));
+      })
+    : null;
   const all = preset ? btn("All", "Tick every box that can be ticked", () => store([...open])) : null;
   return {
     label: h("span", null, marked(s.label, terms)),
-    after: h("span", null, own ? own.warn : null, count, none, all),
+    after: h("span", null, own ? own.warn : null, count, none, shuffle, all),
     body: grid,
     sync(v, on, vals) {
       have = v;
@@ -143,6 +155,7 @@ function multi(s, ctx, terms) {
       });
       if (own) own.sync(open);
       none.disabled = !on || ticked === 0;
+      if (shuffle) shuffle.disabled = !on || open.size === 0;
       if (all) all.disabled = !on || ticked === open.size;
       count.textContent = `${ticked} of ${open.size} selected`;
     },

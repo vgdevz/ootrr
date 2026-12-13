@@ -44,7 +44,12 @@
             "Market Daytime Balcony Wonderitem 4": "is_child and at_day",
             "Market Daytime Balcony Wonderitem 5": "is_child and at_day",
             "Market Night Balcony Wonderitem 1": "is_child and at_night",
-            "Market Night Balcony Wonderitem 2": "is_child and at_night"
+            "Market Night Balcony Wonderitem 2": "is_child and at_night",
+            "Market Terrace Above Chu Gallery Pot 1": "is_child",
+            "Market Terrace Above Chu Gallery Pot 2": "is_child",
+            "Market Terrace Above Chu Gallery Pot 3": "is_child",
+            # Adult copy in the ruined market; the back alley exit is child only, so it is checked from the square.
+            "Market Back Alley Pot 1": "is_adult"
         },
         "exits": {
             "Market Entrance": "True",
@@ -63,6 +68,10 @@
         "region_name": "Market Back Alley",
         "scene": "Market",
         "hint": "MARKET",
+        "locations": {
+            "Market Back Alley Pot 2": "is_child",
+            "Market Back Alley Pot 3": "is_child"
+        },
         "exits": {
             "Market": "True",
             "Market Bombchu Shop": "at_night",
@@ -112,7 +121,7 @@
         "scene": "Temple of Time",
         "hint": "TEMPLE_OF_TIME",
         "locations": {
-            "Sheik at Temple": "is_adult and (((medallion_gates or prelude_medallion) and Forest_Medallion) or (not medallion_gates and not prelude_medallion and 'Defeat Phantom Ganon'))",
+            "Sheik at Temple": "is_adult and (((medallion_gates or prelude_medallion) and Forest_Medallion) or (not medallion_gates and not prelude_medallion and 'Forest Temple Cleared'))",
             "Master Sword Pedestal": "True",
             "ToT Master Sword": "is_child"
         },

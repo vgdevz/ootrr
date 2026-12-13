@@ -663,7 +663,7 @@ mod tests {
     #[test]
     fn the_file_list_is_complete_and_unique() {
         let v: Vec<String> = files();
-        assert_eq!(v.len(), 26);
+        assert_eq!(v.len(), 33);
         let mut w: Vec<String> = v.clone();
         w.sort();
         w.dedup();

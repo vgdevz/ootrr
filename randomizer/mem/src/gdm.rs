@@ -9,23 +9,23 @@ const MASTER: u64 = 0xdc0;
 const COLLECTED: u64 = 0x1_0000_0000;
 const MAX_CNT: u32 = 65_536;
 const MAX_CAP: u32 = 131_072;
-const MIN_PTR: u64 = 0x10_0000_0000;
+pub(crate) const MIN_PTR: u64 = 0x10_0000_0000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Val {
+pub(crate) enum Val {
     Byte(usize),
     Word(usize),
 }
 
 #[derive(Debug, Clone, Copy)]
-struct Table {
+pub(crate) struct Table {
     off: u64,
     stride: usize,
-    vt: u64,
+    pub(crate) vt: u64,
     val: Val,
 }
 
-const TABLES: [Table; 5] = [
+pub(crate) const TABLES: [Table; 5] = [
     Table { off: 0x170, stride: 0x18, vt: 0x04c2_0658, val: Val::Byte(0x16) },
     Table { off: 0x230, stride: 0x28, vt: 0x04c2_0718, val: Val::Word(0x1c) },
     Table { off: 0x2f0, stride: 0x28, vt: 0x04c2_07d8, val: Val::Word(0x1c) },
@@ -41,7 +41,7 @@ fn r64(b: &[u8], o: usize) -> u64 {
     u64::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3], b[o + 4], b[o + 5], b[o + 6], b[o + 7]])
 }
 
-fn gdm(g: &Game) -> Res<u64> {
+pub(crate) fn gdm(g: &Game) -> Res<u64> {
     let p: u64 = g.u64_at(g.main + GDM_BSS).ok_or_else(|| E::Msg("the game memory could not be read".to_string()))?;
     if p < MIN_PTR || g.u64_at(p) != Some(g.main + GDM_VT) {
         return Err(E::Msg("no game loaded yet".to_string()));

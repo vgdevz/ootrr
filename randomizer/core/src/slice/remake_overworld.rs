@@ -8,15 +8,15 @@ pub const NEW: [&str; 18] = [
     "GV Storms Grotto Lens Chest",
     "GV Octorok Grotto Chest",
     "GC Maze Silver Chest",
-    "Graveyard Dampe Race Low Rupee Chest",
-    "Graveyard Dampe Race High Rupee Chest",
+    "Graveyard Dampe Race Low Rupee Chest (Unshuffled)",
+    "Graveyard Dampe Race High Rupee Chest (Unshuffled)",
     "LH Poe Chest",
     "HF South Poe Chest",
     "HF East Poe Chest",
     "LLR Tower Ledge Chest",
     "HF Storms Grotto Near Kakariko Redead Chest",
     "Kak Windmill Roof Chest",
-    "KF West Ledge Chest",
+    "LW Bridge Bean Chest Above Scrub",
     "SFM Time Block Grotto Chest",
     "ZF Scarecrow Ledge Chest",
 ];
@@ -92,7 +92,7 @@ mod tests {
         let w: World = world(&d).unwrap();
         for n in all() {
             let l: &Loc = d.cat.by_name(n).unwrap();
-            assert_eq!((l.kind.as_str(), l.conf), ("chest", Conf::Forced), "{n}");
+            assert!(l.kind == "chest" && matches!(l.conf, Conf::Forced | Conf::Item), "{n}");
             assert!(w.loc(n).is_some(), "{n}");
             let st: Option<State> = d.state_of(n);
             assert!(st == Some(State::Eligible) || (st == Some(State::Event) && d.event_ok(n) && n.starts_with("Graveyard Dampe Race")), "{n}");
@@ -112,7 +112,7 @@ mod tests {
     fn twin_hashes_are_edited_with_their_chest() {
         let d: Data = Data::load().unwrap();
         // The west ledge chest stands in the Kokiri Forest and the Lost Woods scene files alike.
-        for (n, h) in [("Kak Windmill Roof Chest", 13080955777249750889u64), ("GV Storms Grotto Lens Chest", 6205043616869463865u64), ("KF West Ledge Chest", 17479747339356189279u64)] {
+        for (n, h) in [("Kak Windmill Roof Chest", 13080955777249750889u64), ("GV Storms Grotto Lens Chest", 6205043616869463865u64), ("LW Bridge Bean Chest Above Scrub", 17479747339356189279u64)] {
             let l: &Loc = d.cat.by_name(n).unwrap();
             assert_eq!(l.refs.len(), 2, "{n}");
             assert!(l.refs.iter().any(|r| r.hash == h), "{n}");
@@ -179,34 +179,34 @@ mod tests {
             assert!(!s.loc_access(w.loc(n).unwrap()), "{n}");
         }
         let s: Search = explore(&w, &without(&w, &d, &["Iron Boots"]), &g);
-        assert!(s.loc_access(w.loc("HF Rocks Near Cow Grotto Chest").unwrap()));
-        for (n, r) in [("HF Rocks Near Cow Grotto Chest", "Hyrule Field"), ("LLR Tower Ledge Chest", "LLR Tower"), ("LH Poe Chest", "Lake Hylia")] {
+        assert!(s.loc_access(w.loc("HF Paradox Chest").unwrap()));
+        for (n, r) in [("HF Paradox Chest", "Hyrule Field"), ("LLR Tower Ledge Chest", "LLR Tower"), ("LH Poe Chest", "Lake Hylia")] {
             assert_eq!(w.regions[w.locs[w.loc(n).unwrap()].region].name, r, "{n}");
         }
         let s: Search = explore(&w, &without(&w, &d, &["Progressive Hookshot", "Boomerang", "Slingshot"]), &g);
-        assert!(!s.loc_access(w.loc("Dodongos Cavern GS Vines Above Stairs").unwrap()));
+        assert!(!s.loc_access(w.loc("Dodongos Cavern GS Climbable Wall Above Staircase").unwrap()));
     }
 
     #[test]
-    fn a_child_alone_opens_the_hf_rocks_near_cow_grotto_chest() {
+    fn a_child_alone_cannot_open_the_hf_paradox_chest() {
         let d: Data = Data::load().unwrap();
         let w: World = world(&d).unwrap();
         let g: Vec<ItemId> = vec![w.item("Progressive Strength Upgrade").unwrap(); 3];
         let s: Search = explore(&w, &without(&w, &d, &["Time Travel"]), &g);
         assert!(s.loc_access(w.loc("HF Child Above Drawbridge Wonderitem 1").unwrap()));
-        assert!(!s.loc_access(w.loc("HF Deku Scrub Grotto").unwrap()));
-        assert!(s.loc_access(w.loc("HF Rocks Near Cow Grotto Chest").unwrap()));
+        assert!(!s.loc_access(w.loc("HF Paradox Deku Scrub Grotto").unwrap()));
+        assert!(!s.loc_access(w.loc("HF Paradox Chest").unwrap()));
     }
 
     #[test]
-    fn an_adult_alone_cannot_open_the_hf_rocks_near_cow_grotto_chest() {
+    fn an_adult_alone_cannot_open_the_hf_paradox_chest() {
         let d: Data = Data::load().unwrap();
         let w: World = crate::slice::logic::world_with(&d, &[("starting_age", "adult")]).unwrap();
         let g: Vec<ItemId> = vec![w.item("Progressive Strength Upgrade").unwrap(); 3];
         let s: Search = explore(&w, &without(&w, &d, &["Time Travel"]), &g);
         assert!(s.loc_access(w.loc("HF South Poe Chest").unwrap()));
-        assert!(!s.loc_access(w.loc("HF Deku Scrub Grotto").unwrap()));
-        assert!(!s.loc_access(w.loc("HF Rocks Near Cow Grotto Chest").unwrap()));
+        assert!(!s.loc_access(w.loc("HF Paradox Deku Scrub Grotto").unwrap()));
+        assert!(!s.loc_access(w.loc("HF Paradox Chest").unwrap()));
     }
 
     #[test]

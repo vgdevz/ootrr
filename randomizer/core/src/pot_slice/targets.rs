@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn a_token_from_any_container_is_the_falling_twin_and_every_container_takes_it() {
         let d: Data = Data::load().unwrap();
-        let twins: &str = "KF House of Twins Pot 1";
+        let twins: &str = "KF Outside Know it All House Pot 1";
         let t: Vec<Give> = targets(&d, &seed(&[(twins, "Gold Skulltula Token")])).unwrap();
         assert_eq!(t.len(), 2);
         let files: std::collections::BTreeSet<&str> = t.iter().flat_map(|g| g.files.iter().map(|f| f.as_str())).collect();
@@ -159,15 +159,15 @@ mod tests {
     #[test]
     fn a_placed_beehive_becomes_three_gives_of_the_plain_pickup() {
         let d: Data = Data::load().unwrap();
-        let t: Vec<Give> = targets(&d, &seed(&[("Kak Hole Beehive 1", "Rupees (20)")])).unwrap();
+        let t: Vec<Give> = targets(&d, &seed(&[("Kak Bombable Grotto Beehive 1", "Rupees (20)")])).unwrap();
         assert_eq!(t.len(), 3);
         assert!(t.iter().all(|g| g.kind == Kind::Hive && g.actor == "Obj_Rupee_Red" && g.was.is_empty()));
         assert_eq!(t.iter().map(|g| g.hash).collect::<std::collections::BTreeSet<u64>>().len(), 3);
-        let blue: Vec<Give> = targets(&d, &seed(&[("Kak Hole Beehive 3", "Recovery Heart")])).unwrap();
+        let blue: Vec<Give> = targets(&d, &seed(&[("Kak Bombable Grotto Beehive 3", "Recovery Heart")])).unwrap();
         assert!(blue.iter().all(|g| g.was == "Obj_Rupee_Blue" && g.actor == "Obj_Heart"));
-        let key: Vec<Give> = targets(&d, &seed(&[("Kak Hole Beehive 1", "Megaton Hammer")])).unwrap();
+        let key: Vec<Give> = targets(&d, &seed(&[("Kak Bombable Grotto Beehive 1", "Megaton Hammer")])).unwrap();
         assert!(key.len() == 3 && key.iter().all(|g| g.actor == "Obj_Hammer"));
-        let rock: Vec<Give> = targets(&d, &seed(&[("KF Child Rock 1", "Piece of Heart")])).unwrap();
+        let rock: Vec<Give> = targets(&d, &seed(&[("KF Beside Mido's House Rock 2", "Piece of Heart")])).unwrap();
         assert!(rock.len() == 1 && rock[0].kind == Kind::Rock && rock[0].actor == "Obj_Heart_Piece");
     }
 

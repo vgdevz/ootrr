@@ -3,6 +3,7 @@ use std::path::Path as P;
 
 use crate::ainb::start;
 use crate::bomb_lift;
+use crate::difficulty::{enemy_seals, enemy_shutters, gates};
 use crate::fast;
 use crate::flags_build::LIST_PATH;
 use crate::flow_locations::path_of;
@@ -45,6 +46,15 @@ pub fn list(d: &Data) -> Vec<String> {
     out.extend(SPOTS.iter().map(|s| s.flow.to_string()));
     out.extend(song_models::SONGS.iter().map(|s| song_models::pack_of(s)));
     out.extend(crate::soul_model::sources());
+    out.extend(crate::custom_enemies::sources());
+    for b in gates::SOUL_BARRIERS {
+        out.insert(b.base_pack.to_string());
+    }
+    out.insert(enemy_seals::CHECK_PACK.to_string());
+    out.insert(enemy_seals::TEMPLATE_LOGIC.to_string());
+    out.insert(path_of(enemy_seals::TEMPLATE_FLOW));
+    out.extend(enemy_shutters::DOORS.iter().map(|d| format!("Logic/{}.logic.module.ainb", d.module)));
+    out.extend(crate::enemy_rando::write::drown_packs());
     out.extend(bomb_lift::PACKS.iter().map(|s| bomb_lift::pack_of(s)));
     out.insert(crate::dungeon_credit::POUCH_TABLE.to_string());
     out.insert("Pack/ZsDic.pack.zs".to_string());
@@ -69,6 +79,9 @@ mod tests {
         assert!(l.iter().any(|x| x == TABLE_PATH));
         assert!(l.iter().any(|x| x.starts_with("Banc/")));
         assert!(l.iter().any(|x| x.contains("Enemy_Scrub_Business_Common")));
+        for p in crate::enemy_rando::write::drown_packs() {
+            assert!(l.iter().any(|x| *x == p), "missing {p}");
+        }
         assert!(l.windows(2).all(|w| w[0] < w[1]));
     }
 

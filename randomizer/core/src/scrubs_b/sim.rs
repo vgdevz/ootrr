@@ -447,7 +447,7 @@ mod tests {
     fn the_vanilla_item_placed_back_makes_no_job_and_other_items_do() {
         let d: Data = Data::load().unwrap();
         assert!(jobs(&d, &seed(&[("LW Deku Scrub Grotto Rear", "Deku Seeds (30)"), ("Jabu Jabus Belly Deku Scrub", "Deku Nuts (5)")])).unwrap().is_empty());
-        let j: Vec<Job> = jobs(&d, &seed(&[("LW Deku Scrub Grotto Rear", "Hover Boots"), ("Jabu Jabus Belly Deku Scrub", "Deku Nuts (5)"), ("HF Deku Scrub Grotto", "Lens of Truth")])).unwrap();
+        let j: Vec<Job> = jobs(&d, &seed(&[("LW Deku Scrub Grotto Rear", "Hover Boots"), ("Jabu Jabus Belly Deku Scrub", "Deku Nuts (5)"), ("HF Paradox Deku Scrub Grotto", "Lens of Truth")])).unwrap();
         assert_eq!(j.len(), 1);
         assert_eq!((j[0].sale.entry.as_str(), j[0].sale.actor.as_str(), j[0].sale.price), ("OOTRR_Scrub_LwGrottoRear", "Item_HoverBoot", 30));
         assert_eq!(j[0].sale.flag, "HavePlayedEvent.Enemy_Scrub_Business_DekuStick_01");
@@ -503,7 +503,7 @@ mod tests {
             }
         }
         let used: std::collections::BTreeSet<(String, crate::progressive::Size)> = [("Hookshot".to_string(), crate::progressive::Size::Small)].into_iter().collect();
-        let mut up: Vec<Out> = crate::progressive::stage(&mut rf, &used, None, &[], &[], crate::bombchu_bag::Bag::One).unwrap();
+        let mut up: Vec<Out> = crate::progressive::stage(&mut rf, &used, None, &[], &[], false, crate::bombchu_bag::Bag::One).unwrap();
         assert_eq!(stage_rows(&mut rf, &j, &mut up, false).unwrap(), 2);
         let y: Byml = Byml::parse(&rf.zs.decompress(&up.iter().find(|o| o.path == SETTING_TABLE).unwrap().z).unwrap()).unwrap();
         let ids: Vec<&str> = y.root.as_arr().unwrap().iter().filter_map(|n| n.get("__RowId").and_then(|v| v.as_str())).collect();

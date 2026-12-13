@@ -17,7 +17,7 @@
         "scene": "Haunted Wasteland",
         "hint": "HAUNTED_WASTELAND",
         "locations": {
-            "Wasteland Chest": "has_fire_source or can_use(Bow)",
+            "Wasteland Chest": "can_use(Bow) or can_use(Dins_Fire)",
             "Wasteland Bombchu Salesman": "
                 can_jumpslash and
                 (shuffle_expensive_merchants or not free_bombchu_drops or has_bombchus)",

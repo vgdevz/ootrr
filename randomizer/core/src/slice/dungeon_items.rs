@@ -430,8 +430,8 @@ mod tests {
         assert!(f.iter().all(|(_, v)| *v));
         assert!(f.iter().any(|(n, _)| n == "DungeonInfo.InsideGanonCastle.IsGetBossKey"));
         assert!(f.iter().any(|(n, _)| n == "DungeonInfo.IceCavern.IsGetCompass"));
-        // The Fire Temple loop door and the Water Temple north door start unlocked.
-        assert_eq!(p.start_flags().len(), 26 + 2);
+        // The Fire Temple loop door, the Water Temple north door and the first Forest Temple door start unlocked.
+        assert_eq!(p.start_flags().len(), 26 + 3);
         let d: Data = Data::load().unwrap();
         assert_eq!(start_items(&d, &p).len(), 6);
         let q: Plan = plan(&with(&[("shuffle_mapcompass", "remove")])).unwrap();
@@ -553,6 +553,35 @@ mod tests {
             away += check(&d, &with(&[("shuffle_bosskeys", v)]), &format!("boss {v}"), 3);
         }
         assert!(away > 4, "{away}");
+    }
+
+    #[test]
+    fn own_dungeon_items_in_the_spirit_hand_chests_name_the_spirit_temple() {
+        let d: Data = Data::load().unwrap();
+        let s: Settings = Settings::default();
+        let p: Plan = plan(&s).unwrap();
+        let g: Generated = generate_data(&d, &s, "hand items", &GenOpts::default()).unwrap();
+        let mirror: &str = "Spirit Temple Mirror Shield Chest";
+        let silver: &str = "Spirit Temple Silver Gauntlets Chest";
+        for item in ["Boss Key (Spirit Temple)", "Map (Spirit Temple)", "Compass (Spirit Temple)"] {
+            for hand in [mirror, silver] {
+                let mut f: SeedFile = g.seed_file.clone();
+                let home: String = f.placements.iter().find(|(_, i)| *i == item).map(|(l, _)| l.clone()).unwrap();
+                let was: String = f.placements.get(hand).cloned().unwrap();
+                f.placements.insert(hand.to_string(), item.to_string());
+                f.placements.insert(home, was);
+                let gr: Grants = grants(&d, &f, &p).unwrap();
+                let k: Kind = Kind::of(&d.item(item).unwrap().kind).unwrap();
+                let at = |loc: &str| d.cat.by_name(loc).unwrap().refs.iter().map(|r| r.hash).collect::<Vec<u64>>();
+                if story_chest(&d, hand) {
+                    assert!(at(hand).iter().all(|h| gr.wrapped.contains(h) && !gr.credits.contains_key(h)), "{item} at {hand}");
+                } else {
+                    assert!(at(hand).iter().all(|h| gr.credits.get(h) == Some(&(k, "SpiritTemple"))), "{item} at {hand}");
+                }
+                assert!(gr.skip.contains(&k) && gr.sweep.contains(&k), "{item}");
+            }
+        }
+        assert!(story_chest(&d, silver) && !story_chest(&d, mirror));
     }
 
     #[test]

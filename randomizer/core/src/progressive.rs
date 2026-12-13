@@ -786,7 +786,7 @@ pub struct Built {
     pub grown: usize,
 }
 
-pub fn stage(rf: &mut Romfs, used: &BS<(String, Size)>, scale: Option<(f32, i32)>, kids: &[(String, String)], keys: &[&str], bag: Bag) -> Res<Vec<Out>> {
+pub fn stage(rf: &mut Romfs, used: &BS<(String, Size)>, scale: Option<(f32, i32)>, kids: &[(String, String)], keys: &[&str], native_keys: bool, bag: Bag) -> Res<Vec<Out>> {
     let mut outs: Vec<Out> = Vec::new();
     let mut sizes: BS<Size> = used.iter().map(|u| u.1).collect();
     if !keys.is_empty() {
@@ -804,7 +804,7 @@ pub fn stage(rf: &mut Romfs, used: &BS<(String, Size)>, scale: Option<(f32, i32)
                 }
             }
             if !keys.is_empty() {
-                crate::dungeon_credit::credit_keys(flow, keys, *s == Size::Big)?;
+                crate::dungeon_credit::credit_keys(flow, keys, *s == Size::Big && !native_keys)?;
             }
             if let Some((factor, min)) = scale {
                 scale_waits(&mut bf, factor, min);
@@ -888,7 +888,7 @@ pub fn build(romfs: &P, load: &P, name: &str, plans: &[(String, Vec<u64>)], o: &
             return Err(Error::Msg(format!("no chest with hash {h} and a Drop__DropActor field")));
         }
     }
-    outs.extend(stage(&mut rf, &used, o.scale, &[], &[], Bag::One)?);
+    outs.extend(stage(&mut rf, &used, o.scale, &[], &[], false, Bag::One)?);
     if o.grants {
         let d: Data = Data::load()?;
         let mut gs: Vec<Grant> = Vec::new();

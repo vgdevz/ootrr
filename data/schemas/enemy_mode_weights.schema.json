@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Enemy mode weights",
+  "description": "Draw weight per difficulty rank (1 to 10) for Very Easy, Easy, Hard and Very Hard modes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["very_easy", "easy", "hard", "very_hard"],
+  "$defs": {
+    "rank_weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+      "properties": {
+        "1": { "type": "integer", "minimum": 0 },
+        "2": { "type": "integer", "minimum": 0 },
+        "3": { "type": "integer", "minimum": 0 },
+        "4": { "type": "integer", "minimum": 0 },
+        "5": { "type": "integer", "minimum": 0 },
+        "6": { "type": "integer", "minimum": 0 },
+        "7": { "type": "integer", "minimum": 0 },
+        "8": { "type": "integer", "minimum": 0 },
+        "9": { "type": "integer", "minimum": 0 },
+        "10": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "properties": {
+    "very_easy": { "$ref": "#/$defs/rank_weights" },
+    "easy": { "$ref": "#/$defs/rank_weights" },
+    "hard": { "$ref": "#/$defs/rank_weights" },
+    "very_hard": { "$ref": "#/$defs/rank_weights" }
+  }
+}

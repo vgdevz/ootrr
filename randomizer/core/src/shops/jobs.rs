@@ -18,6 +18,9 @@ pub fn deal(d: &Data, item: &str, tier: Option<&str>, price: i32) -> Res<What> {
     if let Some(p) = crate::dungeon_packs::of(d, item) {
         return Ok(What::Deal { item: p.name(), price, model: None });
     }
+    if item == crate::triforce::ITEM {
+        return Ok(What::Deal { item: crate::triforce_look::PACK.to_string(), price, model: None });
+    }
     // Sold as its pickup, which never goes to the pouch: a second copy is never "full".
     if let Some(p) = d.item(item).and_then(crate::ap::pickup::pick_of_item) {
         return Ok(What::Deal { item: p.pack, price, model: None });
@@ -170,7 +173,7 @@ mod tests {
         assert_eq!(deal(&d, "Progressive Strength Upgrade", Some("Item_Gauntlet_Silver"), 25).unwrap(), What::Deal { item: "Item_Gauntlet_Silver".into(), price: 25, model: None });
         assert!(deal(&d, "Progressive Strength Upgrade", None, 25).is_err());
         assert_eq!(parse(&d, "GC Shop Left Side Bottom Right=Small Key (Forest Temple)@50").unwrap().what, What::Deal { item: "Obj_SmallKey_ForestTemple".into(), price: 50, model: None });
-        assert!(parse(&d, "GC Shop Left Side Bottom Right=Small Key (Treasure Chest Game)@50").is_err());
+        assert_eq!(parse(&d, "GC Shop Left Side Bottom Right=Small Key (Treasure Chest Game)@50").unwrap().what, What::Deal { item: "Obj_TCGKey_Market".into(), price: 50, model: None });
         assert!(parse(&d, "Nowhere=Boomerang@5").is_err());
         assert_eq!(parse(&d, "KF Shop Right Side Bottom Left=Boomerang@0").unwrap().what, What::Deal { item: "Item_Boomerang".into(), price: 0, model: None });
         assert!(parse(&d, "KF Shop Right Side Bottom Left=Boomerang@1000").is_err());

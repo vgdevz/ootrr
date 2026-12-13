@@ -1995,7 +1995,7 @@
       "dynamic_extra": {
         "DefaultDungeonRoomIndex": "5"
       },
-      "location": "Fire Temple Map Chest",
+      "location": "Fire Temple Eye Switch Door Chest",
       "area": "Fire Temple",
       "catalog_conf": "item",
       "catalog_item": "Item_Dungeon_Map",
@@ -2051,7 +2051,7 @@
       "dynamic_extra": {
         "DefaultDungeonRoomIndex": "16"
       },
-      "location": "Fire Temple Compass Chest",
+      "location": "Fire Temple Fire and Boulder Maze Outside Jail Chest",
       "area": "Fire Temple",
       "catalog_conf": "item",
       "catalog_item": "Item_Dungeon_Compass",

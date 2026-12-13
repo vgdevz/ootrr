@@ -24,6 +24,7 @@
   "entrance_shuffle": false,
   "fire_key_layout": "vanilla",
   "fire_loop_door": "locked",
+  "forest_first_door": "locked",
   "fix_broken_drops": false,
   "free_bombchu_drops": false,
   "bombchu_bowling": "vanilla",

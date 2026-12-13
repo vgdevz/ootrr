@@ -284,7 +284,7 @@ mod tests {
             ("Sheik in Ice Cavern", "the Ice Cavern"),
             ("Song from Royal Familys Tomb", "the Graveyard"),
             ("Hideout Gerudo Membership Card", "the Gerudo Fortress"),
-            ("GF Chest", "the Gerudo Fortress"),
+            ("GF Top Chest", "the Gerudo Fortress"),
             ("GF HBA 1500 Points", "the Gerudo Fortress"),
             ("Deku Theater Mask of Truth", "the Lost Woods"),
             ("OGC Great Fairy Reward", "the area outside Ganon's Castle"),
@@ -301,5 +301,5 @@ mod tests {
 
     /// Locations the logic reaches from the neighbouring area. Where they stand, which is what
     /// their name and the catalog say, is what a hint means.
-    const MOVED: [&str; 5] = ["KF West Ledge Chest", "ToT Gossip Stone (Left)", "ToT Gossip Stone (Left-Center)", "ToT Gossip Stone (Right)", "ToT Gossip Stone (Right-Center)"];
+    const MOVED: [&str; 5] = ["LW Bridge Bean Chest Above Scrub", "ToT Gossip Stone (Left)", "ToT Gossip Stone (Left-Center)", "ToT Gossip Stone (Right)", "ToT Gossip Stone (Right-Center)"];
 }

@@ -1,4 +1,4 @@
-//! The Lake Hylia bottle spot ("LH Underwater Item") stays until the child takes it.
+//! The Lake Hylia bottle spot ("LH Ruto's Letter") stays until the child takes it.
 //!
 //! The spot's logic module (HyruleField_LakeHylia_Child_Prefab_9e98) deletes its actor
 //! (Obj_Bottle_Letter_e0d5) once `Get_StoneOfWater_GetRutoLetter` is true. The game sets that flag
@@ -19,7 +19,7 @@ use crate::romfs::Romfs;
 use crate::settings::seed::SeedFile;
 use crate::staging::Out;
 
-pub const LOC: &str = "LH Underwater Item";
+pub const LOC: &str = "LH Ruto's Letter";
 pub const LETTER: &str = "Rutos Letter";
 pub const MODULE: &str = "Logic/HyruleField_LakeHylia_Child_Prefab_9e98.logic.module.ainb";
 pub const SPOT: &str = "Obj_Bottle_Letter_e0d5";

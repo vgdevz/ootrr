@@ -17,8 +17,8 @@ use super::{box_of, cond, is_open, Need, Open, Tally, BOXES, OPEN};
 pub const SEED: &str = "key item locations";
 const MOST: L = L::Deals(crate::shops::plan::MOST);
 const LEAST: L = L::Shuffle;
-const LETTER: &str = "LH Underwater Item";
-const GROTTO: &str = "HF Deku Scrub Grotto";
+const LETTER: &str = "LH Ruto's Letter";
+const GROTTO: &str = "HF Paradox Deku Scrub Grotto";
 const NO_CONTROL: &str = "The page has no switch for it. A preset or Reset all puts it back.";
 const SONGS_PIN: &str = "Songs is on Song locations, so songs stay on song spots, ticked or not.";
 const REWARDS_PIN: &str = "Dungeon Rewards is on End of dungeons, so Stones and Medallions stay at the end of dungeons, ticked or not.";
@@ -57,7 +57,7 @@ fn run(d: &Data, s: &Settings, level: Option<L>, forced: &[String], full: bool) 
     let owned: Option<Data> = crate::slice::generate::seed_data(d, &p, lay.as_ref())?;
     let d: &Data = owned.as_ref().unwrap_or(d);
     let (w, vanilla, pk): (World, Placement, Pick) = shuffled(d, &mut p, lay.as_ref(), SEED)?;
-    let base: Placement = pooled(d, &w, &mut p, &vanilla, &pk.free, SEED)?;
+    let base: Placement = pooled(d, s, &w, &mut p, &vanilla, &pk.free, SEED)?;
     let mut free: Vec<(String, &'static str)> = Vec::with_capacity(pk.free.len());
     for l in pk.free.iter().map(|l: &LocId| &w.locs[*l]).filter(|l| !p.excluded.contains(&l.name)) {
         free.push((l.name.clone(), box_of(d, &l.name)?));

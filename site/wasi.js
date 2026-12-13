@@ -435,6 +435,12 @@ export class Wasi {
           self.stat_to(ptr, f.node);
           return E.OK;
         }),
+        // The page keeps no file times (the music pack cache marks used songs
+        // with set_modified), so setting them is accepted and does nothing.
+        fd_filestat_set_times: now((n) => {
+          this.fd(n);
+          return E.OK;
+        }),
         fd_prestat_get: now((n, ptr) => {
           const f = this.fd(n);
           if (!f.pre) return E.BADF;

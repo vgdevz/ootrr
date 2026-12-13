@@ -1,0 +1,13 @@
+#:schema https://longshot.magicbean.dev/schemas/mod.schema.json
+id = "local/ootrr-test-tool"
+name = "OOTRR Test Tool"
+version = "0.1.0"
+api = "0.1"
+runtime = "js"
+multiplayer = "host"
+entry = "src/main.ts"
+permissions = ["state.read", "state.write", "actors.read", "actors.write", "items.grant"]
+requires = ["actors.damage", "game.flags.get", "game.flags.set", "game.flags.evaluate", "game.flags.enumValue", "items.grant", "player.state.position", "player.setPosition", "world.travel", "world.destinations", "actors.list", "actors.info", "actors.setRotation", "player.state", "player.setAge", "rules.damageTaken.add"]
+
+[game]
+builds = ["*"]

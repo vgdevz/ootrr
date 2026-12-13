@@ -116,6 +116,10 @@
             "LLR Deku Scrub Grotto Left": "can_stun_deku",
             "LLR Deku Scrub Grotto Right": "can_stun_deku",
             "LLR Deku Scrub Grotto Center": "can_stun_deku",
+            "LLR Scrub Grotto Pot 1": "is_child",
+            "LLR Scrub Grotto Pot 2": "is_child",
+            "LLR Scrub Grotto Pot 3": "is_child",
+            "LLR Scrub Grotto Pot 4": "is_child",
             "LLR Grotto Beehive": "can_break_upper_beehive"
         },
         "exits": {
@@ -158,10 +162,10 @@
         "region_name": "HF Inside Fence Grotto",
         "scene": "HF Inside Fence Grotto",
         "events": {
-            "HF Deku Scrub Grotto Adult Visit": "is_adult"
+            "HF Paradox Deku Scrub Grotto Adult Visit": "is_adult"
         },
         "locations": {
-            "HF Deku Scrub Grotto": "is_child and Time_Travel and can_stun_deku and 'HF Deku Scrub Grotto Adult Visit'",
+            "HF Paradox Deku Scrub Grotto": "is_child and Time_Travel and can_stun_deku and 'HF Paradox Deku Scrub Grotto Adult Visit'",
             "HF Inside Fence Grotto Beehive": "can_break_lower_beehive"
         },
         "exits": {
@@ -173,8 +177,9 @@
         "scene": "HF Cow Grotto",
         "locations": {
             "HF Cow Grotto Cow": "has_fire_source and can_play(Eponas_Song)",
-            "HF Cow Grotto Pot 1": "has_fire_source",
-            "HF Cow Grotto Pot 2": "has_fire_source",
+            # The two pots need Bombs (catalog rule, 2026-12-12).
+            "HF Cow Grotto Pot 1": "Bombs",
+            "HF Cow Grotto Pot 2": "Bombs",
             "HF Cow Grotto Gossip Stone": "has_fire_source",
             "Gossip Stone Fairy": "has_fire_source and can_summon_gossip_fairy and has_bottle",
             "Bug Shrub": "has_fire_source and can_cut_shrubs and has_bottle",
@@ -216,7 +221,7 @@
         "region_name": "HF Grotto South of LLR Tower",
         "scene": "HF Grotto South of LLR Tower",
         "locations": {
-            "HF GS Grotto South of LLR Tower": "can_use(Hookshot) or can_use(Boomerang)"
+            "HF GS South Scrub Area Grotto": "can_use(Boomerang) or can_use(Hookshot)"
         },
         "exits": {
             "Hyrule Field": "True"
@@ -232,12 +237,21 @@
         }
     },
     {
+        # Remake-only Song of Storms grotto by the castle moat (Kokiri cover). Its crates sit
+        # about 8 units under water: adult with Iron Boots.
+        "region_name": "HF Tektike Grotto",
+        "scene": "HF Tektike Grotto",
+        "exits": {
+            "Hyrule Field": "True"
+        }
+    },
+    {
         # Bomb grotto south of the field centre with a gossip stone; the adult Gold Skulltula
         # hides in a crate.
         "region_name": "HF South Gossip Stone Grotto",
         "scene": "HF South Gossip Stone Grotto",
         "locations": {
-            "HF GS South Gossip Stone Grotto Crate": "(is_adult and can_break_crate and at('HF South Gossip Stone Grotto', is_child and can_child_attack)) and armed_any"
+            "HF Paradox GS": "(is_adult and can_break_crate and at('HF South Gossip Stone Grotto', is_child and can_child_attack)) and armed_any"
         },
         "exits": {
             "Hyrule Field": "True"
@@ -250,8 +264,8 @@
             "HC GS Storms Grotto": "
                 (can_blast_or_smash or (is_child and logic_castle_storms_gs)) and
                 (can_use(Boomerang) or can_use(Hookshot))",
-            "HC Storms Grotto Pot 1": "can_blast_or_smash",
-            "HC Storms Grotto Pot 2": "can_blast_or_smash",
+            "HC Storms Grotto Pot 1": "Bombs and can_use(Boomerang)",
+            "HC Storms Grotto Pot 2": "Bombs and can_use(Boomerang)",
             "HC Storms Grotto Pot 3": "can_blast_or_smash",
             "HC Storms Grotto Pot 4": "can_blast_or_smash",
             "HC Storms Grotto Gossip Stone": "can_blast_or_smash",

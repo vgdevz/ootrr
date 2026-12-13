@@ -2,6 +2,7 @@ mod ap_host;
 mod api_ap;
 mod api_build;
 mod api_colors;
+mod api_music;
 mod api_fs;
 mod api_generate;
 mod api_info;
@@ -12,11 +13,11 @@ mod api_settings;
 mod api_tracker;
 mod api_validate;
 mod assets;
-mod body;
+pub mod body;
 mod datadir;
 pub mod dev;
 mod e2e;
-mod error;
+pub mod error;
 mod events;
 mod game_source;
 mod game_view;
@@ -24,12 +25,12 @@ mod gen_live;
 mod guard;
 mod icon_store;
 mod jobs;
-mod live;
-mod native_pick;
+pub mod live;
+pub mod native_pick;
 mod pathsafe;
 pub mod opener;
-mod req;
-mod resp;
+pub mod req;
+pub mod resp;
 mod router;
 pub mod server;
 mod state;
@@ -38,7 +39,7 @@ mod token;
 pub mod tracker;
 mod tracker_view;
 mod update;
-mod watch;
+pub mod watch;
 
 pub use server::{DEFAULT_PORT, Handle, Opts, start};
 
@@ -46,7 +47,7 @@ pub use server::{DEFAULT_PORT, Handle, Opts, start};
 pub mod game_input {
     use std::path::Path as P;
 
-    pub use crate::game_source::{Prepared, Source, add_update, prepare};
+    pub use crate::game_source::{Prepared, Side, Source, add_update, prepare};
 
     /// What checking a game folder or package found.
     pub enum Found {

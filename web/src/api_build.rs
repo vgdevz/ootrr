@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use ootrr_core::TITLE_ID;
 use ootrr_core::colors::{self, Colors};
-use ootrr_core::cosmetic::{self, Cosmetics, Music};
+use ootrr_core::cosmetic::{Cosmetics, Music};
 use ootrr_core::sfx::Sfx;
 use ootrr_core::json::Json;
 use ootrr_core::modpack::Host;
@@ -225,7 +225,49 @@ pub fn cosmetics(b: &Json) -> Hr<Cosmetics> {
         }
     }
     let parts: colors::Picks = colors::parse_picks(&pairs).map_err(|e| refuse(&format!("Colors: {e}")))?;
-    Ok(Cosmetics { music, sfx, colors, seed: seed_text, title, icon, parts })
+    let mut custom_music: Option<PB> = custom_music(b, music)?;
+    let music_picks = if music == Music::Silent { Default::default() } else { crate::api_music::picks(b)? };
+    if !music.shuffles() && !music_picks.values().any(|t: &String| t.starts_with(ootrr_core::music_pack::PREFIX)) {
+        custom_music = None;
+    }
+    // Songs are encoded once into the app's data folder, which is usually on the same drive as
+    // the mods folder, so a seed's songs can be hard links to them.
+    let music_cache: Option<PB> = custom_music.as_ref().and_then(|_| crate::datadir::base()).map(|b| b.join("ootrr").join("music-cache"));
+    let n64_rom: Option<PB> = match body::opt_text(b, "n64_rom")?.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(raw) if custom_music.is_some() => {
+            let p: PB = pathsafe::abs(raw)?;
+            if !p.is_file() {
+                return Err(refuse("N64 ROM for music packs: that file does not exist. Pick your Ocarina of Time N64 ROM, or leave it empty."));
+            }
+            Some(p)
+        }
+        _ => None,
+    };
+    let music_blocked = if music == Music::Silent { Default::default() } else { crate::api_music::blocked(b, "music_blocked")? };
+    let battle_music: bool = b.get("battle_music").and_then(|x| x.as_bool()) != Some(false);
+    let fanfares: bool = b.get("fanfares").and_then(|x| x.as_bool()) != Some(false);
+    let now_playing: bool = music != Music::Silent && b.get("now_playing").and_then(|x| x.as_bool()) == Some(true);
+    Ok(Cosmetics { music, sfx, colors, seed: seed_text, title, icon, parts, custom_music, music_cache, n64_rom, music_picks, music_blocked, battle_music, fanfares, now_playing })
+}
+
+/// The folder of WAV/Ogg songs for the music shuffle and the music editor, checked: it exists,
+/// holds a song, and music plays.
+fn custom_music(b: &Json, music: Music) -> Hr<Option<PB>> {
+    let Some(raw) = body::opt_text(b, "custom_music")?.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    let d: PB = pathsafe::abs(raw)?;
+    if !d.is_dir() {
+        return Err(refuse("Custom music folder: that folder does not exist. Pick the folder your .wav or .ogg songs are in, or leave it empty."));
+    }
+    let songs: bool = fs::read_dir(&d).map(|rd| rd.flatten().any(|e| ootrr_core::music_pack::is_song_file(&e.file_name().to_string_lossy()))).unwrap_or(false);
+    if !songs {
+        return Err(refuse("Custom music folder: it has no songs. Put .wav or .ogg songs, or .otr/.o2r music packs, in it."));
+    }
+    if music == Music::Silent {
+        return Err(refuse("Custom music folder: your songs cannot play with No Music. Pick another Music shuffle, or leave the folder empty."));
+    }
+    Ok(Some(d))
 }
 
 /// Whether to draw the item button icon, and why not when another mod in `merge` keeps the
@@ -390,8 +432,8 @@ pub fn run(jobs: &Arc<Jobs>, b: &Json) -> Hr<Json> {
                     }
                 }
                 if p.cos.any() {
-                    c.begin("Write the cosmetic changes");
-                    match cosmetic::apply(&built.root, &romfs, &p.cos) {
+                    c.begin(if p.cos.custom_music.is_some() { "Write the cosmetic changes and encode the songs new to this seed" } else { "Write the cosmetic changes" });
+                    match ootrr_core::now_playing::cosmetics(&built.root, &romfs, &p.cos) {
                         Ok(notes) => {
                             for n in notes {
                                 built.report.push_str(&format!("{n}
@@ -637,6 +679,23 @@ mod tests {
         assert_eq!(p.cos.seed, "tune");
         assert!(plan(&base().with("music", "loud".into())).is_err());
         assert_eq!(plan(&base().with("music", "none".into())).unwrap().cos.music, Music::Silent);
+        let songs: PB = d.join("songs");
+        fs::create_dir_all(&songs).unwrap();
+        let with = |music: &str, dir: &PB| plan(&base().with("music", music.into()).with("custom_music", pathsafe::text(dir).as_str().into()));
+        assert!(with("grouped", &songs).is_err(), "a folder with no songs is refused");
+        fs::write(songs.join("pack.otr"), b"MPQ").unwrap();
+        assert!(with("grouped", &songs).is_ok(), "a music pack is a song file");
+        assert!(plan(&base().with("music", "grouped".into()).with("custom_music", pathsafe::text(&songs).as_str().into()).with("n64_rom", pathsafe::text(&d.join("none.z64")).as_str().into())).is_err(), "a missing ROM is refused");
+        fs::remove_file(songs.join("pack.otr")).unwrap();
+        fs::write(songs.join("Tune.WAV"), b"RIFF").unwrap();
+        assert!(with("none", &songs).is_err(), "songs need music");
+        assert_eq!(with("off", &songs).unwrap().cos.custom_music, None, "with no shuffle and no song picked, the folder is unused");
+        let picked = plan(&base().with("custom_music", pathsafe::text(&songs).as_str().into()).with("music_picks", Json::obj().with("BGM_GoronCity", "BGM_OOTRR_Tune".into()))).unwrap();
+        assert!(picked.cos.custom_music.is_some() && picked.cos.any(), "a picked song needs the folder even with the shuffle off");
+        assert!(plan(&base().with("music_picks", Json::obj().with("Nowhere", "BGM_GoronCity".into()))).is_err());
+        assert!(with("grouped", &d.join("missing")).is_err());
+        assert_eq!(with("anywhere", &songs).unwrap().cos.custom_music, Some(pathsafe::abs(&pathsafe::text(&songs)).unwrap()));
+        assert_eq!(plan(&base().with("music", "grouped".into()).with("custom_music", " ".into())).unwrap().cos.custom_music, None);
         let c: Plan = plan(&base().with("colors", "shared".into())).unwrap();
         assert_eq!(c.cos.colors, Colors::Shared);
         assert!(c.cos.any());

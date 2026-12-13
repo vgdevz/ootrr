@@ -331,7 +331,7 @@ mod tests {
     #[test]
     fn a_default_seed_names_the_vanilla_door_in_the_seed_json() {
         let j: Json = age_of(&sf(&Settings::default()));
-        assert_eq!(j.get("door").and_then(|x| x.as_str()), Some("Clear Dodongo's Cavern and Jabu-Jabu's Belly, then play the Song of Time at the altar."));
+        assert_eq!(j.get("door").and_then(|x| x.as_str()), Some("Defeat King Dodongo and Barinade, then play the Song of Time at the altar."));
     }
 
     #[test]
