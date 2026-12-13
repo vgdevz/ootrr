@@ -10,8 +10,8 @@
         }
     },
     {
-        "region_name": "ZD Storms Grotto",
-        "scene": "ZD Storms Grotto",
+        "region_name": "ZD Grotto",
+        "scene": "ZD Grotto",
         "locations": {
             "Free Fairies": "has_bottle"
         },

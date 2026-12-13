@@ -60,6 +60,7 @@
         or glitch_itemless_forest_escape
         or (glitch_pokey_escape and Deku_Shield and (Kokiri_Sword or Sticks))
         or (glitch_wess_escape and (Kokiri_Sword or Sticks))",
+    "zoras_domain_thawed": "SageOfWater_IsCompleted_Exp",
     "can_plant_bugs": "is_child and Bugs",
     "can_ride_epona": "is_adult and ((Epona and (can_play_ocarina(Eponas_Song) or (can_hover and not shuffle_overworld_entrances))) or (skip_epona_race and can_play_ocarina(Eponas_Song)))",
     "can_stun_deku": "adult_attack or (child_only(Slingshot) or child_only(Boomerang) or child_only(Sticks) or child_only(Kokiri_Sword) or Bombs or can_use(Dins_Fire) or Nuts or child_only(Deku_Shield) or can_use(Megaton_Hammer))",
@@ -128,8 +129,8 @@
             and 'Hideout 3 Torches Jail Carpenter' and 'Hideout 4 Torches Jail Carpenter')
         or (gerudo_fortress == 'fast' and 'Hideout 1 Torch Jail Carpenter')
         or (gerudo_fortress != 'normal' and gerudo_fortress != 'fast')",
-    # Mirror shield does not count because it cannot reflect scrub attack.
-    "has_shield": "(is_adult and Hylian_Shield) or (is_child and Deku_Shield)",
+    # Remake Mirror shield reflects scrub attacks.
+    "has_shield": "(is_adult and Hylian_Shield or Mirror_Shield) or (is_child and Deku_Shield)",
     "can_hit_deku_scrub": "has_shield or can_use(Slingshot) or can_use(Boomerang) or can_use(Bow)",
     # Lets link get into the crouching state
     "can_shield": "(is_adult and (Hylian_Shield or Mirror_Shield)) or (is_child and Deku_Shield)",

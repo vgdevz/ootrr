@@ -4,7 +4,7 @@
         "scene": "Zoras Domain",
         "hint": "ZORAS_DOMAIN",
         "events": {
-            "King Zora Thawed": "is_adult and can_melt_red_ice",
+            "King Zora Thawed": "is_adult and (can_melt_red_ice or Zoras_Domain_Thawed)",
             "Eyeball Frog Access": "
                 is_adult and 'King Zora Thawed' and
                 (((Eyedrops or Eyeball_Frog) and not disable_trade_revert) or
@@ -22,24 +22,22 @@
             "ZD In Front of King Zora Beehive 1": "is_child and can_break_upper_beehive",
             "ZD In Front of King Zora Beehive 2": "is_child and can_break_upper_beehive",
             "ZD Trade Prescription": "'Eyeball Frog Access'",
-            "ZD GS Frozen Waterfall": "
-                is_adult and
-                (Hookshot or Bow or (Magic_Meter and has_adult_sword) or (logic_domain_gs and armed_melee))",
-            "ZD Gossip Stone": "True",
-            "Gossip Stone Fairy": "can_summon_gossip_fairy_without_suns and has_bottle",
-            "Fish Group": "is_child and has_bottle",
+            "ZD GS Frozen Waterfall": "is_adult and Hookshot",
+            "ZD Gossip Stone": "is_child or (is_adult and zoras_domain_thawed)",
+            "Gossip Stone Fairy": "can_summon_gossip_fairy and has_bottle",
+            "Fish Group": "has_bottle and (is_child or (is_adult and zoras_domain_thawed))",
             "Stick Pot": "is_child",
             "Nut Pot": "True"
         },
         "exits": {
             "ZR Behind Waterfall": "True",
-            "Lake Hylia": "is_child and can_dive",
+            "Lake Hylia": "(is_child and can_dive) or (is_adult and zoras_domain_thawed and (can_dive or can_use(Iron_Boots)))",
             "Deliver Rutos Letter Region": "is_child and Rutos_Letter and (zora_fountain == 'closed' or zora_fountain == 'adult')",
             "ZD Behind King Zora": "
                 Deliver_Letter or zora_fountain == 'open' or
                 (is_adult and (zora_fountain == 'adult' or logic_king_zora_skip))",
-            "ZD Shop": "is_child or Blue_Fire",
-            "ZD Storms Grotto": "can_open_storm_grotto"
+            "ZD Shop": "is_child or (is_adult and zoras_domain_thawed)",
+            "ZD Grotto": "can_blast_or_smash"
         }
     },
     {
@@ -54,9 +52,6 @@
         "region_name": "ZD Behind King Zora",
         "scene": "Zoras Domain",
         "hint": "ZORAS_DOMAIN",
-        "locations": {
-            "ZD Behind King Zora Beehive": "is_child and can_break_upper_beehive"
-        },
         "exits": {
             "Zoras Domain": "
                 Deliver_Letter or zora_fountain == 'open' or

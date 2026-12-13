@@ -105,7 +105,7 @@
         },
         "exits": {
             "Deku Tree Basement Ledge": "deku_tree_shortcuts or logic_visible_collisions",
-            "Queen Gohma Boss Room": "deku_tree_shortcuts or here(can_hit_deku_scrub)"
+            "Queen Gohma Boss Room": "deku_tree_shortcuts or has_shield"
         }
     }
 ]
