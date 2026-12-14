@@ -80,6 +80,7 @@ mod versions;
 mod warp;
 mod water;
 mod words;
+mod world_logic;
 mod zone;
 
 use std::net::TcpListener;

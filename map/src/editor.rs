@@ -9,7 +9,7 @@ use ootrr_core::pot_slice::data::Kind;
 
 static WRITE_LOCK: Mx<()> = Mx::new(());
 
-fn write_lock() -> MG<'static, ()> {
+pub(crate) fn write_lock() -> MG<'static, ()> {
     WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -119,6 +119,7 @@ pub fn catalog(override_dir: Option<&P>) -> Res<Json> {
 
     let pots_retire: BS<String> = read_retire_set(&dir, "pots_catalog.json");
     let rocks_retire: BS<String> = read_retire_set(&dir, "rocks_catalog.json");
+    let world_locs: BM<String, crate::world_logic::Placed> = crate::world_logic::all_locations(&dir);
 
     for fname in CATALOG_FILES {
         let p: PB = dir.join(fname);
@@ -155,6 +156,7 @@ pub fn catalog(override_dir: Option<&P>) -> Res<Json> {
                 .filter_map(Json::as_str)
                 .map(|s| s.into())
                 .collect();
+            let wl: Option<&crate::world_logic::Placed> = world_locs.get(name);
             rows.push(
                 Json::obj()
                     .with("file", fname.into())
@@ -164,12 +166,16 @@ pub fn catalog(override_dir: Option<&P>) -> Res<Json> {
                     .with("kind", kind.into())
                     .with("vanilla", s("vanilla").into())
                     .with("item", s("item").into())
+                    .with("via", s("via").into())
                     .with("conf", s("conf").into())
                     .with("grade", s("grade").into())
                     .with("folder", s("folder").into())
                     .with("age", s("age").into())
                     .with("region", s("region").into())
                     .with("rule", s("rule").into())
+                    .with("logic_file", wl.map_or("", |p| p.file.as_str()).into())
+                    .with("logic_region", wl.map_or("", |p| p.region.as_str()).into())
+                    .with("logic_rule", wl.map_or("", |p| p.rule.as_str()).into())
                     .with("ev", Json::Arr(ev))
                     .with("hashes", Json::Arr(hashes))
                     .with("verified", verified.into())
@@ -573,15 +579,41 @@ pub fn create_location(override_dir: Option<&P>, body: &Json) -> Res<Json> {
         row.put("grade", grade.into());
     }
 
+    let pending_logic: Option<crate::world_logic::PendingWrite> = if fname == "locations.json"
+        && let Some(lg) = body.get("logic")
+        && let Some(r_str) = lg.get("rule").and_then(Json::as_str).map(str::trim).filter(|s| !s.is_empty())
+    {
+        let mut req: Json = Json::obj()
+            .with("name", name.into())
+            .with("rule", r_str.into());
+        if let Some(f) = lg.get("file").and_then(Json::as_str).map(str::trim).filter(|s| !s.is_empty()) {
+            req.put("file", f.into());
+        }
+        if let Some(reg) = lg.get("region").and_then(Json::as_str).map(str::trim).filter(|s| !s.is_empty()) {
+            req.put("region", reg.into());
+        }
+        Some(crate::world_logic::prepare_set_rule(&dir, &req)?)
+    } else {
+        None
+    };
+
     let new_idx: usize = locs.len();
     locs.push(row);
     write_catalog_doc(&p, fname, &doc)?;
+    let logic_res: Option<Json> = match pending_logic {
+        Some(pw) => Some(pw.commit()?),
+        None => None,
+    };
 
-    Ok(Json::obj()
+    let mut out: Json = Json::obj()
         .with("file", fname.into())
         .with("idx", Json::Int(new_idx as i64))
         .with("name", name.into())
-        .with("refs", Json::Arr(new_refs)))
+        .with("refs", Json::Arr(new_refs));
+    if let Some(lr) = logic_res {
+        out.put("logic", lr);
+    }
+    Ok(out)
 }
 
 pub fn set_retired(override_dir: Option<&P>, body: &Json) -> Res<Json> {
@@ -832,6 +864,21 @@ fn check_rename(dir: &P, fname: &str, locs: &[Json], idx: usize, new_name: &str)
     Ok(())
 }
 
+fn check_kind_for_file(fname: &str, kind: &str) -> Res<()> {
+    let ok: bool = match fname {
+        "pots_catalog.json" => Kind::of(kind).is_some(),
+        "pots_remake.json" => matches!(Kind::of(kind), Some(Kind::Pot | Kind::Crate | Kind::Flying)),
+        "free_remake.json" => kind == "freestanding",
+        "rocks_catalog.json" => Kind::of(kind).is_some_and(Kind::wild),
+        _ => true,
+    };
+    if ok {
+        Ok(())
+    } else {
+        Err(Error::Msg(format!("{fname} does not support kind '{kind}'")))
+    }
+}
+
 pub fn apply_edits(override_dir: Option<&P>, body: &Json) -> Res<Json> {
     let _guard: MG<'static, ()> = write_lock();
     let dir: PB = data_dir(override_dir).ok_or_else(|| Error::Msg("ootrr data/ folder not found".into()))?;
@@ -862,6 +909,7 @@ pub fn apply_edits(override_dir: Option<&P>, body: &Json) -> Res<Json> {
             continue;
         };
         let mut changed_here: bool = false;
+        let mut renames: Vec<(String, String)> = Vec::new();
         for e in list {
             let Some(idx) = e.get("idx").and_then(Json::as_i64).and_then(|i| usize::try_from(i).ok()) else {
                 continue;
@@ -871,8 +919,40 @@ pub fn apply_edits(override_dir: Option<&P>, body: &Json) -> Res<Json> {
             }
             if let Some(nm) = e.get("name").and_then(Json::as_str).map(str::trim).filter(|s| !s.is_empty()) {
                 check_rename(&dir, &fname, locs, idx, nm)?;
+                let old_nm: &str = locs[idx].get("name").and_then(Json::as_str).unwrap_or("");
+                if fname == "locations.json" && !old_nm.is_empty() && old_nm != nm {
+                    renames.push((old_nm.to_string(), nm.to_string()));
+                }
             }
+            if let Some(k) = e.get("kind").and_then(Json::as_str).map(str::trim).filter(|s| !s.is_empty()) {
+                let cur: &str = locs[idx].get("kind").and_then(Json::as_str).unwrap_or("");
+                if k != cur {
+                    check_kind_for_file(&fname, k)?;
+                }
+            }
+            let is_remake: bool = matches!(fname.as_str(), "pots_remake.json" | "free_remake.json");
             let row: &mut Json = &mut locs[idx];
+            if let Some(v) = e.get("via").and_then(Json::as_str).filter(|s| !s.is_empty()) {
+                if !matches!(v, "drop" | "actor") {
+                    return Err(Error::Msg(format!("invalid via '{v}': expected drop or actor")));
+                }
+                if row.get("via").and_then(Json::as_str) != Some(v) {
+                    if is_remake {
+                        return Err(Error::Msg(format!("refused to change via in {fname}")));
+                    }
+                    row.put("via", v.into());
+                    changed_here = true;
+                }
+            }
+            if let Some(v) = e.get("age").and_then(Json::as_str).filter(|s| !s.is_empty()) {
+                if !matches!(v, "both" | "adult,child" | "child" | "adult") {
+                    return Err(Error::Msg(format!("invalid age '{v}'")));
+                }
+                if row.get("age").and_then(Json::as_str) != Some(v) {
+                    row.put("age", v.into());
+                    changed_here = true;
+                }
+            }
             for field in ["name", "area", "kind", "conf", "grade", "region", "rule", "vanilla", "item"] {
                 if let Some(v) = e.get(field).and_then(Json::as_str) {
                     if !v.is_empty() || matches!(field, "grade" | "region" | "rule" | "item") {
@@ -915,6 +995,9 @@ pub fn apply_edits(override_dir: Option<&P>, body: &Json) -> Res<Json> {
             updated += 1;
         }
         if changed_here {
+            for (old_n, new_n) in &renames {
+                crate::world_logic::rename_unlocked(&dir, old_n, new_n)?;
+            }
             write_catalog_doc(&p, &fname, &doc)?;
             touched.push(fname);
         }
@@ -1117,6 +1200,93 @@ mod tests {
 
         let ok_ed: Json = json::parse(r#"{"edits":[{"file":"locations.json","idx":0,"name":"Pot A2"}]}"#).unwrap();
         assert!(apply_edits(Some(&dir), &ok_ed).is_ok());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn apply_edits_writes_via_age_and_validates() {
+        let dir: PB = std::env::temp_dir().join(format!("ootrr-editor-viaage-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("locations.json"),
+            "{\"format\":1,\"locations\":[\n{\"name\":\"Pot A\",\"area\":\"Kokiri Forest\",\"kind\":\"pot\",\"via\":\"drop\",\"age\":\"both\",\"refs\":[{\"hash\":\"100\",\"files\":[\"a.zs\"]}]}\n]}\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.join("pots_remake.json"),
+            "{\"format\":1,\"locations\":[{\"name\":\"Remake Pot 1\",\"area\":\"Kokiri Forest\",\"kind\":\"pot\",\"via\":\"drop\",\"region\":\"KF\",\"rule\":\"True\",\"refs\":[{\"hash\":\"200\",\"files\":[\"a.zs\"]}]}]}\n",
+        )
+        .unwrap();
+
+        let bad_via: Json = json::parse(r#"{"edits":[{"file":"locations.json","idx":0,"via":"nope"}]}"#).unwrap();
+        assert!(apply_edits(Some(&dir), &bad_via).is_err());
+        let bad_age: Json = json::parse(r#"{"edits":[{"file":"locations.json","idx":0,"age":"elder"}]}"#).unwrap();
+        assert!(apply_edits(Some(&dir), &bad_age).is_err());
+        let remake_via: Json = json::parse(r#"{"edits":[{"file":"pots_remake.json","idx":0,"via":"actor"}]}"#).unwrap();
+        assert!(apply_edits(Some(&dir), &remake_via).is_err());
+        let remake_kind: Json = json::parse(r#"{"edits":[{"file":"pots_remake.json","idx":0,"kind":"chest"}]}"#).unwrap();
+        assert!(apply_edits(Some(&dir), &remake_kind).is_err());
+        let same_kind: Json = json::parse(r#"{"edits":[{"file":"pots_remake.json","idx":0,"kind":"pot","via":"drop"}]}"#).unwrap();
+        assert!(apply_edits(Some(&dir), &same_kind).is_ok());
+
+        let good: Json = json::parse(
+            r#"{"edits":[{"file":"locations.json","idx":0,"via":"actor","age":"adult","vanilla":"Rupee (5)","item":"Obj_Rupee_Blue"}]}"#,
+        )
+        .unwrap();
+        let res: Json = apply_edits(Some(&dir), &good).unwrap();
+        assert_eq!(res.get("updated").and_then(Json::as_i64), Some(1));
+        let saved: Json = json::parse(&fs::read_to_string(dir.join("locations.json")).unwrap()).unwrap();
+        let row: &Json = &saved.get("locations").and_then(Json::as_arr).unwrap()[0];
+        assert_eq!(row.get("via").and_then(Json::as_str), Some("actor"));
+        assert_eq!(row.get("age").and_then(Json::as_str), Some("adult"));
+        assert_eq!(row.get("vanilla").and_then(Json::as_str), Some("Rupee (5)"));
+        assert_eq!(row.get("item").and_then(Json::as_str), Some("Obj_Rupee_Blue"));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn create_location_with_world_logic_and_rename_sync() {
+        let dir: PB = std::env::temp_dir().join(format!("ootrr-editor-wlogic-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("logic/World/Overworld")).unwrap();
+        let loc_init: &str = "{\"format\":1,\"locations\":[\n{\"name\":\"KF Existing\",\"area\":\"Kokiri Forest\",\"kind\":\"chest\",\"refs\":[{\"hash\":\"10\",\"files\":[\"a.zs\"]}]}\n]}\n";
+        fs::write(dir.join("locations.json"), loc_init).unwrap();
+        fs::write(
+            dir.join("logic/World/Overworld/Kokiri Forest.json"),
+            "[\n    {\n        \"region_name\": \"Kokiri Forest\",\n        \"scene\": \"Kokiri Forest\",\n        \"locations\": {\n            \"KF Existing\": \"True\"\n        }\n    }\n]\n",
+        )
+        .unwrap();
+
+        let bad: Json = json::parse(
+            r#"{"file":"locations.json","name":"KF Bad Rule","area":"Kokiri Forest","kind":"chest","folder":"KokiriForest","refs":[{"hash":"20","files":["a.zs"]}],"logic":{"file":"logic/World/Overworld/Kokiri Forest.json","region":"Kokiri Forest","rule":"can_use(Bow and"}}"#,
+        )
+        .unwrap();
+        assert!(create_location(Some(&dir), &bad).is_err());
+        assert_eq!(fs::read_to_string(dir.join("locations.json")).unwrap(), loc_init);
+
+        let good: Json = json::parse(
+            r#"{"file":"locations.json","name":"KF New Check","area":"Kokiri Forest","kind":"chest","folder":"KokiriForest","refs":[{"hash":"20","files":["a.zs"]}],"logic":{"file":"logic/World/Overworld/Kokiri Forest.json","region":"Kokiri Forest","rule":"can_use(Bow) or can_use(Hookshot)"}}"#,
+        )
+        .unwrap();
+        let created: Json = create_location(Some(&dir), &good).unwrap();
+        assert_eq!(created.get("idx").and_then(Json::as_i64), Some(1));
+        let found: Json = crate::world_logic::find(Some(&dir), "KF New Check").unwrap();
+        assert_eq!(found.get("rule").and_then(Json::as_str), Some("can_use(Bow) or can_use(Hookshot)"));
+
+        let cat: Json = catalog(Some(&dir)).unwrap();
+        let rows: &[Json] = cat.get("rows").and_then(Json::as_arr).unwrap();
+        let r: &Json = rows.iter().find(|x| x.get("name").and_then(Json::as_str) == Some("KF New Check")).unwrap();
+        assert_eq!(r.get("logic_region").and_then(Json::as_str), Some("Kokiri Forest"));
+        assert_eq!(r.get("logic_rule").and_then(Json::as_str), Some("can_use(Bow) or can_use(Hookshot)"));
+
+        let ren: Json = json::parse(r#"{"edits":[{"file":"locations.json","idx":1,"name":"KF Renamed Check"}]}"#).unwrap();
+        assert!(apply_edits(Some(&dir), &ren).is_ok());
+        let found2: Json = crate::world_logic::find(Some(&dir), "KF Renamed Check").unwrap();
+        assert_eq!(found2.get("found").and_then(Json::as_bool), Some(true));
+        assert_eq!(found2.get("rule").and_then(Json::as_str), Some("can_use(Bow) or can_use(Hookshot)"));
 
         let _ = fs::remove_dir_all(&dir);
     }

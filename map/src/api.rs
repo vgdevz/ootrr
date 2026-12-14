@@ -877,6 +877,14 @@ impl Api {
                 let ov: Option<PB> = self.current_data_dir();
                 Answer::json(&crate::editor::catalog(ov.as_deref())?)
             }
+            "/api/logic/regions" => {
+                let ov: Option<PB> = self.current_data_dir();
+                Answer::json(&crate::world_logic::regions(ov.as_deref())?)
+            }
+            "/api/logic/location" => {
+                let ov: Option<PB> = self.current_data_dir();
+                Answer::json(&crate::world_logic::find(ov.as_deref(), p("name")?)?)
+            }
             "/api/cross/actor" => {
                 let map: &str = p("map")?;
                 let hash: &str = p("hash")?;
@@ -1131,6 +1139,15 @@ impl Api {
                 }
                 let ov: Option<PB> = self.current_data_dir();
                 let res: Json = crate::editor::update_vanilla(ov.as_deref(), &j)?;
+                self.invalidate_names();
+                Answer::json(&res)
+            }
+            "/api/logic/location" => {
+                if r.head("origin") != Some(own_origin(r).as_str()) {
+                    return Err(Fail::deny("logic edits are accepted from this program's own page only"));
+                }
+                let ov: Option<PB> = self.current_data_dir();
+                let res: Json = crate::world_logic::set_rule(ov.as_deref(), &j)?;
                 self.invalidate_names();
                 Answer::json(&res)
             }
