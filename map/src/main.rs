@@ -34,6 +34,7 @@ mod land;
 mod library;
 mod links;
 mod live;
+mod logic_edit;
 mod maps;
 mod mat;
 mod mesh;
