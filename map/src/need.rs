@@ -1,4 +1,6 @@
 use std::collections::{BTreeMap as BM, BTreeSet as BS};
+use std::fs;
+use std::path::{Path as P, PathBuf as PB};
 
 use ootrr_core::error::{Error, Res};
 use ootrr_core::flow_extra::potion;
@@ -98,6 +100,10 @@ fn rule_text(v: &Lj) -> String {
 
 impl Logic {
     pub fn load() -> Res<Logic> {
+        Self::load_from(None)
+    }
+
+    pub fn load_from(dir: Option<&P>) -> Res<Logic> {
         let mut lg: Logic = Logic { by_name: BM::new(), words: words()? };
         let names: Vec<&str> = world_names();
         let texts: Vec<&str> = world_files::all();
@@ -105,7 +111,15 @@ impl Logic {
             return Err(Error::Msg(format!("{} logic world files are named and {} are read", names.len(), texts.len())));
         }
         for (name, t) in names.into_iter().zip(texts) {
-            for r in parse(t)?.as_arr().unwrap_or(&[]) {
+            let owned: Option<String> = match dir {
+                Some(d) => {
+                    let p: PB = d.join(name);
+                    if p.is_file() { Some(fs::read_to_string(&p)?) } else { None }
+                }
+                None => None,
+            };
+            let src: &str = owned.as_deref().unwrap_or(t);
+            for r in parse(src)?.as_arr().unwrap_or(&[]) {
                 for (n, rule) in obj(r, "locations") {
                     let p: Path = Path { area: text(r, "region_name"), scene: text(r, "scene"), rule: rule_text(rule), src: format!("data/{name}"), layer: "world", ..Path::default() };
                     lg.add(n, p);
@@ -113,7 +127,7 @@ impl Logic {
             }
         }
         lg.skulls()?;
-        lg.spots()?;
+        lg.spots(dir)?;
         lg.overrides()?;
         Ok(lg)
     }
@@ -134,9 +148,16 @@ impl Logic {
         Ok(())
     }
 
-    fn spots(&mut self) -> Res<()> {
+    fn spots(&mut self, dir: Option<&P>) -> Res<()> {
         for (file, t, when, ids) in LAYERS {
-            let d: Lj = parse(t)?;
+            let owned: Option<String> = match dir {
+                Some(d) => {
+                    let p: PB = d.join(file);
+                    if p.is_file() { Some(fs::read_to_string(&p)?) } else { None }
+                }
+                None => None,
+            };
+            let d: Lj = parse(owned.as_deref().unwrap_or(t))?;
             let rock: bool = file == "rocks_catalog.json";
             let gone: Vec<&str> = if rock { rows(&d, "retire").iter().filter_map(Lj::as_str).collect() } else { Vec::new() };
             for r in rows(&d, "locations") {
@@ -280,5 +301,23 @@ mod tests {
         assert!(l.names().any(|n| l.paths(n).len() > 1));
         assert_eq!(l.known(&["", "no such place", "Deku Tree Map Chest"]), Some("Deku Tree Map Chest"));
         assert_eq!(l.paths("no such place").len(), 0);
+    }
+
+    #[test]
+    fn load_from_reads_override_world_file() {
+        let dir: PB = std::env::temp_dir().join(format!("ootrr-need-override-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("logic/World/Overworld")).unwrap();
+        fs::write(
+            dir.join("logic/World/Overworld/Kokiri Forest.json"),
+            "[{\"region_name\":\"Kokiri Forest\",\"scene\":\"Kokiri Forest\",\"locations\":{\"KF Custom Runtime Loc\":\"can_use(Hookshot)\"}}]\n",
+        )
+        .unwrap();
+        let l: Logic = Logic::load_from(Some(&dir)).unwrap();
+        assert_eq!(l.known(&["KF Custom Runtime Loc"]), Some("KF Custom Runtime Loc"));
+        let paths: Vec<Json> = l.paths("KF Custom Runtime Loc");
+        assert_eq!(paths.len(), 1);
+        assert_eq!(paths[0].get("rule").and_then(Json::as_str), Some("can_use(Hookshot)"));
+        let _ = fs::remove_dir_all(&dir);
     }
 }
