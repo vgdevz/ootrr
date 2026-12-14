@@ -110,6 +110,17 @@ mod tests {
     }
 
     #[test]
+    fn every_page_file_is_sent_uncacheable() {
+        let api: Api = Api::new(false, false);
+        for p in ["/", "/index.html", "/app.js", "/graph/node-graph.css", "/graph/logic-graphs.html"] {
+            let req: String = format!("GET {p} HTTP/1.1\r\nHost: 127.0.0.1:1\r\n\r\n");
+            let t: String = String::from_utf8(one(&mut req.as_bytes(), &api)).unwrap();
+            assert!(t.starts_with("HTTP/1.1 200 "), "{p}: {t}");
+            assert!(t.contains("\r\nCache-Control: no-store\r\n"), "{p}");
+        }
+    }
+
+    #[test]
     fn the_server_answers_on_this_computer() {
         let l: TcpListener = listen(0).unwrap();
         let port: u16 = l.local_addr().unwrap().port();

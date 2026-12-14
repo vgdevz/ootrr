@@ -13,8 +13,9 @@ use crate::mat::V3;
 
 pub const ENV: &str = "OOTRR_PLAYTEST_DIR";
 pub const NEEDS_TOOLS: &str = "warp needs the playtest tools folder";
-const GOTO: [&str; 2] = ["panel", "goto.py"];
-const ATTACH: [&str; 2] = ["tools", "attach.py"];
+const GOTO: [&str; 3] = ["tools", "panel", "goto.py"];
+const ATTACH: [&str; 3] = ["tools", "game", "attach.py"];
+const LS4CTL: [&str; 3] = ["tools", "game", "ls4ctl.py"];
 const PYTHON: &str = "python";
 const LIMIT: Dur = Dur::from_secs(240);
 const LOOK_LIMIT: Dur = Dur::from_secs(30);
@@ -25,6 +26,7 @@ const LINE: usize = 300;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Row {
     pub pid: u32,
+    pub server_pid: Option<u32>,
     pub pipe: String,
     pub run: String,
     pub owner: String,
@@ -43,6 +45,7 @@ pub struct Job {
     pub map: String,
     pub at: V3,
     pub teleport: bool,
+    pub spawn_kind: String,
     pub state: State,
     pub line: String,
 }
@@ -86,6 +89,39 @@ pub fn goto_of(tools: &P) -> PB {
 
 pub fn attach_of(tools: &P) -> PB {
     ATTACH.iter().fold(tools.to_path_buf(), |p, s| p.join(s))
+}
+
+pub fn ls4ctl_of(tools: &P) -> PB {
+    LS4CTL.iter().fold(tools.to_path_buf(), |p, s| p.join(s))
+}
+
+pub fn target_flag(target: &str) -> &'static str {
+    if target.starts_with(r"\\.\pipe\") { "--sock" } else { "--run" }
+}
+
+pub fn spawn_command(python: &str, tools: &P, run: &str, kind: &str, at: Option<V3>) -> Vec<String> {
+    let mut v: Vec<String> = vec![
+        python.to_string(),
+        "-I".to_string(),
+        ls4ctl_of(tools).to_string_lossy().into_owned(),
+        target_flag(run).to_string(),
+        run.to_string(),
+        "spawn".to_string(),
+        kind.to_string(),
+    ];
+    if let Some(p) = at {
+        v.push("--at".to_string());
+        v.extend(p.iter().map(|n| format!("{n:.2}")));
+    }
+    v
+}
+
+pub fn meaning_spawn(code: Option<i32>) -> String {
+    match code {
+        Some(0) => "spawned: the game took the spawn command".to_string(),
+        Some(n) => format!("the spawn tool refused or failed (code {n})"),
+        None => "the spawn tool didn't finish, or couldn't be started".to_string(),
+    }
 }
 
 pub fn tools_ok(tools: &P) -> bool {
@@ -167,7 +203,7 @@ pub fn rows(text: &str) -> Result<Vec<Row>, String> {
     let j: Json = json::parse(text).map_err(|e| format!("the game list isn't JSON: {e}"))?;
     let all: &[Json] = j.as_arr().ok_or("the game list isn't a list")?;
     let s = |r: &Json, k: &str| r.get(k).and_then(Json::as_str).unwrap_or("").to_string();
-    Ok(all.iter().filter_map(|r| Some(Row { pid: u32::try_from(r.get("pid")?.as_i64()?).ok()?, pipe: s(r, "pipe"), run: s(r, "run"), owner: s(r, "owner"), user: s(r, "user") })).collect())
+    Ok(all.iter().filter_map(|r| Some(Row { pid: u32::try_from(r.get("pid")?.as_i64()?).ok()?, server_pid: r.get("server_pid").and_then(Json::as_i64).and_then(|v| u32::try_from(v).ok()), pipe: s(r, "pipe"), run: s(r, "run"), owner: s(r, "owner"), user: s(r, "user") })).collect())
 }
 
 fn tail(p: &str) -> &str {
@@ -179,11 +215,21 @@ pub fn manifest_of(run: &str) -> Option<Json> {
 }
 
 const HANDS_ON: &str = "the user's hands-on game";
-const OWN: [&str; 3] = ["USER-GAME marker", "not under the playtest folder", "no folder: the user's game"];
+const OWN: [&str; 4] = ["USER-GAME marker", "not in a session folder under tmp", "not under the playtest folder", "no folder: the user's game"];
 const UNSURE: &str = "cannot tell";
 
 pub fn users(why: &str) -> bool {
     !why.contains(UNSURE) && (why.starts_with(HANDS_ON) || OWN.iter().any(|s| why.contains(s)))
+}
+
+pub fn target(row: &Row) -> String {
+    if !row.run.is_empty() {
+        row.run.clone()
+    } else if row.pipe.starts_with(r"\\.\pipe\") {
+        row.pipe.clone()
+    } else {
+        format!(r"\\.\pipe\{}", tail(&row.pipe))
+    }
 }
 
 pub fn pick(rows: &[Row], pid: u32, manifest: &dyn Fn(&str) -> Option<Json>) -> Result<Row, String> {
@@ -192,10 +238,15 @@ pub fn pick(rows: &[Row], pid: u32, manifest: &dyn Fn(&str) -> Option<Json>) -> 
         return Err("this game isn't known to be the user's own, so it isn't warped from here".to_string());
     }
     if r.run.is_empty() {
-        return Err("the playtest tools hold no run folder for this game, so goto can't reach it".to_string());
+        if r.pipe.is_empty() {
+            return Err("the playtest tools hold no run folder for this game, so goto can't reach it".to_string());
+        }
+        return Ok(r.clone());
     }
     let m: Json = manifest(&r.run).ok_or("the run folder of this game has no readable manifest")?;
-    let same: bool = m.get("pid").and_then(Json::as_i64) == Some(i64::from(r.pid)) && m.get("socket").and_then(Json::as_str).is_some_and(|s| tail(s) == tail(&r.pipe));
+    let mpid: Option<i64> = m.get("pid").and_then(Json::as_i64);
+    let pid_ok: bool = mpid == Some(i64::from(r.pid)) || r.server_pid.is_some_and(|sp| mpid == Some(i64::from(sp)));
+    let same: bool = pid_ok && m.get("socket").and_then(Json::as_str).is_some_and(|s| tail(s) == tail(&r.pipe));
     if !same {
         return Err("the run folder's manifest doesn't name this game's pid and pipe".to_string());
     }
@@ -225,21 +276,33 @@ impl Warps {
     }
 
     pub fn begin(&self, map: &str, at: V3) -> Result<u64, String> {
-        self.begin_as(map, at, false)
+        self.begin_as(map, at, false, "")
     }
 
     pub fn begin_teleport(&self, map: &str) -> Result<u64, String> {
-        self.begin_as(map, [0.0; 3], true)
+        self.begin_as(map, [0.0; 3], true, "")
     }
 
-    fn begin_as(&self, map: &str, at: V3, teleport: bool) -> Result<u64, String> {
+    pub fn begin_spawn(&self, map: &str, at: V3, kind: &str) -> Result<u64, String> {
+        self.begin_as(map, at, false, kind)
+    }
+
+    fn begin_as(&self, map: &str, at: V3, teleport: bool, spawn_kind: &str) -> Result<u64, String> {
         let mut b: MutexGuard<Book> = lock(&self.book);
         if b.jobs.iter().any(|j| j.state == State::Running) {
             return Err("a warp is already running".to_string());
         }
         b.next += 1;
         let id: u64 = b.next;
-        b.jobs.push(Job { id, map: map.to_string(), at, teleport, state: State::Running, line: String::new() });
+        b.jobs.push(Job {
+            id,
+            map: map.to_string(),
+            at,
+            teleport,
+            spawn_kind: spawn_kind.to_string(),
+            state: State::Running,
+            line: String::new(),
+        });
         if b.jobs.len() > KEPT {
             b.jobs.remove(0);
         }
@@ -267,23 +330,26 @@ impl Warps {
             State::Running => ("running", None),
             State::Done(c) => ("done", c),
         };
-        let said: String = match (&j.state, j.teleport) {
-            (State::Running, _) => String::new(),
-            (_, true) => meaning_teleport(code),
-            (_, false) => meaning(code),
+        let said: String = match (&j.state, j.teleport, !j.spawn_kind.is_empty()) {
+            (State::Running, _, _) => String::new(),
+            (_, _, true) => meaning_spawn(code),
+            (_, true, false) => meaning_teleport(code),
+            (_, false, false) => meaning(code),
         };
-        Some(
-            Json::obj()
-                .with("id", Json::Int(j.id as i64))
-                .with("state", state.into())
-                .with("ok", (j.state == State::Done(Some(0))).into())
-                .with("code", code.map(|c| Json::Int(i64::from(c))).unwrap_or(Json::Null))
-                .with("meaning", said.into())
-                .with("line", j.line.as_str().into())
-                .with("teleport", j.teleport.into())
-                .with("map", j.map.as_str().into())
-                .with("at", Json::Arr(j.at.iter().map(|v| Json::Num(*v)).collect())),
-        )
+        let mut out: Json = Json::obj()
+            .with("id", Json::Int(j.id as i64))
+            .with("state", state.into())
+            .with("ok", (j.state == State::Done(Some(0))).into())
+            .with("code", code.map(|c| Json::Int(i64::from(c))).unwrap_or(Json::Null))
+            .with("meaning", said.into())
+            .with("line", j.line.as_str().into())
+            .with("teleport", j.teleport.into())
+            .with("map", j.map.as_str().into())
+            .with("at", Json::Arr(j.at.iter().map(|v| Json::Num(*v)).collect()));
+        if !j.spawn_kind.is_empty() {
+            out = out.with("spawn", j.spawn_kind.as_str().into());
+        }
+        Some(out)
     }
 
     pub fn start(&self, id: u64, argv: Vec<String>) {
@@ -306,7 +372,7 @@ fn pump<R: Read + Send + 'static>(r: R, each: Arc<dyn Fn(&str) + Send + Sync>) -
     })
 }
 
-fn run(argv: &[String], limit: Dur, each: Arc<dyn Fn(&str) + Send + Sync>) -> Result<Option<i32>, String> {
+pub fn run(argv: &[String], limit: Dur, each: Arc<dyn Fn(&str) + Send + Sync>) -> Result<Option<i32>, String> {
     let (first, rest): (&String, &[String]) = argv.split_first().ok_or("no command")?;
     let mut c: std::process::Child = Cmd::new(first).args(rest).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("couldn't start {first}: {e}"))?;
     let readers: Vec<thread::JoinHandle<()>> = c.stdout.take().map(|o| pump(o, Arc::clone(&each))).into_iter().chain(c.stderr.take().map(|o| pump(o, Arc::clone(&each)))).collect();
@@ -516,10 +582,15 @@ mod tests {
         assert!(no(99).contains("no control pipe"));
         assert!(no(11).contains("isn't known to be the user's own"));
         assert!(no(12).contains("isn't known to be the user's own"));
-        assert!(no(13).contains("no run folder"));
+        assert_eq!(pick(&r, 13, &|_| ok("x")).unwrap().pipe, "q");
+        assert!(pick(&[Row { pid: 14, server_pid: None, pipe: String::new(), run: String::new(), owner: String::new(), user: "no folder: the user's game".into() }], 14, &|_| None).unwrap_err().contains("no run folder"));
         assert!(pick(&r, 10, &|_| None).unwrap_err().contains("no readable manifest"));
         assert!(pick(&r, 10, &|_| ok("longshot-control-zz")).unwrap_err().contains("doesn't name"));
         assert!(pick(&r, 10, &|_| manifest(77, "longshot-control-aa")).unwrap_err().contains("doesn't name"));
+        let v4: Row = Row { pid: 10, server_pid: Some(77), pipe: "\\\\.\\pipe\\longshot-control-aa".into(), run: "R1".into(), owner: String::new(), user: "the user's hands-on game (h)".into() };
+        assert_eq!(pick(&[v4], 10, &|_| manifest(77, "longshot-control-aa")).unwrap().pid, 10);
+        let bad_v4: Row = Row { pid: 10, server_pid: Some(78), pipe: "\\\\.\\pipe\\longshot-control-aa".into(), run: "R1".into(), owner: String::new(), user: "the user's hands-on game (h)".into() };
+        assert!(pick(&[bad_v4], 10, &|_| manifest(77, "longshot-control-aa")).unwrap_err().contains("doesn't name"));
     }
 
     #[test]
@@ -527,6 +598,7 @@ mod tests {
         for (t, yes) in [
             ("the user's hands-on game (handson-1)", true),
             ("USER-GAME marker in folder-x: the user's game", true),
+            ("not in a session folder under tmp: the user's own game", true),
             ("not under the playtest folder: the user's own game", true),
             ("no folder: the user's game", true),
             ("", false),
@@ -543,7 +615,7 @@ mod tests {
 
     #[test]
     fn the_reasons_come_in_order_and_a_found_game_is_the_only_yes() {
-        let ok: Result<Row, String> = Ok(Row { pid: 1, pipe: String::new(), run: String::new(), owner: String::new(), user: String::new() });
+        let ok: Result<Row, String> = Ok(Row { pid: 1, server_pid: None, pipe: String::new(), run: String::new(), owner: String::new(), user: String::new() });
         assert_eq!(why_not(false, Some(1), false, Some(&ok)).as_deref(), Some(NEEDS_TOOLS));
         assert!(why_not(true, None, false, Some(&ok)).unwrap().contains("no running game"));
         assert!(why_not(true, Some(1), true, Some(&ok)).unwrap().contains("already running"));
@@ -556,8 +628,8 @@ mod tests {
     fn a_folder_holds_the_tools_only_when_goto_and_attach_are_there() {
         let d: PB = std::env::temp_dir().join(format!("ootrr-map-warp-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
-        fs::create_dir_all(d.join("panel")).unwrap();
-        fs::create_dir_all(d.join("tools")).unwrap();
+        fs::create_dir_all(d.join("tools").join("panel")).unwrap();
+        fs::create_dir_all(d.join("tools").join("game")).unwrap();
         assert!(!tools_ok(&d));
         fs::write(goto_of(&d), "x").unwrap();
         assert!(!tools_ok(&d));
@@ -570,5 +642,25 @@ mod tests {
     fn a_command_that_can_not_start_has_no_exit_code() {
         let none: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_: &str| {});
         assert!(run(&["ootrr-map-no-such-program".to_string()], Dur::from_secs(1), none).is_err());
+    }
+
+    #[test]
+    fn spawn_command_formats_kind_and_optional_at() {
+        let tools: PB = PB::from("T");
+        let plain: Vec<String> = spawn_command("python", &tools, "run1", "Enemy_Amos", None);
+        assert_eq!(plain[0], "python");
+        assert_eq!(plain[1], "-I");
+        assert!(plain[2].ends_with("ls4ctl.py"));
+        assert_eq!(&plain[3..], &["--run", "run1", "spawn", "Enemy_Amos"]);
+        let at: Vec<String> = spawn_command("python", &tools, "run1", "Enemy_Amos", Some([1.5, 2.0, -3.25]));
+        assert_eq!(&at[3..], &["--run", "run1", "spawn", "Enemy_Amos", "--at", "1.50", "2.00", "-3.25"]);
+        let sock: Vec<String> = spawn_command("python", &tools, r"\\.\pipe\longshot-control-aa", "Enemy_Amos", None);
+        assert_eq!(&sock[3..], &["--sock", r"\\.\pipe\longshot-control-aa", "spawn", "Enemy_Amos"]);
+        let w: Warps = Warps::default();
+        let id: u64 = w.begin_spawn("HyruleField_Adult", [1.0, 2.0, 3.0], "Enemy_Amos").unwrap();
+        w.finish(id, Some(0));
+        let j: Json = w.json(id).unwrap();
+        assert_eq!(j.get("spawn").and_then(Json::as_str), Some("Enemy_Amos"));
+        assert_eq!(j.get("ok").and_then(Json::as_bool), Some(true));
     }
 }

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cow clones",
+  "description": "Per-cow actor classes and scene placements for cow shuffle.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "why", "clones"],
+  "properties": {
+    "format": { "type": "integer", "const": 1 },
+    "why": { "type": "string", "minLength": 1 },
+    "clones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["location", "class", "pilot", "spots"],
+        "properties": {
+          "location": { "type": "string", "minLength": 1 },
+          "class": { "type": "string", "minLength": 1 },
+          "pilot": { "type": "boolean" },
+          "spots": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["file", "hash"],
+              "properties": {
+                "file": { "type": "string", "minLength": 1 },
+                "hash": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

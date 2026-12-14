@@ -194,7 +194,7 @@ pub fn stage(rf: &mut Romfs, cat: &Cat, mv: &[Move], edits: &mut Vec<Edited>) ->
 }
 
 pub fn apply(rf: &mut Romfs, seed: &SeedFile, edits: &mut Vec<Edited>) -> Res<Vec<String>> {
-    if seed.entrances.is_empty() {
+    if !seed.entrances.keys().any(|k| !k.starts_with(crate::boss_shuffle::KEY)) {
         return Ok(Vec::new());
     }
     let m: Mode = mode::parse(seed.settings()?.settings.text(mode::SETTING).unwrap_or("off"))?;

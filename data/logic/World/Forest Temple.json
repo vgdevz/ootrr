@@ -12,8 +12,12 @@
         },
         "exits": {
             "SFM Forest Temple Entrance Ledge": "True",
+            # With own dungeon keys the first key door starts unlocked (forest_first_door,
+            # the IsChainLockDoorOpen flag of the door) and one Forest key leaves the pool, so
+            # every later door needs one key less: forest_keys(n).
             "Forest Temple Central Area": "
-                (Small_Key_Forest_Temple, 1) and (adult_attack or can_child_attack or Nuts)",
+                (forest_first_door == 'open' or (Small_Key_Forest_Temple, 1)) and
+                (adult_attack or can_child_attack or Nuts)",
             "Farores Wind Warp": "can_use(Farores_Wind)"
         }
     },
@@ -38,7 +42,7 @@
             "Forest Temple NW Outdoors": "can_play(Song_of_Time) or is_child",
             # The east gate has no eye switch in the remake. Its floor switch is on
             # the courtyard side, so the hall never opens it.
-            "Forest Temple Block Push Room": "(Small_Key_Forest_Temple, 2)",
+            "Forest Temple Block Push Room": "forest_keys(2)",
             "Forest Temple Basement": "
                 (Forest_Temple_Jo_and_Beth and Forest_Temple_Amy_and_Meg) or forest_temple_shortcuts"
         }
@@ -113,9 +117,9 @@
         },
         "exits": {
             "Forest Temple Bow Region": "
-                (Progressive_Strength_Upgrade and (Small_Key_Forest_Temple, 3) and is_adult) and armed_melee",
+                (Progressive_Strength_Upgrade and forest_keys(3) and is_adult) and armed_melee",
             "Forest Temple Straightened Hall": "
-                Progressive_Strength_Upgrade and (Small_Key_Forest_Temple, 3) and can_use(Bow)"
+                Progressive_Strength_Upgrade and forest_keys(3) and can_use(Bow)"
             # Child cannot climb these large blocks
         }
     },
@@ -151,26 +155,26 @@
         "region_name": "Forest Temple Bow Region",
         "dungeon": "Forest Temple",
         "events": {
-            "Forest Temple Jo and Beth": "(Small_Key_Forest_Temple, 4) and can_use(Bow)"
+            "Forest Temple Jo and Beth": "forest_keys(4) and can_use(Bow)"
         },
         "locations": {
             "Forest Temple Bow Chest": "True",
             "Forest Temple Red Poe Chest": "can_use(Bow)",
-            "Forest Temple Blue Poe Chest": "(Small_Key_Forest_Temple, 4) and can_use(Bow)",
+            "Forest Temple Blue Poe Chest": "forest_keys(4) and can_use(Bow)",
             "Forest Temple Upper Stalfos Pot 1": "True",
             "Forest Temple Upper Stalfos Pot 2": "True",
             "Forest Temple Upper Stalfos Pot 3": "True",
             "Forest Temple Upper Stalfos Pot 4": "True",
-            "Forest Temple Blue Poe Room Pot 1": "(Small_Key_Forest_Temple, 4)",
-            "Forest Temple Blue Poe Room Pot 2": "(Small_Key_Forest_Temple, 4)",
-            "Forest Temple Blue Poe Room Pot 3": "(Small_Key_Forest_Temple, 4)"
+            "Forest Temple Blue Poe Room Pot 1": "forest_keys(4)",
+            "Forest Temple Blue Poe Room Pot 2": "forest_keys(4)",
+            "Forest Temple Blue Poe Room Pot 3": "forest_keys(4)"
         },
         "exits": {
             # The Blue Poe room is behind the key door in the Bow room. Its door up to the
             # blue hallway opens once the Blue Poe falls, and her paintings take arrows.
             # (The barred door back to the Red Poe room opens when the Stalfos die:
             # crate::dungeon_fixes. Vanilla only opened it from an eye that arrows hit.)
-            "Forest Temple Frozen Eye Switch Room": "(Small_Key_Forest_Temple, 5) and can_use(Bow)"
+            "Forest Temple Frozen Eye Switch Room": "forest_keys(5) and can_use(Bow)"
         }
     },
     {

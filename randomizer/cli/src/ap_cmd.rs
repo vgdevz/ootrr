@@ -24,7 +24,7 @@ pub fn test_mod(a: &[String]) -> Res<()> {
     let recs: Vec<Record> = actors.iter().enumerate().map(|(i, x)| Record::new(&format!("{:012x}", i + 1), x)).collect::<Res<_>>()?;
     let mut rf: Romfs = Romfs::open(P::new(root))?;
     let mut outs: Vec<Out> = Vec::new();
-    ap::stage(&mut rf, &mut outs, P::new(root), TEST_SEED, &recs, &[], &[], ootrr_core::bombchu_bag::Bag::One)?;
+    ap::stage(&mut rf, &mut outs, P::new(root), TEST_SEED, &recs, &[], &[], ootrr_core::bombchu_bag::Bag::One, &[])?;
     let c: Committed = commit(&mut rf, P::new(load), name, &outs, None)?;
     print!("{}", c.report);
     println!("seed flag {} (set when a new game reaches Kokiri Forest)", markers::seed_flag(TEST_SEED));

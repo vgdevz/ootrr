@@ -97,6 +97,12 @@ pub fn tint_row(r: &mut Node, kind: Kind, project: &str) -> Res<()> {
     Ok(())
 }
 
+pub fn tint_named(y: &mut Byml, name: &str, kind: Kind, project: &str) -> Res<()> {
+    let list: &mut Vec<Node> = y.root.as_arr_mut().ok_or(E::Format("key colours: the actor table is not a row list"))?;
+    let r: &mut Node = list.iter_mut().find(|r| rows::id(r) == Some(name)).ok_or_else(|| E::Msg(format!("key colours: {name} has no actor row")))?;
+    tint_row(r, kind, project)
+}
+
 pub fn add_row(y: &mut Byml, table: &str, t: &Twin) -> Res<()> {
     if rows::find(y, &t.name).is_some() {
         return Err(E::Msg(format!("key colours: {} already has a row in {table}", t.name)));

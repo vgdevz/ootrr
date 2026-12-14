@@ -3,7 +3,7 @@ use std::path::PathBuf as PB;
 
 use crate::byml::{Byml, Node};
 use crate::cow_clone::rows::heap;
-use crate::difficulty::leevers::{current, sized, Made};
+use crate::custom_enemies::leevers::{current, sized, Made};
 use crate::error::{Error as E, Res};
 use crate::flow_locations::dict_id;
 use crate::modpack::Pack;
@@ -18,7 +18,7 @@ use crate::staging::Out;
 use crate::zs;
 
 pub const BASE: &str = "Enemy_Beamos";
-pub const CLASS: &str = "Enemy_Beamos_Temple";
+pub const CLASS: &str = "Enemy_C_Beamos";
 pub const RANGE: f32 = 24.0;
 pub const ANGLE: f32 = 90.0;
 

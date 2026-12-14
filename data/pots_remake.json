@@ -1,7 +1,7 @@
 {
  "format": 1,
  "revision": 2,
- "note": "Identifiers only. Remake only pots, crates and flying pots: placed base actors whose hash no other catalog row holds, that use the drop and saved row of the pot slice (base actor, no Presence flag, no boss door resupply table, a supply row of reset type 88, 280 for flying pots, an own drop or own table of one shipped pickup or no own drop at all). Names are made up for this tool and never change, Archipelago reads them. The adult and the child copy of a spot are two rows. vanilla is the own drop, the item of the own table, else Rupee (1). region is the logic region the spot is added to. Rows 1 to 19 (revision 1) took the one region of every known check in the same dungeon room. Rows of revision 2 collect every region the data offers for the spot (the regions of the known checks with the same DefaultDungeonRoomIndex, the OoTR candidates of the remake research, the OoTR guess of the tracker table, else the known checks within 20 units in the same layer) and take the HARDER one, the region the vanilla playthrough reaches last at the age of the spot. basis says which. rule is the baseline: the age of the layer, can_break_crate for a crate, nothing else, unless every OoTR candidate agrees on one region and rule. These spots hold any item, key items included. A region that is too easy can lock a seed, fix it in data/logic/spot_overrides.json.",
+ "note": "Identifiers only. Remake only pots, crates and flying pots: placed base actors whose hash no other catalog row holds, that use the drop and saved row of the pot slice (base actor, no Presence flag, no boss door resupply table, a supply row of reset type 88, 280 for flying pots, an own drop or own table of one shipped pickup or no own drop at all). Names are made up for this tool and never change, Archipelago reads them (one exception: 2026-12-08 the two Lon Lon Ranch Adult Remake Crates were renamed to HF Storms Grotto Near Moat, where they are). The adult and the child copy of a spot are two rows. vanilla is the own drop, the item of the own table, else Rupee (1). region is the logic region the spot is added to. Rows 1 to 19 (revision 1) took the one region of every known check in the same dungeon room. Rows of revision 2 collect every region the data offers for the spot (the regions of the known checks with the same DefaultDungeonRoomIndex, the OoTR candidates of the remake research, the OoTR guess of the tracker table, else the known checks within 20 units in the same layer) and take the HARDER one, the region the vanilla playthrough reaches last at the age of the spot. basis says which. rule is the baseline: the age of the layer, can_break_crate for a crate, nothing else, unless every OoTR candidate agrees on one region and rule. These spots hold any item, key items included. A region that is too easy can lock a seed, fix it in data/logic/spot_overrides.json.",
  "retire": [],
  "locations": [
   {
@@ -3040,7 +3040,7 @@
    "via": "drop",
    "age": "adult",
    "region": "LH Lab",
-   "rule": "is_adult and can_break_crate",
+   "rule": "is_adult and can_use(Iron_Boots) and can_use(Zora_Tunic) and can_use(Hookshot)",
    "refs": [
     {
      "hash": "16274291912323313727",
@@ -3053,37 +3053,11 @@
     "remake"
    ],
    "grade": "guess",
-   "basis": "nearby check LH GS Lab Crate, took the harder region (sphere 12)"
+   "basis": "2026-12-08 actor check: on the floor of the lab dive tank about 9 under the water, at the LH GS Lab Crate spot; same rule as that crate"
   },
   {
-   "name": "Lake Hylia Child Remake Crate 1",
-   "area": "Lake Hylia",
-   "kind": "crate",
-   "vanilla": "Rupee (1)",
-   "item": "",
-   "conf": "forced",
-   "folder": "HyruleField",
-   "via": "drop",
-   "age": "child",
-   "region": "Lake Hylia",
-   "rule": "is_child and can_break_crate",
-   "refs": [
-    {
-     "hash": "3139014475176937354",
-     "files": [
-      "Banc/HyruleField/HyruleField_Child_Dynamic.bcett.byml.zs"
-     ]
-    }
-   ],
-   "ev": [
-    "remake"
-   ],
-   "grade": "guess",
-   "basis": "nearby check LH GS Bean Patch, nearby check LH GS Lab Wall, took the harder region (sphere 2)"
-  },
-  {
-   "name": "Lon Lon Ranch Adult Remake Crate 1",
-   "area": "Lon Lon Ranch",
+   "name": "HF Storms Grotto Near Moat Adult Remake Crate 1",
+   "area": "Hyrule Field",
    "kind": "crate",
    "vanilla": "Rupee (1)",
    "item": "Obj_Rupee_Green",
@@ -3091,8 +3065,8 @@
    "folder": "HyruleField",
    "via": "drop",
    "age": "adult",
-   "region": "Lon Lon Ranch",
-   "rule": "is_adult and can_break_crate",
+   "region": "HF Storms Grotto Near Moat",
+   "rule": "is_adult and can_use(Iron_Boots) and can_use(Zora_Tunic) and can_use(Hookshot)",
    "refs": [
     {
      "hash": "4706627579492125828",
@@ -3105,11 +3079,11 @@
     "remake"
    ],
    "grade": "guess",
-   "basis": "OoTR candidate LLR Child Crate, took the harder region (sphere 12)"
+   "basis": "2026-12-08 actor check: on the floor of the pool in the Song of Storms grotto by the castle moat (hole at (-98, 146, 17)), about 8 under the water, not in the ranch; renamed from Lon Lon Ranch Adult Remake Crate 1; rule of LH GS Lab Crate, the other crate on a pool floor"
   },
   {
-   "name": "Lon Lon Ranch Adult Remake Crate 2",
-   "area": "Lon Lon Ranch",
+   "name": "HF Storms Grotto Near Moat Adult Remake Crate 2",
+   "area": "Hyrule Field",
    "kind": "crate",
    "vanilla": "Rupee (1)",
    "item": "Obj_Rupee_Green",
@@ -3117,8 +3091,8 @@
    "folder": "HyruleField",
    "via": "drop",
    "age": "adult",
-   "region": "Lon Lon Ranch",
-   "rule": "is_adult and can_break_crate",
+   "region": "HF Storms Grotto Near Moat",
+   "rule": "is_adult and can_use(Iron_Boots) and can_use(Zora_Tunic) and can_use(Hookshot)",
    "refs": [
     {
      "hash": "13942975907881711341",
@@ -3131,85 +3105,7 @@
     "remake"
    ],
    "grade": "guess",
-   "basis": "OoTR candidate LLR Child Crate, took the harder region (sphere 12)"
-  },
-  {
-   "name": "Lon Lon Ranch Child Remake Crate 1",
-   "area": "Lon Lon Ranch",
-   "kind": "crate",
-   "vanilla": "Rupee (1)",
-   "item": "Obj_Rupee_Green",
-   "conf": "forced",
-   "folder": "HyruleField",
-   "via": "drop",
-   "age": "child",
-   "region": "Lon Lon Ranch",
-   "rule": "is_child and can_break_crate",
-   "refs": [
-    {
-     "hash": "4293238463102171135",
-     "files": [
-      "Banc/HyruleField/HyruleField_Child_Dynamic.bcett.byml.zs"
-     ]
-    }
-   ],
-   "ev": [
-    "remake"
-   ],
-   "grade": "likely",
-   "basis": "every OoTR candidate sits in Lon Lon Ranch with the rule is_child and can_break_crate"
-  },
-  {
-   "name": "Lon Lon Ranch Child Remake Crate 2",
-   "area": "Lon Lon Ranch",
-   "kind": "crate",
-   "vanilla": "Rupees (20)",
-   "item": "",
-   "conf": "forced",
-   "folder": "HyruleField",
-   "via": "drop",
-   "age": "child",
-   "region": "Lon Lon Ranch",
-   "rule": "is_child and can_break_crate",
-   "refs": [
-    {
-     "hash": "7249046631724680605",
-     "files": [
-      "Banc/HyruleField/HyruleField_Child_Dynamic.bcett.byml.zs"
-     ]
-    }
-   ],
-   "ev": [
-    "remake"
-   ],
-   "grade": "guess",
-   "basis": "nearby check LLR Child Crate, took the harder region (sphere 2)"
-  },
-  {
-   "name": "Lon Lon Ranch Child Remake Crate 3",
-   "area": "Lon Lon Ranch",
-   "kind": "crate",
-   "vanilla": "Rupee (1)",
-   "item": "Obj_Rupee_Green",
-   "conf": "forced",
-   "folder": "HyruleField",
-   "via": "drop",
-   "age": "child",
-   "region": "Lon Lon Ranch",
-   "rule": "is_child and can_break_crate",
-   "refs": [
-    {
-     "hash": "13505816572168486267",
-     "files": [
-      "Banc/HyruleField/HyruleField_Child_Dynamic.bcett.byml.zs"
-     ]
-    }
-   ],
-   "ev": [
-    "remake"
-   ],
-   "grade": "likely",
-   "basis": "every OoTR candidate sits in Lon Lon Ranch with the rule is_child and can_break_crate"
+   "basis": "2026-12-08 actor check: on the floor of the pool in the Song of Storms grotto by the castle moat (hole at (-98, 146, 17)), about 8 under the water, not in the ranch; renamed from Lon Lon Ranch Adult Remake Crate 2; rule of LH GS Lab Crate, the other crate on a pool floor"
   },
   {
    "name": "Market Guard House Adult Remake Pot 1",

@@ -10,6 +10,7 @@ use crate::files::Files;
 use crate::maps::{self, Cell, Def, Grid};
 use crate::mods::Mod;
 use crate::names::{Names, Scope};
+use crate::surf::{self, Labels};
 use crate::tile;
 
 pub const COMMIT: &str = env!("OOTRR_MAP_COMMIT");
@@ -190,6 +191,8 @@ impl Open {
     }
 
     pub fn tile(&self, cell: Option<Cell>, fs: &mut Files, actors: &mut Actors, guess: bool) -> Res<Vec<u8>> {
-        Ok(tile::pack(&self.ground(cell, fs, actors, guess)?))
+        let g: Ground = self.ground(cell, fs, actors, guess)?;
+        let l: Labels = surf::label(&g, surf::cached(actors, fs), &self.places)?;
+        Ok(tile::pack(&g, &l))
     }
 }

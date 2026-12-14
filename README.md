@@ -33,6 +33,12 @@ OOTRR works with [Archipelago](https://archipelago.gg/) 0.6.7 or newer. You need
 1. **Open my .apootrr file and build**, then unzip the mod into your mods folder.
 2. In the Archipelago Launcher, open **OOTRR Client** and connect.
 
+Starting with fewer or more than three hearts adds or removes heart items in the shuffled pool. Choose pieces, containers, or a seeded random mix; pieces change in groups of four and a preferred type falls back to the other if necessary. Generation reports an error if too few heart or rupee checks are shuffled to make the adjustment. Some checks cannot yet be shuffled, so high starting-heart counts may require different settings or may not be possible.
+
+The Treasure Chest Game, frog bug game, and Death Mountain Crater scrub contribute their heart pieces to that pool only when their respective shuffle options are enabled. The Hyrule Field scrub and the Song of Storms frog reward follow Story and NPC rewards. Supported freestanding heart pieces are shuffled even when Freestanding items is Off; other unshuffled checks keep their vanilla rewards.
+
+New here? Follow the [full tutorial with screenshots](https://docs.google.com/document/d/19bxnx9MBVK9WNcX4B0JpQdvWd249YmhNvEfIP1zRMug/edit?usp=sharing), from installing to playing in Lichii.
+
 ## Install the app
 
 Download the file for your system from the [releases page](https://github.com/ootrando/ootrr/releases) and check it against `SHA256SUMS.txt`.

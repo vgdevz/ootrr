@@ -90,18 +90,25 @@ impl Schema {
         let mut v: Vals = self.defaults();
         let mut warn: Vec<String> = Vec::new();
         let mut trade: Option<bool> = None;
+        let mut mix: Option<crate::enemy_rando::swap_mix::Mix> = None;
         for (k, x) in m {
             match self.get(k) {
                 None if k == crate::open_world::trade_shuffle::OLD.1 => trade = Some(x == &Json::Bool(true)),
+                None if k == crate::enemy_rando::swap_mix::OLD.1 => mix = Some(x.as_str().map(crate::enemy_rando::swap_mix::Mix::from_setting).unwrap_or_default()),
                 None if super::list::retired_id(k) => warn.push(format!("setting {k} was removed, its value is ignored")),
                 None => warn.push(format!("unknown setting {k} ignored")),
                 Some(s) => {
-                    let mut val: Value = Value::from_json(x).map_err(|e| Error::Msg(format!("setting {k}: {e}")))?;
+                    let mut val: Value = crate::enemy_rando::swap_mix::legacy(k, Value::from_json(x).map_err(|e| Error::Msg(format!("setting {k}: {e}")))?);
                     if let Value::Str(old) = &val
                         && k == crate::slice::skulls::SETTING
                         && let Some(n) = crate::slice::skulls::old_value(old)
                     {
                         val = Value::s(n);
+                    }
+                    if let Value::Bool(b) = val
+                        && k == crate::slice::treasure::SETTING
+                    {
+                        val = Value::s(crate::slice::treasure::old_value(b));
                     }
                     s.check(&val)?;
                     v.insert(k.clone(), val);
@@ -110,6 +117,7 @@ impl Schema {
         }
         crate::door_gate::legacy(&mut v, m.iter().any(|(k, _)| k == crate::door_gate::SETTING));
         crate::open_world::trade_shuffle::merge_old(&mut v, trade, &mut warn);
+        crate::enemy_rando::swap_mix::merge_old(&mut v, mix, &mut warn);
         self.normalize(&mut v);
         self.validate(&v)?;
         Ok((v, warn))

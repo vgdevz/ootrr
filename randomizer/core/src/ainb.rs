@@ -26,6 +26,15 @@ pub use view::Input;
 pub const VERSION: u32 = 0x408;
 pub const HDR: usize = 0x74;
 pub const EL: usize = 0x3c;
+pub const ATT_HDR: usize = 16;
+pub const ATT_BLK: usize = 100;
+const ATT_ENDS: [usize; 6] = [56, 64, 72, 80, 88, 96];
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Attachment {
+    pub hdr: [u8; ATT_HDR],
+    pub blk: [u8; ATT_BLK],
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ainb {
@@ -34,6 +43,8 @@ pub struct Ainb {
     pub els: Vec<[u8; EL]>,
     pub params: Vec<Param>,
     pub bb: Vec<u8>,
+    pub att_idx: Vec<u8>,
+    pub atts: Vec<Attachment>,
     pub props: [Vec<u8>; 6],
     pub ins: [Vec<u8>; 6],
     pub outs: [Vec<u8>; 6],
@@ -101,9 +112,7 @@ impl Ainb {
         if r.u32(4)? != VERSION {
             return Err(Error::Format("ainb: unsupported version"));
         }
-        if r.u32(0x18)? != 0 {
-            return Err(Error::Format("ainb: attachments are not supported"));
-        }
+        let na: usize = r.ptr(0x18)?;
         let hdr: [u8; HDR] = arr(r.bytes(0, HDR)?)?;
         let nc: usize = r.ptr(0xc)?;
         let ne: usize = r.ptr(0x10)?;
@@ -122,13 +131,43 @@ impl Ainb {
         }
         let prop: usize = r.ptr(0x2c)?;
         let io: usize = r.ptr(0x34)?;
-        if r.ptr(0x3c)? != prop || r.ptr(0x40)? != prop {
+        let att_at: usize = r.ptr(0x3c)?;
+        let att_idx_at: usize = r.ptr(0x40)?;
+        if att_idx_at > att_at || att_at > prop || (att_at - att_idx_at) % 4 != 0 {
             return Err(Error::Format("ainb: unexpected attachment table position"));
         }
-        let bb: Vec<u8> = r.span(bbp, pp.first().copied().unwrap_or(prop))?.to_vec();
+        let mut att_idx: Vec<u8> = Vec::new();
+        let mut atts: Vec<Attachment> = Vec::new();
+        if na == 0 {
+            if att_at != prop || att_idx_at != prop {
+                return Err(Error::Format("ainb: unexpected attachment table position"));
+            }
+        } else {
+            if att_at + (ATT_HDR + ATT_BLK) * na != prop {
+                return Err(Error::Format("ainb: attachment table size mismatch"));
+            }
+            att_idx = r.span(att_idx_at, att_at)?.to_vec();
+            for k in 0..na {
+                let ah: [u8; ATT_HDR] = arr(r.bytes(att_at + ATT_HDR * k, ATT_HDR)?)?;
+                let poff: usize = u32::from_le_bytes([ah[4], ah[5], ah[6], ah[7]]) as usize;
+                let want: usize = att_at + ATT_HDR * na + ATT_BLK * k;
+                if poff != want {
+                    return Err(Error::Format("ainb: attachment parameter offset mismatch"));
+                }
+                let blk: [u8; ATT_BLK] = arr(r.bytes(poff, ATT_BLK)?)?;
+                let end: usize = poff + ATT_BLK;
+                for o in ATT_ENDS {
+                    if u32::from_le_bytes([blk[o], blk[o + 1], blk[o + 2], blk[o + 3]]) as usize != end {
+                        return Err(Error::Format("ainb: unsupported attachment block layout"));
+                    }
+                }
+                atts.push(Attachment { hdr: ah, blk });
+            }
+        }
+        let bb: Vec<u8> = r.span(bbp, pp.first().copied().unwrap_or(att_idx_at))?.to_vec();
         let mut params: Vec<Param> = Vec::new();
         for i in 0..ne {
-            params.push(Param::parse(&r, pp[i], pp.get(i + 1).copied().unwrap_or(prop))?);
+            params.push(Param::parse(&r, pp[i], pp.get(i + 1).copied().unwrap_or(att_idx_at))?);
         }
         let mut pt: [usize; 6] = [0; 6];
         for k in 0..6 {
@@ -212,6 +251,8 @@ impl Ainb {
             els,
             params,
             bb,
+            att_idx,
+            atts,
             props,
             ins,
             outs,
@@ -243,7 +284,10 @@ impl Ainb {
             pps.push(pos);
             pos += p.size();
         }
-        let prop: usize = pos;
+        let att_idx_at: usize = pos;
+        let att_at: usize = att_idx_at + self.att_idx.len();
+        let na: usize = self.atts.len();
+        let prop: usize = att_at + (ATT_HDR + ATT_BLK) * na;
         let io: usize = prop + 0x18 + self.props.iter().map(|v| v.len()).sum::<usize>();
         let ios: usize = self.ins.iter().map(|v| v.len()).sum::<usize>() + self.outs.iter().map(|v| v.len()).sum::<usize>();
         let after: usize = io + 0x30 + ios;
@@ -270,6 +314,7 @@ impl Ainb {
         let mut h: [u8; HDR] = self.hdr;
         put(&mut h, 0x10, self.els.len());
         put(&mut h, 0x14, self.els.iter().filter(|e| e[build::ROLE] & build::QUERY != 0).count());
+        put(&mut h, 0x18, na);
         put(&mut h, 0x20, bbp);
         put(&mut h, 0x24, at[w + 6]);
         put(&mut h, 0x28, at[w + 5]);
@@ -277,8 +322,8 @@ impl Ainb {
         put(&mut h, 0x30, if self.jump_first { at[0] } else { at[1] });
         put(&mut h, 0x34, io);
         put(&mut h, 0x38, if self.jump_first { at[1] } else { at[0] });
-        put(&mut h, 0x3c, prop);
-        put(&mut h, 0x40, prop);
+        put(&mut h, 0x3c, att_at);
+        put(&mut h, 0x40, att_idx_at);
         put(&mut h, 0x44, if has_exb { at[4] } else { 0 });
         put(&mut h, 0x48, at[w + 3]);
         put(&mut h, 0x4c, at[3]);
@@ -298,6 +343,21 @@ impl Ainb {
         out.extend_from_slice(&self.bb);
         for p in &self.params {
             p.write(&mut out);
+        }
+        out.extend_from_slice(&self.att_idx);
+        for (k, att) in self.atts.iter().enumerate() {
+            let mut ah: [u8; ATT_HDR] = att.hdr;
+            let poff: usize = att_at + ATT_HDR * na + ATT_BLK * k;
+            put(&mut ah, 4, poff);
+            out.extend_from_slice(&ah);
+        }
+        for (k, att) in self.atts.iter().enumerate() {
+            let mut blk: [u8; ATT_BLK] = att.blk;
+            let end: usize = att_at + ATT_HDR * na + ATT_BLK * (k + 1);
+            for o in ATT_ENDS {
+                put(&mut blk, o, end);
+            }
+            out.extend_from_slice(&blk);
         }
         let mut q2: usize = prop + 0x18;
         for k in 0..6 {
@@ -386,6 +446,8 @@ pub(crate) mod tests {
             els: Vec::new(),
             params: Vec::new(),
             bb: vec![0; 0x38],
+            att_idx: Vec::new(),
+            atts: Vec::new(),
             props: std::array::from_fn(|_| Vec::new()),
             ins: std::array::from_fn(|_| Vec::new()),
             outs: std::array::from_fn(|_| Vec::new()),

@@ -1,3 +1,4 @@
+use crate::enemy_rando::swap_plando as ep;
 use crate::error::{Error as E, Res};
 use crate::logic_items::ItemId;
 use crate::world::{LocId, World};
@@ -20,6 +21,23 @@ pub fn parse(s: &str) -> Res<Entry> {
         return Err(E::Msg(format!("plando entry {s:?} needs both a location and an item")));
     }
     Ok(Entry { location: l.to_string(), item: i.to_string() })
+}
+
+pub fn read_file(t: &str) -> Res<(Vec<Entry>, Vec<ep::Entry>)> {
+    let (mut items, mut foes): (Vec<Entry>, Vec<ep::Entry>) = (Vec::new(), Vec::new());
+    let mut enemies: bool = false;
+    for line in t.lines().map(|l| l.trim()).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        if line.eq_ignore_ascii_case(ep::SECTION) {
+            enemies = true;
+        } else if line.eq_ignore_ascii_case(ep::ITEMS) {
+            enemies = false;
+        } else if enemies {
+            foes.push(ep::parse(line)?);
+        } else {
+            items.push(parse(line)?);
+        }
+    }
+    Ok((items, foes))
 }
 
 fn close(names: &mut dyn Iterator<Item = &str>, want: &str) -> Vec<String> {
@@ -88,5 +106,19 @@ mod tests {
         for bad in ["nothing", "=Slingshot", "Place=", " = "] {
             assert!(parse(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_plando_file_reads_item_lines_and_enemy_lines_after_the_enemies_heading() {
+        let t: &str = "# items\nKF Midos Top Left Chest=Slingshot\n\n[enemies]\nBottomOfTheWell:174b4ee636f68a3b=Wallmaster @ 1, 2, 3, 90\n0cd202c9be7130c3=Enemy_Keese\n[items]\nGV Cow=Iron Boots\n";
+        let (items, foes): (Vec<Entry>, Vec<ep::Entry>) = read_file(t).unwrap();
+        assert_eq!(items.iter().map(|e| e.location.as_str()).collect::<Vec<&str>>(), vec!["KF Midos Top Left Chest", "GV Cow"]);
+        assert_eq!(foes.len(), 2);
+        assert_eq!((foes[0].map(), foes[0].hash, foes[0].yaw), ("BottomOfTheWell", 0x174b_4ee6_36f6_8a3b, Some(90.0)));
+        assert_eq!(foes[1].kind, "Enemy_Keese");
+        let none: (Vec<Entry>, Vec<ep::Entry>) = read_file("KF Midos Top Left Chest=Slingshot\n").unwrap();
+        assert!(none.1.is_empty());
+        let e: String = read_file("[enemies]\nKF Midos Top Left Chest=Slingshot\n").unwrap_err().to_string();
+        assert!(e.contains("must look like"), "{e}");
     }
 }

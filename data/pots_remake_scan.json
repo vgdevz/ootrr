@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "game": "oot-remake:924abc193a24f708",
+  "game": "oot-remake:4131b2f9a181cf18",
   "files": [
     "Banc/BottomOfTheWell/BottomOfTheWell_Dynamic.bcett.byml.zs",
     "Banc/BottomOfTheWell/BottomOfTheWell_Static.bcett.byml.zs",
@@ -19,7 +19,6 @@
     "Banc/HyruleCastle/HyruleCastle_Static.bcett.byml.zs",
     "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
     "Banc/HyruleField/HyruleField_Adult_Static.bcett.byml.zs",
-    "Banc/HyruleField/HyruleField_Child_Dynamic.bcett.byml.zs",
     "Banc/IceCavern/IceCavern_Dynamic.bcett.byml.zs",
     "Banc/IceCavern/IceCavern_Static.bcett.byml.zs",
     "Banc/InsideGanonCastle/InsideGanonCastle_Static.bcett.byml.zs",
@@ -394,6 +393,14 @@
       "state": "eligible"
     },
     {
+      "name": "HF Storms Grotto Near Moat Adult Remake Crate 1",
+      "state": "eligible"
+    },
+    {
+      "name": "HF Storms Grotto Near Moat Adult Remake Crate 2",
+      "state": "eligible"
+    },
+    {
       "name": "Hideout 1 Torch Jail Adult Remake Pot 1",
       "state": "eligible"
     },
@@ -487,30 +494,6 @@
     },
     {
       "name": "LH Lab Adult Remake Crate 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Lake Hylia Child Remake Crate 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Lon Lon Ranch Adult Remake Crate 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Lon Lon Ranch Adult Remake Crate 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Lon Lon Ranch Child Remake Crate 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Lon Lon Ranch Child Remake Crate 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Lon Lon Ranch Child Remake Crate 3",
       "state": "eligible"
     },
     {

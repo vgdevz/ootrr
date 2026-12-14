@@ -80,4 +80,17 @@ mod tests {
         assert!(run(&v(&["--decode", "garbage"])).is_err());
         assert!(run(&v(&["--compact"])).is_ok());
     }
+
+    #[test]
+    fn a_presets_folder_with_an_old_checkbox_value_dumps() {
+        let d: std::path::PathBuf = std::env::temp_dir().join(format!("ootrr_dump_old_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let text: &str = r#"{"id":"old","name":"Old","tip":"t","settings":{"enemy_randomizer":true}}"#;
+        std::fs::write(d.join("old.json"), text).unwrap();
+        let dir: String = d.to_string_lossy().into_owned();
+        let r: Res<()> = run(&v(&["--compact", "--presets", &dir]));
+        let _ = std::fs::remove_dir_all(&d);
+        assert!(r.is_ok(), "{r:?}");
+    }
 }

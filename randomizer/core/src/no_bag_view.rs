@@ -832,7 +832,7 @@ mod tests {
             let mut s: Settings = Settings::default();
             crate::slice::pick::shuffle_both(&mut s);
             s.set(crate::qol::chest_anim::SETTING, Value::Bool(fast)).unwrap();
-            s.set(crate::slice::treasure::SETTING, Value::Bool(true)).unwrap();
+            s.set(crate::slice::treasure::SETTING, Value::s(crate::slice::treasure::REWARD)).unwrap();
             let mut g: Generated = generate_data(&d, &s, seed, &GenOpts::default()).unwrap();
             place(&mut g, "KF Midos Bottom Right Chest", "Arrows (10)");
             place(&mut g, "KF Kokiri Sword Chest", "Bombs (20)");

@@ -179,3 +179,28 @@ pub fn edits(d: &Data, seed: &SeedFile, any_fish: bool, npc: &NpcOpts, reveal: b
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::npc_hints::Opts as NpcOpts;
+    use crate::settings::Settings;
+    use crate::slice::tcg_keys::KEY_ITEM;
+    use std::collections::BTreeMap as BM;
+
+    #[test]
+    fn medigoron_with_reveal_on_names_the_treasure_chest_game_key_in_full() {
+        let d: Data = crate::slice::tcg_keys::with(Data::load().unwrap(), true);
+        let m: BM<String, String> = [("GC Medigoron".to_string(), KEY_ITEM.to_string())].into_iter().collect();
+        let seed: SeedFile = SeedFile::new("s", &Settings::default(), "g", m).unwrap();
+        let eds: Vec<Edit> = edits(&d, &seed, false, &NpcOpts::default(), true);
+        let medi: Vec<&Edit> = eds.iter().filter(|e| e.file == crate::prize_text::data::MEDIGORON).collect();
+        let want: String = colored("a Small Key (Treasure Chest Game)");
+        for key in ["Talk_01", "Talk_09", "Talk_02", "Talk_03", "Talk_17", "Talk_18"] {
+            let e: &Edit = medi.iter().find(|e| e.key == key).unwrap_or_else(|| panic!("no Medigoron line {key}: {:?}", medi.iter().map(|e| e.key).collect::<Vec<_>>()));
+            assert!(e.body.contains(&want), "{key}: {}", e.body);
+            assert!(!e.body.contains("the Small Key"), "{key}: {}", e.body);
+            assert!(!e.body.contains(MYSTERY), "{key}: {}", e.body);
+        }
+    }
+}

@@ -1,0 +1,205 @@
+use std::fs;
+use std::path::PathBuf as PB;
+
+use crate::byml::{Byml, Node};
+use crate::cow_clone::rows::heap;
+use crate::difficulty::extras::EXT;
+use crate::error::{Error as E, Res};
+use crate::flow_locations::dict_id;
+use crate::modpack::Pack;
+use crate::pickup_pack::rows::{self, ACTOR_INFO, GAME_ACTOR_INFO, HEAP, ROW_ID};
+use crate::pickup_pack::sizes::{file_size, pack_size};
+use crate::pickup_pack::tag::{Table, TAG};
+use crate::pickup_pack::PACK_DICT;
+use crate::romfs::Romfs;
+use crate::rsizetable::{self, Rst};
+use crate::sarc::{self, Entry};
+use crate::staging::{Out, MARGIN};
+use crate::zs;
+
+pub type Base = fn(&str) -> Option<&'static str>;
+pub type Build = fn(&[Entry], &str, &str) -> Res<Vec<Entry>>;
+
+#[derive(Clone, Debug, Default)]
+pub struct Made {
+    pub outs: Vec<Out>,
+    pub sizes: Vec<(String, u32)>,
+    pub grown: Vec<(String, usize, usize)>,
+}
+
+pub fn pack_of(name: &str) -> String {
+    format!("Pack/Actor/{name}.pack.zs")
+}
+
+pub fn actor_file(name: &str) -> String {
+    format!("Actor/{name}.engine__actor__ActorParam.bgyml")
+}
+
+pub fn perception_file(name: &str) -> String {
+    format!("Component/PerceptionReceiverParam/{name}.game__component__PerceptionReceiverParam.bgyml")
+}
+
+pub fn work(p: &str) -> String {
+    match p.strip_suffix(".bgyml") {
+        Some(s) => format!("Work/{s}.gyml"),
+        None => format!("Work/{p}"),
+    }
+}
+
+pub fn actor_param(base: &str) -> Res<Vec<u8>> {
+    let y: Byml = Byml { root: Node::Map(vec![("$parent".to_string(), Node::Str(work(&actor_file(base)))), ("Components".to_string(), Node::Map(Vec::new()))]), version: 7, big: false };
+    y.write()
+}
+
+pub fn actor_param_with(base: &str, comps: &[(&str, String)]) -> Res<Vec<u8>> {
+    let mut y: Byml = Byml::parse(&actor_param(base)?)?;
+    let c: &mut Node = y.root.get_mut("Components").ok_or(E::Format("custom enemy: the actor file has no Components"))?;
+    for (k, v) in comps {
+        c.set(k, Node::Str(v.clone()));
+    }
+    y.write()
+}
+
+pub fn current(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, p: &str) -> Res<(Vec<u8>, u32)> {
+    let z: Vec<u8> = match have(p) {
+        Some(z) => z,
+        None => rf.read(p)?,
+    };
+    let id: u32 = match dict_id(&z) {
+        Some(i) => i,
+        None => rf.read_opt(p)?.and_then(|b| dict_id(&b)).unwrap_or(crate::staging::BANC_DICT),
+    };
+    Ok((rf.zs.decompress(&z)?, id))
+}
+
+pub fn placed_of(rf: &mut Romfs, outs: &[Out], names: &[&'static str]) -> Res<Vec<&'static str>> {
+    let mut found: Vec<&'static str> = Vec::new();
+    for o in outs.iter().filter(|o| o.path.starts_with("Banc/") && o.path.ends_with(EXT)) {
+        let raw: Vec<u8> = rf.zs.decompress(&o.z)?;
+        for c in names {
+            let n: &[u8] = c.as_bytes();
+            if !found.contains(c) && raw.windows(n.len()).any(|w| w == n) {
+                found.push(c);
+            }
+        }
+    }
+    Ok(found)
+}
+
+fn get<'a>(es: &'a [Entry], p: &str) -> Res<&'a Entry> {
+    es.iter().find(|e| e.name == p).ok_or_else(|| E::Msg(format!("custom enemy: the pack has no {p}, the game files differ")))
+}
+
+pub fn rows(info: &mut Byml, game: &mut Byml, from: &str, class: &str, base_len: usize, len: usize) -> Res<usize> {
+    let mut a: Node = rows::need(info, from, ACTOR_INFO)?.clone();
+    let h: i32 = heap(rows::own_heap(info, from)?, base_len, len)?;
+    let v: Node = match a.get(HEAP) {
+        Some(Node::U32(_)) => Node::U32(h.max(0) as u32),
+        _ => Node::I32(h),
+    };
+    a.set(HEAP, v);
+    a.set(ROW_ID, Node::Str(class.to_string()));
+    let mut g: Node = rows::need(game, from, GAME_ACTOR_INFO)?.clone();
+    g.set(ROW_ID, Node::Str(class.to_string()));
+    if rows::find(info, class).is_some() || rows::find(game, class).is_some() {
+        return Err(E::Msg(format!("custom enemy: the actor tables already hold {class}")));
+    }
+    let i: usize = rows::insert(info, a)?;
+    let j: usize = rows::insert(game, g)?;
+    if i != j {
+        return Err(E::Msg(format!("custom enemy: {class} sits at {i} in the actor table and at {j} in the game actor table")));
+    }
+    Ok(i)
+}
+
+pub fn tags(t: &mut Table, from: &str, class: &str) -> Res<()> {
+    let own: Vec<String> = t.tags_of(from);
+    if own.is_empty() {
+        return Err(E::Msg(format!("custom enemy: {from} has no tag row, the game files differ")));
+    }
+    if t.find(class).is_some() {
+        return Err(E::Msg(format!("custom enemy: the tag table already holds {class}")));
+    }
+    t.insert(class, &own)?;
+    Ok(())
+}
+
+pub fn stage_with(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, classes: &[&str], base_of: Base, build: Build) -> Res<Made> {
+    let mut m: Made = Made::default();
+    let (iraw, iid): (Vec<u8>, u32) = current(rf, have, ACTOR_INFO)?;
+    let (graw, gid): (Vec<u8>, u32) = current(rf, have, GAME_ACTOR_INFO)?;
+    let (traw, tid): (Vec<u8>, u32) = current(rf, have, TAG)?;
+    let mut info: Byml = Byml::parse(&iraw)?;
+    let mut game: Byml = Byml::parse(&graw)?;
+    let mut tag: Table = Table::parse(&traw)?;
+    for class in classes {
+        let from: &str = base_of(class).ok_or_else(|| E::Msg(format!("custom enemy: {class} is not one of the clones")))?;
+        if rf.has(&pack_of(class))? {
+            return Err(E::Msg(format!("custom enemy: the game already ships {class}")));
+        }
+        let bz: Vec<u8> = match have(&pack_of(from)) {
+            Some(z) => z,
+            None => rf.read(&pack_of(from))?,
+        };
+        let braw: Vec<u8> = rf.zs.decompress(&bz)?;
+        let base: Vec<Entry> = sarc::parse(&braw)?;
+        let pid: u32 = dict_id(&bz).unwrap_or(PACK_DICT);
+        let near: Vec<(String, usize)> = base.iter().map(|e| (e.name.clone(), e.data.len())).collect();
+        let es: Vec<Entry> = build(&base, from, class)?;
+        let raw: Vec<u8> = sarc::write(&es)?;
+        let own: String = actor_file(class);
+        m.sizes.push((own.clone(), file_size(rst, &near, &own, get(&es, &own)?.data.len())?));
+        for e in es.iter().filter(|e| rst.get(&e.name).is_some()) {
+            let was: usize = base.iter().find(|b| b.name == e.name).map(|b| b.data.len()).unwrap_or(e.data.len());
+            if e.data.len() > was {
+                m.grown.push((e.name.clone(), was, e.data.len()));
+            }
+        }
+        m.sizes.push((pack_of(class), pack_size(raw.len())?));
+        m.outs.push(Out { path: pack_of(class), z: zs::compress_raw(&raw, Some(pid))?, old: 0, new: raw.len() });
+        rows(&mut info, &mut game, from, class, braw.len(), raw.len())?;
+        tags(&mut tag, from, class)?;
+    }
+    for (p, y, old, id) in [(ACTOR_INFO, &info, iraw.len(), iid), (GAME_ACTOR_INFO, &game, graw.len(), gid)] {
+        let out: Vec<u8> = y.write()?;
+        m.outs.push(Out { path: p.to_string(), z: zs::compress_raw(&out, Some(id))?, old, new: out.len() });
+    }
+    let tout: Vec<u8> = tag.write()?;
+    m.outs.push(Out { path: TAG.to_string(), z: zs::compress_raw(&tout, Some(tid))?, old: traw.len(), new: tout.len() });
+    Ok(m)
+}
+
+pub fn sized(rf: &mut Romfs, t: &mut Rst, m: &Made) -> Res<usize> {
+    let mut n: usize = 0;
+    for (p, sz) in &m.sizes {
+        t.set_size(p, *sz)?;
+        n += 1;
+    }
+    for (p, was, now) in &m.grown {
+        if t.grow(p, *was as u64, *now as u64, MARGIN)?.is_some() {
+            n += 1;
+        }
+    }
+    for o in m.outs.iter().filter(|o| !m.sizes.iter().any(|s| s.0 == o.path) && o.old > 0) {
+        n += crate::staging::grow_out(rf, t, o)?;
+    }
+    Ok(n)
+}
+
+pub fn write_with(rf: &mut Romfs, pk: &Pack, rst: &mut Option<Rst>, classes: &[&str], base_of: Base, build: Build) -> Res<usize> {
+    if classes.is_empty() {
+        return Ok(0);
+    }
+    let root: PB = pk.work.join("romfs");
+    if rst.is_none() {
+        *rst = Some(rsizetable::load(rf)?);
+    }
+    let t: &mut Rst = rst.as_mut().ok_or(E::Format("custom enemy: no size table"))?;
+    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
+    let m: Made = stage_with(rf, &have, t, classes, base_of, build)?;
+    for o in &m.outs {
+        pk.write_romfs(&o.path, &o.z)?;
+    }
+    sized(rf, t, &m)?;
+    Ok(m.outs.len())
+}

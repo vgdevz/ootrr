@@ -86,6 +86,27 @@ pub fn list_eventflows(lib: &Library) -> Vec<(String, Option<usize>)> {
     found.into_iter().collect()
 }
 
+fn file_stem(raw: &str) -> &str {
+    let name: &str = raw.rsplit('/').next().unwrap_or(raw);
+    name.split('.').next().unwrap_or("")
+}
+
+fn pick_event_setting(fc: Option<&str>, tl: Option<&str>, entry: Option<&str>) -> Option<(String, String)> {
+    if let Some(f) = fc {
+        let stem: &str = file_stem(f);
+        if !stem.is_empty() && stem != "DefaultParentEvent" {
+            return Some((stem.to_string(), entry.unwrap_or("").to_string()));
+        }
+    }
+    if let Some(t) = tl {
+        let stem: &str = file_stem(t);
+        if !stem.is_empty() {
+            return Some((stem.to_string(), String::new()));
+        }
+    }
+    None
+}
+
 pub fn event_setting_map(lib: &mut Library) -> HM<String, (String, String)> {
     let mut out: HM<String, (String, String)> = HM::new();
     let files: Vec<String> = lib.fs.list("RSDB").unwrap_or_default();
@@ -100,11 +121,11 @@ pub fn event_setting_map(lib: &mut Library) -> HM<String, (String, String)> {
         let Some(id) = row.get("__RowId").and_then(Node::as_str) else {
             continue;
         };
-        let flow: &str = row.get("FlowName").and_then(Node::as_str).unwrap_or("");
-        let entry: &str = row.get("EntryPointName").and_then(Node::as_str).unwrap_or("");
-        if !flow.is_empty() {
-            let stem: String = flow.rsplit('/').next().unwrap_or(flow).trim_end_matches(".bfevfl").to_string();
-            out.insert(id.to_string(), (stem, entry.to_string()));
+        let fc: Option<&str> = row.get("FlowchartFileName").and_then(Node::as_str);
+        let tl: Option<&str> = row.get("TimelineFileName").and_then(Node::as_str);
+        let entry: Option<&str> = row.get("EntryPointName").and_then(Node::as_str);
+        if let Some((stem, ep)) = pick_event_setting(fc, tl, entry) {
+            out.insert(id.to_string(), (stem, ep));
         }
     }
     out
@@ -421,5 +442,88 @@ mod tests {
             ],
         };
         assert_eq!(extract_flag_param(Some(&c)).as_deref(), Some("IsGetMasterSword"));
+    }
+
+    #[test]
+    fn file_stem_strips_directories_and_first_extension() {
+        assert_eq!(file_stem("Work/Event/EventFlow/GatheringTokenGold.evfc"), "GatheringTokenGold");
+        assert_eq!(file_stem("Work/Event/EventFlow/Dm_FinalBattle_0000.evtm"), "Dm_FinalBattle_0000");
+        assert_eq!(file_stem("Simple.bfevfl.zs"), "Simple");
+        assert_eq!(file_stem("NoExt"), "NoExt");
+        assert_eq!(file_stem(""), "");
+    }
+
+    #[test]
+    fn pick_event_setting_prefers_real_flowchart_then_timeline_and_skips_default_parent() {
+        assert_eq!(
+            pick_event_setting(Some("Work/Event/EventFlow/AllSage.evfc"), None, Some("Navi_GuideSheik_UnderWell")),
+            Some(("AllSage".to_string(), "Navi_GuideSheik_UnderWell".to_string()))
+        );
+        assert_eq!(
+            pick_event_setting(Some("Work/Event/EventFlow/Dm_HrlField_0020.evfc"), Some("Work/Event/EventFlow/Dummy.evtm"), Some("Enter")),
+            Some(("Dm_HrlField_0020".to_string(), "Enter".to_string()))
+        );
+        assert_eq!(
+            pick_event_setting(Some("Work/Event/EventFlow/DefaultParentEvent.evfc"), Some("Work/Event/EventFlow/Dm_FinalBattle_0000.evtm"), Some("IgnoreMe")),
+            Some(("Dm_FinalBattle_0000".to_string(), String::new()))
+        );
+        assert_eq!(
+            pick_event_setting(None, Some("Work/Event/EventFlow/Dm_Test.evtm"), Some("Entry")),
+            Some(("Dm_Test".to_string(), String::new()))
+        );
+        assert_eq!(
+            pick_event_setting(Some("Work/Event/EventFlow/DefaultParentEvent.evfc"), None, Some("Entry")),
+            None
+        );
+        assert_eq!(pick_event_setting(None, None, Some("Entry")), None);
+    }
+
+    #[test]
+    fn event_setting_map_and_graph_resolve_flowchart_and_timeline_ids_from_romfs() {
+        let Some(root): Option<String> = std::env::var("OOTRR_ROMFS").ok().filter(|r| !r.is_empty()) else {
+            return;
+        };
+        let mut lib: Library = Library::open(crate::files::Files::folder(std::path::Path::new(&root)).unwrap(), Vec::new()).unwrap();
+        let es: HM<String, (String, String)> = event_setting_map(&mut lib);
+        assert_eq!(es.len(), 2352);
+        assert_eq!(
+            es.get("NaviGuide_TokenGold_Over10"),
+            Some(&("GatheringTokenGold".to_string(), "NaviGuide_TokenGold_Over10".to_string()))
+        );
+        assert_eq!(
+            es.get("Navi_GuideSheik_UnderWell"),
+            Some(&("AllSage".to_string(), "Navi_GuideSheik_UnderWell".to_string()))
+        );
+        assert_eq!(
+            es.get("Dm_FinalBattle_0002"),
+            Some(&("Dm_FinalBattle_0000".to_string(), String::new()))
+        );
+
+        let gold: Json = eventflow_graph(&mut lib, "NaviGuide_TokenGold_Over10", None).unwrap();
+        assert_eq!(gold.get("file").and_then(Json::as_str), Some("GatheringTokenGold"));
+        let gold_nodes: &[Json] = gold.get("nodes").and_then(Json::as_arr).unwrap();
+        assert!(gold_nodes.iter().any(|n| {
+            let p: Option<&Json> = n.get("params");
+            p.and_then(|o| o.get("entry")).and_then(Json::as_str) == Some("NaviGuide_TokenGold_Over10")
+                && p.and_then(|o| o.get("focused")).and_then(Json::as_bool) == Some(true)
+        }));
+
+        let sheik: Json = eventflow_graph(&mut lib, "Navi_GuideSheik_UnderWell", None).unwrap();
+        assert_eq!(sheik.get("file").and_then(Json::as_str), Some("AllSage"));
+        let sheik_nodes: &[Json] = sheik.get("nodes").and_then(Json::as_arr).unwrap();
+        assert!(sheik_nodes.iter().any(|n| {
+            let p: Option<&Json> = n.get("params");
+            p.and_then(|o| o.get("entry")).and_then(Json::as_str) == Some("Navi_GuideSheik_UnderWell")
+                && p.and_then(|o| o.get("focused")).and_then(Json::as_bool) == Some(true)
+        }));
+
+        let tl: Json = eventflow_graph(&mut lib, "Dm_FinalBattle_0000", None).unwrap();
+        assert_eq!(tl.get("file").and_then(Json::as_str), Some("Dm_FinalBattle_0000"));
+        let tl_nodes: &[Json] = tl.get("nodes").and_then(Json::as_arr).unwrap();
+        assert!(!tl_nodes.is_empty());
+        assert!(tl_nodes.iter().all(|n| {
+            n.get("cls").and_then(Json::as_str) == Some("EventTimeline")
+                && n.get("params").and_then(|p| p.get("focused")).is_none()
+        }));
     }
 }

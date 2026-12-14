@@ -9,6 +9,7 @@ use crate::staging::Out;
 use crate::zs;
 
 pub const PACK: &str = "Pack/Actor/Enemy_IronKnuckle_Silver.pack.zs";
+pub const PACKS: [&str; 4] = [PACK, "Pack/Actor/Enemy_IronKnuckle_Black.pack.zs", "Pack/Actor/Enemy_IronKnuckle_White.pack.zs", "Pack/Actor/Enemy_MiddleBoss_IronKnuckle_Nabooru.pack.zs"];
 pub const SIT: &str = "AI/Enemy_IronKnuckle.action.Sit.module.ainb";
 pub const TABLE: &str = "Component/Blackboard/BlackboardParamTable/Enemy_IronKnuckle.engine__component__BlackboardParamTable.bgyml";
 pub const BOOLS: &str = "BlackboardParamBoolArray";
@@ -119,16 +120,35 @@ pub fn patch_entries(es: &mut [Entry]) -> Res<()> {
     Ok(())
 }
 
-pub fn stage(rf: &mut Romfs, have: crate::qol::Have) -> Res<Out> {
+pub fn done(rf: &mut Romfs, have: crate::qol::Have) -> Res<bool> {
     let z: Vec<u8> = match have(PACK) {
         Some(b) => b,
-        None => rf.read(PACK)?,
+        None => return Ok(false),
+    };
+    let es: Vec<Entry> = sarc::parse(&rf.zs.decompress(&z)?)?;
+    let t: &Entry = es.iter().find(|e| e.name == TABLE).ok_or(Error::Format("knight wake: the knight pack is missing its blackboard"))?;
+    let y: Byml = Byml::parse(&t.data)?;
+    Ok(y.root.get(BOOLS).and_then(Node::as_arr).is_some_and(|l| l.iter().any(|r| r.get("BBKey").and_then(Node::as_str) == Some(KEY))))
+}
+
+pub fn stage_one(rf: &mut Romfs, have: crate::qol::Have, p: &str) -> Res<Out> {
+    let z: Vec<u8> = match have(p) {
+        Some(b) => b,
+        None => rf.read(p)?,
     };
     let raw: Vec<u8> = rf.zs.decompress(&z)?;
     let mut es: Vec<Entry> = sarc::parse(&raw)?;
     patch_entries(&mut es)?;
     let out: Vec<u8> = sarc::write(&es)?;
-    Ok(Out { path: PACK.to_string(), old: raw.len(), new: out.len(), z: zs::compress_raw(&out, zs::dict_of(&z))? })
+    Ok(Out { path: p.to_string(), old: raw.len(), new: out.len(), z: zs::compress_raw(&out, zs::dict_of(&z))? })
+}
+
+pub fn stage(rf: &mut Romfs, have: crate::qol::Have) -> Res<Vec<Out>> {
+    let mut outs: Vec<Out> = Vec::new();
+    for p in PACKS {
+        outs.push(stage_one(rf, have, p)?);
+    }
+    Ok(outs)
 }
 
 #[cfg(test)]
@@ -218,8 +238,9 @@ mod tests {
         let mut rf: Romfs = Romfs::open(&root).unwrap();
         let was: Vec<Entry> = sarc::parse(&rf.read_zs(PACK).unwrap()).unwrap();
         let old: Ainb = Ainb::parse(&sarc::get(&was, SIT).unwrap().data).unwrap();
-        let out: Out = stage(&mut rf, &none).unwrap();
-        assert_eq!(out.path, PACK);
+        let outs: Vec<Out> = stage(&mut rf, &none).unwrap();
+        assert_eq!(outs.iter().map(|o| o.path.as_str()).collect::<Vec<&str>>(), PACKS.to_vec());
+        let out: &Out = &outs[0];
         let now: Vec<Entry> = sarc::parse(&rf.zs.decompress(&out.z).unwrap()).unwrap();
         let changed: Vec<&str> = now.iter().filter(|e| sarc::get(&was, &e.name).is_none_or(|w| w.data != e.data)).map(|e| e.name.as_str()).collect();
         assert_eq!(changed.len(), 2);
@@ -249,14 +270,43 @@ mod tests {
     }
 
     #[test]
-    fn the_other_knights_are_not_touched() {
+    fn every_knight_pack_that_holds_the_two_files_gets_the_same_two_files() {
         let Some(root) = dump() else {
             eprintln!("skipped: set OOTRR_ROMFS");
             return;
         };
         let mut rf: Romfs = Romfs::open(&root).unwrap();
-        let outs: Vec<Out> = crate::difficulty::encounters::stage(&mut rf, &none).unwrap();
-        let packs: Vec<&str> = outs.iter().filter(|o| o.path.ends_with(".pack.zs")).map(|o| o.path.as_str()).collect();
-        assert_eq!(packs, vec![PACK]);
+        let mut holders: Vec<String> = Vec::new();
+        for p in rf.list("Pack").unwrap().into_iter().filter(|p| p.ends_with(".pack.zs")) {
+            let es: Vec<Entry> = sarc::parse(&rf.read_zs(&p).unwrap()).unwrap();
+            if sarc::get(&es, SIT).is_some() || sarc::get(&es, TABLE).is_some() {
+                holders.push(p);
+            }
+        }
+        let mut want: Vec<String> = PACKS.iter().map(|p| p.to_string()).collect();
+        want.sort();
+        assert_eq!(holders, want, "the packs that hold the sit graph or the knight blackboard");
+        let d: &crate::enemy_rando::data::Data = crate::enemy_rando::data::data().unwrap();
+        let mut adds: Vec<crate::enemy_rando::plan::Add> = crate::enemy_rando::plan::extras("seed", crate::enemy_rando::swap_mix::Mix::Vanilla, 900, d, &[], &[]).unwrap();
+        adds.retain(|a| a.kind == crate::difficulty::horde::wake_kind());
+        assert!(!adds.is_empty(), "the extras hold an added knight");
+        let all: Vec<Out> = crate::enemy_rando::write::write_extras(&mut rf, &none, &adds).unwrap();
+        let packs: Vec<&str> = all.iter().filter(|o| o.path.ends_with(".pack.zs")).map(|o| o.path.as_str()).collect();
+        assert_eq!(packs, PACKS.to_vec());
+        let outs: Vec<Out> = all.into_iter().filter(|o| PACKS.contains(&o.path.as_str())).collect();
+        let file = |rf: &mut Romfs, o: &Out, n: &str| -> Vec<u8> { sarc::get(&sarc::parse(&rf.zs.decompress(&o.z).unwrap()).unwrap(), n).unwrap().data.clone() };
+        for n in [SIT, TABLE] {
+            let first: Vec<u8> = file(&mut rf, &outs[0], n);
+            for o in &outs[1..] {
+                assert_eq!(file(&mut rf, o, n), first, "{n} in {}", o.path);
+            }
+        }
+        for o in &outs {
+            let was: Vec<Entry> = sarc::parse(&rf.read_zs(&o.path).unwrap()).unwrap();
+            let now: Vec<Entry> = sarc::parse(&rf.zs.decompress(&o.z).unwrap()).unwrap();
+            let changed: Vec<&str> = now.iter().filter(|e| sarc::get(&was, &e.name).is_none_or(|w| w.data != e.data)).map(|e| e.name.as_str()).collect();
+            assert_eq!(changed.len(), 2, "{}", o.path);
+            assert_eq!(now.len(), was.len());
+        }
     }
 }

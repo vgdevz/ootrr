@@ -227,6 +227,7 @@ mod tests {
             "HF South Gossip Stone Grotto",
             "HF Grotto South of LLR Tower",
             "HF Grotto Near Zora River",
+            "HF Storms Grotto Near Moat",
         ]
         .iter()
         .map(|s| s.to_string())

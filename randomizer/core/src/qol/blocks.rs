@@ -15,7 +15,7 @@ pub const SPLINE: &str = "Hermit2DSplit";
 pub const KNOT: usize = 4;
 pub const FACTOR: f32 = 2.0;
 
-pub const PACKS: [&str; 13] = [
+pub const PACKS: [&str; 20] = [
     "Obj_MovableBox_A_01",
     "Obj_MovableBox_A_04",
     "Obj_MovableBox_A_05",
@@ -29,9 +29,18 @@ pub const PACKS: [&str; 13] = [
     "Obj_LonLonRanch_MovableBox_A_01",
     "Obj_SpiritTemple_MovableBox_A_01",
     "ForestTemple_MovableBox_Puzzle_Manager",
+    "Enemy_Amos",
+    "Enemy_Amos_AlwaysRespawn",
+    "Obj_AmosStatue_A_01",
+    "Obj_Goron_Statue_A_01",
+    "Obj_Tombstone_A_01",
+    "Obj_Tombstone_A_02",
+    "Obj_Tombstone_A_03",
 ];
 
-pub const NOTE: &str = "Pushable and pullable blocks slide twice as fast. Blocks still stop on the same spots.";
+pub const OWN_CURVE: [&str; 3] = ["GameParameter/GrabMoveActorParam/Obj_AmosStatue_A_01.game__object__GrabMoveActorParam.bgyml", "GameParameter/GrabMoveActorParam/Obj_Tombstone_A_01.game__object__GrabMoveActorParam.bgyml", "GameParameter/GrabMoveActorParam/Obj_Tombstone_A_02.game__object__GrabMoveActorParam.bgyml"];
+
+pub const NOTE: &str = "Pushable and pullable blocks slide twice as fast, and so do the Goron statues, which share their speed. Blocks still stop on the same spots. Armos statues and tombstones keep their own speed.";
 
 pub fn pack_of(name: &str) -> String {
     format!("Pack/Actor/{name}.pack.zs")
@@ -164,13 +173,51 @@ mod tests {
     }
 
     #[test]
-    fn the_pack_list_is_unique_and_leaves_statues_and_tombstones_alone() {
+    fn the_pack_list_is_unique() {
         let mut v: Vec<&str> = PACKS.to_vec();
         v.sort();
         v.dedup();
         assert_eq!(v.len(), PACKS.len());
-        assert!(PACKS.iter().all(|p| p.contains("MovableBox")));
         assert_eq!(files().len(), PACKS.len());
+    }
+
+    #[test]
+    fn every_pack_that_holds_a_block_curve_is_edited_the_same_and_statues_keep_their_own() {
+        let Some(root) = dump() else {
+            return;
+        };
+        let mut rf: Romfs = Romfs::open(&root).unwrap();
+        let outs: Vec<Out> = stage(&mut rf, &|_: &str| None).unwrap();
+        let mut held: Vec<String> = Vec::new();
+        let mut copies: std::collections::BTreeMap<String, Vec<u8>> = std::collections::BTreeMap::new();
+        for p in rf.list("Pack").unwrap().into_iter().filter(|p| p.ends_with(".pack.zs")) {
+            let raw: Vec<u8> = match outs.iter().find(|o| o.path == p) {
+                Some(o) => rf.zs.decompress(&o.z).unwrap(),
+                None => rf.read_zs(&p).unwrap(),
+            };
+            let es: Vec<sarc::Entry> = sarc::parse(&raw).unwrap();
+            let was: Vec<sarc::Entry> = sarc::parse(&rf.read_zs(&p).unwrap()).unwrap();
+            if es.iter().any(|e| e.name.starts_with(PARAM)) {
+                held.push(p.clone());
+            }
+            for e in es.iter().filter(|e| e.name.starts_with(PARAM)) {
+                match copies.get(&e.name) {
+                    Some(c) => assert_eq!(c, &e.data, "{} in {p}", e.name),
+                    None => {
+                        copies.insert(e.name.clone(), e.data.clone());
+                    }
+                }
+            }
+            for n in OWN_CURVE {
+                if let Some(e) = sarc::get(&es, n) {
+                    assert_eq!(Some(&e.data), sarc::get(&was, n).map(|w| &w.data), "{n} in {p} keeps its own speed");
+                    assert!(Byml::parse(&e.data).unwrap().root.get(CURVE).is_some(), "{n} has a curve of its own");
+                }
+            }
+        }
+        let mut want: Vec<String> = files();
+        want.sort();
+        assert_eq!(held, want, "the packs that hold a block speed file");
     }
 
     fn dump() -> Option<std::path::PathBuf> {

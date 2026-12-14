@@ -166,6 +166,81 @@ mod tests {
         }
     }
 
+    const KEYS: &str = "DungeonInfo.ForestTemple.SmallKeyNum";
+
+    /// The scrub's flow with NEW for sale and a Forest Temple small key credit hooked the way a
+    /// build hooks it: the HF grotto scrub through gift_keys (its grant is a gift spot; the window
+    /// copy stands in as the routine itself, which reports a sale the same way), the others through
+    /// debug_names. `menu` adds a menu scrub's one time sale (crate::scrubs_b) first.
+    fn with_key(r: &P, c: &Case, menu: Option<&crate::scrubs_b::Sale>) -> HM<String, Flow> {
+        let mut rf: Romfs = Romfs::open(r).unwrap();
+        let mut fl: HM<String, Flow> = edited(&mut rf, c.loc, NEW).unwrap();
+        let f: &mut Flow = fl.get_mut(FLOW).unwrap();
+        if let Some(s) = menu {
+            crate::scrubs_b::edit(f, std::slice::from_ref(s)).unwrap();
+        }
+        let d: crate::slice::data::Data = crate::slice::data::Data::load().unwrap();
+        if crate::gift_keys::spot(&d, c.loc) {
+            let l: &Loc = d.flow.by_name(c.loc).unwrap();
+            let e = l.edits.iter().find(|e| e.role == "grant").unwrap();
+            crate::gift_keys::edit_flow(f, e.index, &e.event, crate::gift_keys::Item::Small, "ForestTemple", Some("SimpleShopSub_Scrub_Business_OneTime")).unwrap();
+        } else {
+            let k: crate::debug_names::LocCredit = crate::debug_names::LocCredit { loc: c.loc.to_string(), item: crate::gift_keys::Item::Small, dungeon: "ForestTemple" };
+            for (stem, spot) in crate::debug_names::spots_of(&d, &k).unwrap() {
+                assert_eq!(stem, FLOW, "{}", c.loc);
+                assert!(crate::debug_names::credit_flow(f, &spot, &k).unwrap(), "{} {spot:?}", c.loc);
+            }
+        }
+        fl
+    }
+
+    /// Player report 2026-12-08: a scrub selling a dungeon key credited the key and said its line
+    /// every time it was talked to, bought or not (12 Gerudo Training Ground keys, 15 Forest Temple
+    /// ring keys), because the credit followed the call into the whole sale.
+    #[test]
+    fn a_dungeon_key_is_credited_only_when_the_scrub_sells_it() {
+        let Some(r) = root() else { return };
+        for c in &CASES {
+            let mut s: Sim = sim(&r, with_key(&r, c, None)).unwrap();
+            let fins: Vec<Fin> = run(&mut s, &scene(c, 300, &[], &[])).unwrap();
+            assert_eq!(broken(&fins), 0, "{}", c.loc);
+            let (sold, kept): (Vec<&Fin>, Vec<&Fin>) = fins.iter().partition(|f| wrote(f, c.flag).as_deref() == Some("true"));
+            assert!(!sold.is_empty() && !kept.is_empty(), "{}", c.loc);
+            assert!(sold.iter().all(|f| wrote(f, KEYS).as_deref() == Some("1")), "{} sold", c.loc);
+            assert!(kept.iter().all(|f| wrote(f, KEYS).is_none()), "{} refused", c.loc);
+            let poor: Vec<Fin> = run(&mut s, &scene(c, c.price - 10, &[], &[])).unwrap();
+            assert!(!poor.is_empty() && poor.iter().all(|f| wrote(f, KEYS).is_none()), "{} too few rupees", c.loc);
+        }
+    }
+
+    /// With menu scrubs shuffled, every menu scrub's one time sale runs the DMC scrub's sale event
+    /// (crate::scrubs_b::base), so his key is credited from his own row and not after that event.
+    #[test]
+    fn a_menu_scrub_sale_does_not_credit_the_crater_scrubs_key() {
+        let Some(r) = root() else { return };
+        let b: &crate::scrubs_b::Book = crate::scrubs_b::book().unwrap();
+        let m: &crate::scrubs_b::Scrub = b.by_key("Jabu").unwrap();
+        let menu: crate::scrubs_b::Sale = crate::scrubs_b::Sale {
+            entry: m.entry(),
+            flag: m.flag.clone(),
+            actor: "Item_HoverBoot".to_string(),
+            price: m.price,
+            msg: crate::scrub_prices::msg_id(&m.location),
+            family: None,
+            forms: Vec::new(),
+            bag: crate::bombchu_bag::Bag::One,
+        };
+        let dmc: &Case = &CASES[0];
+        let mut s: Sim = sim(&r, with_key(&r, dmc, Some(&menu))).unwrap();
+        let shown: [(&str, &str); 2] = [(m.flag.as_str(), "false"), ("Scrub_Business_TempItemName_00", crate::scrubs_b::SHOWN)];
+        let sc: Scene = Scene { entry: m.entry(), ..scene(dmc, 300, &shown, &[]) };
+        let fins: Vec<Fin> = run(&mut s, &sc).unwrap();
+        assert!(fins.iter().any(|f| granted(f, "Item_HoverBoot") == 1), "the menu scrub never sold");
+        assert!(fins.iter().all(|f| wrote(f, KEYS).is_none()), "a menu scrub sale credited the DMC key");
+        let own: Vec<Fin> = run(&mut s, &scene(dmc, 300, &[], &[])).unwrap();
+        assert!(own.iter().any(|f| wrote(f, dmc.flag).as_deref() == Some("true") && wrote(f, KEYS).as_deref() == Some("1")), "the DMC scrub's own sale lost its credit");
+    }
+
     #[test]
     fn a_second_talk_after_the_sale_behaves_as_in_vanilla() {
         let Some(r) = root() else { return };

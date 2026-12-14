@@ -142,13 +142,31 @@ function teleportButton() {
   t.addEventListener("click", teleportAsk);
   return t;
 }
-function warpBox(pos) {
+function warpBox(pos, kind) {
   const b = el("button", { textContent: "Warp here", className: "warpbtn", title: "Warps at once; the height is taken from the floor under the point" });
   b.addEventListener("click", () => warpAsk(pos));
-  const box = el("div", { id: "warpbox" }, el("div", { className: "row" }, b, teleportButton()), el("div", { className: "soft" }), el("div", { className: "soft" }));
+  const kids = [b, teleportButton()];
+  if (kind && String(kind).startsWith("Enemy_")) {
+    const sb = el("button", { textContent: "Spawn in game", className: "dt-linkbtn", title: "Spawns " + kind + " at this spot in the running game" });
+    sb.addEventListener("click", () => spawnAsk(kind, pos));
+    kids.push(sb);
+  }
+  const box = el("div", { id: "warpbox" }, el("div", { className: "row" }, ...kids), el("div", { className: "soft" }), el("div", { className: "soft" }));
   queueMicrotask(warpShow);
   return box;
 }
+async function spawnAsk(kind, pos) {
+  if (teleportWhy()) { toast(teleportWhy()); return; }
+  W.running = true; W.text = "Spawning " + kind + "..."; warpShow();
+  try {
+    const body = pos ? { kind, pos: [pos[0], pos[1], pos[2]] } : { kind };
+    const j = await post("/api/game/spawn", body);
+    W.text = "Spawn started (" + kind + "). Waiting for the game..."; warpShow();
+    await warpWatch(j.id);
+  } catch (e) { W.text = "Not spawned: " + e.message; }
+  W.running = false; warpShow(); toast(W.text);
+}
+window.spawnInGame = spawnAsk;
 async function teleportAsk() {
   if (teleportWhy()) return;
   const map = S.map.name;
@@ -176,11 +194,12 @@ async function warpWatch(id) {
   for (let i = 0; i < 200; i++) {
     await new Promise(r => setTimeout(r, 1500));
     const j = await get("/api/warp?id=" + id);
-    if (j.state === "running") { W.text = j.line ? `Warping: ${j.line}` : "Warping..."; warpShow(); continue; }
-    W.text = `${j.teleport ? (j.ok ? "Teleport" : "Not teleported") : j.ok ? "Arrived" : "Not arrived"}: ${j.meaning}${j.line ? ` (${j.line})` : ""}`;
+    if (j.state === "running") { W.text = j.line ? `Working: ${j.line}` : "Working..."; warpShow(); continue; }
+    const label = j.spawn ? (j.ok ? "Spawned" : "Not spawned") : j.teleport ? (j.ok ? "Teleport" : "Not teleported") : (j.ok ? "Arrived" : "Not arrived");
+    W.text = `${label}: ${j.meaning}${j.line ? ` (${j.line})` : ""}`;
     return;
   }
-  W.text = "The warp is still running after 5 minutes; the program stopped waiting for it.";
+  W.text = "The game action is still running after 5 minutes; the program stopped waiting for it.";
 }
 $("teleport").addEventListener("click", teleportAsk);
 setInterval(poll, 1000);

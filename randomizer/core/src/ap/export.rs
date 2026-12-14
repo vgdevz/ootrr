@@ -164,7 +164,11 @@ fn keep(p: &Plan, kind: &str) -> Option<crate::slice::support::Keep> {
 /// its setting is Anywhere and the mailbox can hand it over (crate::ap::mailbox::dungeon_item).
 fn local_only(d: &Data, p: &Plan, name: &str) -> bool {
     let Some(i) = d.item(name) else { return false };
-    if crate::slice::silver::is_item(name) || crate::boss_souls::is_item(name) {
+    // A boss soul goes anywhere: the mailbox hands one over (crate::ap::mailbox::soul).
+    if crate::boss_souls::is_item(name) {
+        return super::mailbox::soul(name).is_none();
+    }
+    if crate::slice::silver::is_item(name) {
         return true;
     }
     if super::mailbox::LOCAL_KINDS.contains(&i.kind.as_str()) {
@@ -406,12 +410,17 @@ fn probes(w: &World, free: &[LocId], fixed: &Placement, pool: &[ItemId], n: usiz
     Json::Arr(out)
 }
 
-pub fn export_with(d0: &Data, s: &Settings, preset: &str, seed: &str, n: usize) -> Res<(Json, Json)> {
-    crate::start_age::child_only(s)?;
+pub fn export_with(d0: &Data, given: &Settings, preset: &str, seed: &str, n: usize) -> Res<(Json, Json)> {
+    // A random starting age is rolled from the seed here and again by the build (ap::patch::check).
+    let aged: Settings = crate::start_age::settle(given, seed)?;
+    let s: &Settings = &aged;
     if crate::ganon_trials::unsettled(s) {
         return Err(E::Msg(crate::ganon_trials::NO_AP.to_string()));
     }
-    let Prep { p, lay: _, owned, w, vanilla, pk, gates: _, spawn: _, base } = prepare(d0, s, seed, &[])?;
+    let Prep { p, lay: _, owned, w, vanilla, pk, gates: _, bosses: _, spawn: _, base } = prepare(d0, s, seed, &[])?;
+    if crate::start_age::needs_door(p.age, &p.door) && !crate::start_age::crosses(&w, &base, &pk.free)? {
+        return Err(E::Msg(crate::start_age::stuck(&p.door).to_string()));
+    }
     // Another world cannot send a Triforce Piece yet: it has no mailbox record.
     if p.triforce.is_some() {
         return Err(E::Msg("archipelago: Triforce Hunt is not supported yet, turn it off for an Archipelago world".to_string()));
@@ -508,7 +517,7 @@ pub fn export_with(d0: &Data, s: &Settings, preset: &str, seed: &str, n: usize) 
         .with("game", Json::Str(GAME.to_string()))
         .with("app", Json::Str(APP.to_string()))
         .with("preset", Json::Str(preset.to_string()))
-        .with("settings", Json::Str(s.encode()?))
+        .with("settings", Json::Str(given.encode()?))
         .with("seed", Json::Str(seed.to_string()))
         .with("world", world_json(&w))
         .with("free", Json::Arr(rows))
@@ -925,29 +934,55 @@ mod tests {
         }
     }
 
+    /// Adult and random starts were refused. Random rolls the same age as the generator, the
+    /// settings string keeps "random" so the build rolls it again, and Rauru's spot, given at an
+    /// adult new game, stays a shuffled check.
     #[test]
-    fn an_adult_or_random_start_is_refused_by_the_archipelago_export() {
+    fn an_adult_or_random_start_exports_and_keeps_its_settings_string() {
         let d: Data = Data::load().unwrap();
         for age in ["adult", "random"] {
             let mut s: Settings = Settings::default();
             s.set(crate::start_age::SETTING, crate::settings::model::Value::s(age)).unwrap();
             s.set(crate::door_gate::SETTING, crate::settings::model::Value::s(crate::door_gate::OPEN)).unwrap();
-            let e: String = export(&d, &s, "custom").err().unwrap_or_else(|| panic!("{age} was exported")).to_string();
-            assert!(e.contains("Archipelago"), "{age}: {e}");
+            let b: Json = export(&d, &s, "custom").unwrap_or_else(|e| panic!("{age}: {e}"));
+            assert_eq!(b.get("settings").and_then(|v| v.as_str()), Some(s.encode().unwrap().as_str()), "{age}");
+            if age != "adult" {
+                continue;
+            }
+            // A new game gives the item of each skipped spot (Rauru's for an adult), so the build
+            // marks those checks then (ap::checks::given) and the client can see each mark.
+            let mut full: Settings = preset("full_shuffle");
+            full.set(crate::start_age::SETTING, crate::settings::model::Value::s(age)).unwrap();
+            full.set(crate::door_gate::SETTING, crate::settings::model::Value::s(crate::door_gate::OPEN)).unwrap();
+            let full: Settings = full.finish().unwrap();
+            let b: Json = export(&d, &full, "custom").unwrap();
+            let locs: &[Json] = arr(b.get("world").unwrap(), "locs");
+            let free: Vec<&str> = arr(&b, "free").iter().map(|r| locs[r.get("loc").unwrap().as_i64().unwrap() as usize].get("name").unwrap().as_str().unwrap()).collect();
+            let p: Plan = crate::slice::support::plan(&full).unwrap();
+            let skipped: Vec<&str> = crate::slice::edit::skipped_locations(&p).into_iter().filter(|l| free.contains(l)).collect();
+            assert!(crate::slice::edit::skipped_locations(&p).contains(&crate::story_skip::RAURU_LOC));
+            let marks = super::super::checks::wanted(&d, skipped.iter().copied()).unwrap();
+            let given: Vec<String> = super::super::checks::given(&p, &marks);
+            assert_eq!(given.len(), skipped.len(), "{skipped:?}");
+            for l in &skipped {
+                assert!(arr(row(&b, l), "flags").contains(&Json::Str(super::super::checks::flag(l))), "{l}");
+            }
         }
     }
 
     #[test]
-    fn boss_souls_are_named_and_stay_in_their_own_world() {
+    fn boss_souls_are_named_and_can_go_to_other_worlds() {
         let d: Data = Data::load().unwrap();
         let n: Json = names(&d).unwrap();
         let items: BS<&str> = arr(&n, "items").iter().filter_map(|x| x.as_str()).collect();
+        let give: BS<&str> = arr(&n, "give").iter().filter_map(|x| x.as_str()).collect();
         let mut s: Settings = preset("full_shuffle");
         crate::boss_souls::set(&mut s, crate::boss_souls::Mode::All).unwrap();
         let b: Json = export(&d, &s.finish().unwrap(), "custom").unwrap();
         for boss in crate::boss_souls::Mode::All.bosses() {
             assert!(items.contains(boss.item), "{} is not in the names list", boss.item);
-            assert!(local(&b, boss.item), "{}", boss.item);
+            assert!(give.contains(boss.item), "{} cannot be sent", boss.item);
+            assert!(!local(&b, boss.item), "{}", boss.item);
         }
     }
 

@@ -49,6 +49,9 @@ not placed in a scene";
 const SKULL_KIND: &str = "gs";
 const ASK_BOOL: &str = "EventQueryIsGameDataBool";
 const SCRUB_FLOW: &str = "Enemy_Scrub_Business_Common";
+/// The Death Mountain Crater scrub's sold flag write (event 326), reached from his row
+/// (Enemy_Scrub_Business_Heart_02) only after his sale set ScrubBusiness_BuySuccess.
+const DMC_SOLD: &str = "Event576";
 pub const PICK: &str = "OOTRRDbgPick";
 const PICK_TEMPLATE: &str = "UI_MessageTargetActorName";
 const ASK_TEXT: &str = "EventQueryIsGameDataString64";
@@ -1270,14 +1273,20 @@ fn retarget_to(f: &mut Flow, w: u16, n: u16) {
 }
 
 /// Runs the dungeon credit right after event `at`, or right before it when it does not lead on.
+/// After a call into a whole sale (a one time scrub sale), which also returns when the player
+/// refused or could not pay, the credit runs only when the sale's flag says it sold.
 fn credit_at(f: &mut Flow, at: usize, c: &LocCredit) -> Res<bool> {
-    let then: Option<u16> = match &f.events[at].kind {
-        Kind::Action { next, .. } | Kind::Sub { next, .. } => Some(*next),
-        _ => None,
+    let (then, sold): (Option<u16>, Option<&str>) = match &f.events[at].kind {
+        Kind::Action { next, .. } => (Some(*next), None),
+        Kind::Sub { next, entry, .. } => (Some(*next), crate::gift_keys::sale_flag(entry)),
+        _ => (None, None),
     };
     match then {
         Some(t) => {
-            let first: u16 = crate::gift_keys::credit(f, c.item, c.dungeon, t)?;
+            let mut first: u16 = crate::gift_keys::credit(f, c.item, c.dungeon, t)?;
+            if let Some(flag) = sold {
+                first = crate::gift_keys::only_if_bought(f, flag, first, t)?;
+            }
             if let Kind::Action { next, .. } | Kind::Sub { next, .. } = &mut f.events[at].kind {
                 *next = first;
             }
@@ -1375,6 +1384,16 @@ pub fn spots_of(d: &Data, c: &LocCredit) -> Res<Vec<(String, Spot)>> {
     }
     let once: bool = crate::flow_extra::frogs::is_song(&c.loc);
     let mut out: Vec<(String, Spot)> = Vec::new();
+    // The Death Mountain Crater scrub's grant is the shared one time sale, which every menu scrub
+    // sale also runs once crate::scrubs_b moves its item into the arguments, so a credit there would
+    // pay out on their sales too. His own row writes his sold flag only after a sale of his.
+    if let [e] = grants.as_slice()
+        && crate::scrubs_b::flow::is_sale(e.index, &e.event)
+        && e.also.is_empty()
+    {
+        out.push((e.file.trim_end_matches(".bfevfl").to_string(), Spot::Event(DMC_SOLD.to_string())));
+        return Ok(out);
+    }
     for e in grants {
         for f in std::iter::once(&e.file).chain(e.also.iter()) {
             let spot: Spot = if once { Spot::First(e.event.clone()) } else { Spot::Event(e.event.clone()) };

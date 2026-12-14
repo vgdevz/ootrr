@@ -4,7 +4,7 @@ use ootrr_core::error::{Error, Res};
 
 use crate::serve::PORT;
 
-pub const USAGE: &str = "usage: ootrr-devtools [<game folder or package>] [--update <folder or package>] [--mod <folder>]... [--modkit <folder>] [--data <folder>] [--port <number>] [--no-browser] [--no-live] [--playtest <folder>]";
+pub const USAGE: &str = "usage: ootrr-devtools [<game folder or package>] [--update <folder or package>] [--mod <folder>]... [--modkit <folder>] [--data <folder>] [--gs-data <folder>] [--export-to <worktree>] [--port <number>] [--no-browser] [--no-live] [--playtest <folder>]";
 
 #[derive(Debug, Default, PartialEq)]
 pub struct Args {
@@ -13,6 +13,8 @@ pub struct Args {
     pub mods: Vec<PB>,
     pub modkit: Option<PB>,
     pub data: Option<PB>,
+    pub gs_data: Option<PB>,
+    pub export_to: Option<PB>,
     pub port: u16,
     pub quiet: bool,
     pub stdio: bool,
@@ -30,6 +32,8 @@ impl Args {
                 "--mod" => a.mods.push(PB::from(value()?)),
                 "--modkit" => a.modkit = Some(PB::from(value()?)),
                 "--data" => a.data = Some(PB::from(value()?)),
+                "--gs-data" => a.gs_data = Some(PB::from(value()?)),
+                "--export-to" => a.export_to = Some(PB::from(value()?)),
                 "--update" => a.update = Some(PB::from(value()?)),
                 "--port" => a.port = value()?.parse().map_err(|_| Error::Format(USAGE))?,
                 "--no-browser" => a.quiet = true,
@@ -55,9 +59,11 @@ mod tests {
     #[test]
     fn the_game_the_update_and_the_mods_are_told_apart() {
         let a: Args = parse("g --mod a --mod b --update u --port 5 --no-browser").unwrap();
-        assert_eq!(a, Args { game: Some("g".into()), update: Some("u".into()), mods: vec!["a".into(), "b".into()], modkit: None, data: None, port: 5, quiet: true, stdio: false, no_live: false, playtest: None });
+        assert_eq!(a, Args { game: Some("g".into()), update: Some("u".into()), mods: vec!["a".into(), "b".into()], modkit: None, data: None, gs_data: None, export_to: None, port: 5, quiet: true, stdio: false, no_live: false, playtest: None });
         assert_eq!(parse("--modkit m").unwrap().modkit, Some("m".into()));
         assert_eq!(parse("--data d").unwrap().data, Some("d".into()));
+        assert_eq!(parse("--gs-data g").unwrap().gs_data, Some("g".into()));
+        assert_eq!(parse("--export-to w").unwrap().export_to, Some("w".into()));
         assert_eq!(parse("--playtest t").unwrap().playtest, Some("t".into()));
         assert!(parse("--playtest").is_err());
         assert_eq!(parse("").unwrap(), Args { port: PORT, ..Args::default() });

@@ -82,6 +82,7 @@ pub fn spec_with(d: &Data, over: &[(&str, &str)], own: &[&str]) -> Res<Spec> {
     if crate::key_rings::wanted(over) {
         s.counts_as = crate::key_rings::counts();
     }
+    let kills: bool = crate::enemy_rando::kill_gen::wanted(over);
     let child: bool = crate::child_wallet::wanted(over);
     let skull: Option<u8> = crate::skull_repeat::wallets_of(over).map(|m| m + u8::from(child));
     if let Some(g) = crate::triforce::goal_rule(over) {
@@ -90,6 +91,10 @@ pub fn spec_with(d: &Data, over: &[(&str, &str)], own: &[&str]) -> Res<Spec> {
     let mut files: Vec<Json> = Vec::new();
     for t in crate::slice::world_files::all() {
         files.push(parse(t)?);
+    }
+    if kills {
+        let rules: Vec<crate::slice::skull_names::Rule> = crate::enemy_rando::kill_gen::GROTTOS.iter().map(|(n, r)| crate::slice::skull_names::Rule { name: n.to_string(), rule: r.to_string() }).collect();
+        crate::slice::skull_rules::apply_with(&mut files, &rules)?;
     }
     if crate::slice::skull_rules::wanted(over) {
         crate::slice::skull_rules::apply(&mut files)?;
@@ -110,12 +115,19 @@ pub fn spec_with(d: &Data, over: &[(&str, &str)], own: &[&str]) -> Res<Spec> {
     if child {
         crate::child_wallet::gate_all(&mut files, &mut helpers, own);
     }
-    match skull {
-        Some(m) => {
-            s.add_helpers(&crate::skull_repeat::gate(&helpers, m))?;
-            crate::skull_repeat::gate_all(&mut files, m);
+    if let Some(m) = skull {
+        helpers = crate::skull_repeat::gate(&helpers, m);
+        crate::skull_repeat::gate_all(&mut files, m);
+    }
+    if kills {
+        let mut base: Json = parse(&helpers)?;
+        if let Json::Obj(fields) = &mut base {
+            fields.retain(|(k, _)| !k.starts_with(crate::enemy_rando::kill_gen::PREFIX));
         }
-        None => s.add_helpers(&helpers)?,
+        s.helpers.push(base);
+        s.add_helpers(&crate::enemy_rando::kill_gen::helpers()?)?;
+    } else {
+        s.add_helpers(&helpers)?;
     }
     if crate::pot_slice::strict::wanted(over) {
         let mut base: Spec = s.clone();
@@ -142,6 +154,10 @@ pub fn world_with(d: &Data, over: &[(&str, &str)]) -> Res<World> {
 }
 
 pub fn world_for(d: &Data, over: &[(&str, &str)], lay: Option<&crate::shops::Layout>, priced: &[(String, i32)]) -> Res<World> {
+    world_from(world_spec(d, over, lay, priced)?)
+}
+
+pub fn world_spec(d: &Data, over: &[(&str, &str)], lay: Option<&crate::shops::Layout>, priced: &[(String, i32)]) -> Res<Spec> {
     let own: Vec<&str> = priced.iter().map(|(n, _)| n.as_str()).collect();
     let mut s: Spec = spec_with(d, over, &own)?;
     let home: crate::shops::Layout;
@@ -157,7 +173,7 @@ pub fn world_for(d: &Data, over: &[(&str, &str)], lay: Option<&crate::shops::Lay
     if crate::slice::no_logic::wanted(over) {
         crate::slice::no_logic::open_all(&mut s.regions);
     }
-    world_from(s)
+    Ok(s)
 }
 
 pub fn world_from(s: Spec) -> Res<World> {
@@ -415,7 +431,8 @@ mod tests {
         assert!(s.region_reached(lobby, None));
     }
 
-    const REAL_KEYS: [(&str, &str, usize); 3] = [
+    const REAL_KEYS: [(&str, &str, usize); 4] = [
+        ("Small Key (Forest Temple)", "Forest Temple", 5),
         ("Small Key (Water Temple)", "Water Temple", 4),
         ("Small Key (Bottom of the Well)", "Bottom of the Well", 2),
         ("Small Key (Ganons Castle)", "Ganons Castle", 1),
@@ -543,6 +560,31 @@ mod tests {
         }
     }
 
+    #[test]
+    fn an_unlocked_first_forest_door_takes_one_key_off_every_later_door() {
+        let d: Data = Data::load().unwrap();
+        let w: World = world_with(&d, &[crate::slice::support::FOREST_FIRST]).unwrap();
+        let key: &str = "Small Key (Forest Temple)";
+        let k: ItemId = w.item(key).unwrap();
+        let mut p: Placement = vanilla_place(&w, &d).unwrap();
+        for l in &w.real {
+            if p.get(*l) == Some(k) {
+                p.item[*l] = None;
+            }
+        }
+        for (n, at) in [(0, "Forest Temple First Stalfos Chest"), (1, "Forest Temple Eye Switch Chest"), (2, "Forest Temple Boss Key Chest"), (2, "Forest Temple Bow Chest"), (3, "Forest Temple Blue Poe Chest"), (4, "Forest Temple Falling Ceiling Room Chest")] {
+            let l: crate::world::LocId = w.loc(at).unwrap();
+            let mut extra: Vec<ItemId> = all_but(&w, key);
+            extra.extend(vec![k; n]);
+            assert!(explore(&w, &p, &extra).loc_access(l), "{at} stays shut with {n}");
+            if n > 0 {
+                let mut less: Vec<ItemId> = all_but(&w, key);
+                less.extend(vec![k; n - 1]);
+                assert!(!explore(&w, &p, &less).loc_access(l), "{at} opens with {}", n - 1);
+            }
+        }
+    }
+
     fn final_count(w: &World, d: &Data, placed:&std::collections::BTreeMap<String, String>, item: &str) -> usize {
         let v: Placement = vanilla_place(w, d).unwrap();
         let i: ItemId = w.item(item).unwrap();
@@ -562,7 +604,7 @@ mod tests {
             let w: World = world_with(&d, &crate::slice::support::plan(&s).unwrap().logic()).unwrap();
             let placed: std::collections::BTreeMap<String, String> = g.seed_file.placements.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
             for (k, _, n) in REAL_KEYS {
-                // Own dungeon keys leave the Water Temple one key short, for its unlocked door.
+                // Own dungeon keys leave the Forest and Water Temples one key short, for their unlocked doors.
                 let n: usize = if mode == "dungeon" && crate::start_items::pool::SPARE_KEYS.iter().any(|(s, _, _)| *s == k) { n - 1 } else { n };
                 assert_eq!(final_count(&w, &d, &placed, k), n, "{mode} {remake} {k}");
             }

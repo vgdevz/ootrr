@@ -366,7 +366,7 @@ function config_page(id, title, sub) {
       gen_draw = g.draw;
       kids.push(g.el);
     }
-    secs.push(section(label, kids, (id === "cosmetics" && label === "Colors") || label === "Folders" || label === "Mods"));
+    secs.push(section(label, kids, (id === "cosmetics" && (label === "Colors" || label === "Music by place")) || label === "Folders" || label === "Mods"));
   }
   const own = id === "cosmetics" ? pages.find((p) => p.id === "cosmetics") : null;
   if (own) secs.push(...settings_secs(own).secs.filter(Boolean));

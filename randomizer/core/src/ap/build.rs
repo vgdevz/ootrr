@@ -155,7 +155,10 @@ pub fn build(p: &Patch, romfs: &P, load: &P, name: &str, host: Host) -> Res<(Bui
     if !c.won {
         return Err(E::Msg(c.notes.join(" ")));
     }
-    let recs: Vec<Record> = p.records(&d)?;
+    let plan: crate::slice::support::Plan = crate::slice::support::plan(&c.settings)?;
+    // With the child wallet, the wallets are its three tiers, so a wallet from another world is
+    // the next of those (crate::child_wallet::with).
+    let recs: Vec<Record> = p.records(&crate::child_wallet::with(d.clone(), plan.child_wallet))?;
     crate::slice::data::set_extra_dungeon_items(
         recs.iter()
             .filter_map(|r| match &r.style {
@@ -166,14 +169,14 @@ pub fn build(p: &Patch, romfs: &P, load: &P, name: &str, host: Host) -> Res<(Bui
     );
     let away: Away = away(&d, p, &c.seed.placements)?;
     let marks: Vec<String> = away.marks.values().cloned().collect();
-    crate::start_age::child_only(&c.settings)?;
-    let given: Vec<String> = super::checks::given(&crate::slice::support::plan(&c.settings)?, &away.marks);
+    let given: Vec<String> = super::checks::given(&plan, &away.marks);
     crate::slice::data::set_away(away);
     let key: String = p.seed_key.clone();
     let bag: crate::bombchu_bag::Bag = crate::bombchu_bag::of(&c.seed);
     let forms: super::item::Forms = super::pickup::placed(&d, &c.seed.placements);
+    let chests: Vec<u64> = chest_hashes(&d, &c.seed.placements);
     let mut hook = |rf: &mut Romfs, work: &P, outs: &mut Vec<Out>| -> Res<()> {
-        super::stage(rf, outs, work, &key, &recs, &marks, &given, bag)?;
+        super::stage(rf, outs, work, &key, &recs, &marks, &given, bag, &chests)?;
         super::item::stage(rf, work, outs, &foreign, &forms)
     };
     let mut b: Built = crate::slice::edit::build_for_with(&c.seed, romfs, load, name, host, Some(&mut hook))?;
@@ -186,6 +189,12 @@ pub fn build(p: &Patch, romfs: &P, load: &P, name: &str, host: Host) -> Res<(Bui
         b.report.push_str(NOT_LONGSHOT);
     }
     Ok((b, s))
+}
+
+/// The actor hashes of the chests the slot shuffles. The client reads a chest's check from its
+/// opened flag (crate::ap::export::CHEST_FLAG).
+fn chest_hashes(d: &Data, placements: &std::collections::BTreeMap<String, String>) -> Vec<u64> {
+    placements.keys().filter_map(|l| d.cat.by_name(l)).filter(|c| c.kind == "chest").flat_map(|c| c.refs.iter().map(|r| r.hash)).collect()
 }
 
 /// The bridge reads Longshot's memory only.
@@ -275,27 +284,81 @@ mod tests {
         assert_eq!(s.marker, markers::seed_flag("0123456789ab"));
     }
 
+    /// Child wallet seeds were refused. A wallet from another world is now the next child wallet tier.
     #[test]
-    fn an_archipelago_build_with_the_child_wallet_on_is_refused_by_name() {
-        let mut s: crate::settings::Settings = crate::settings::Settings::default();
-        s.set(crate::child_wallet::SETTING, crate::settings::Value::Bool(true)).unwrap();
-        let text: String = SMALL.replace("\"settings\":\"x\"", &format!("\"settings\":\"{}\"", s.encode().unwrap()));
-        let p: Patch = read(&text).unwrap();
-        let dir: std::path::PathBuf = std::env::temp_dir().join("ootrr-child-wallet-ap");
-        let e: String = build(&p, &dir.join("no-game"), &dir.join("load"), "child wallet", Host::Longshot).err().expect("the build is refused").to_string();
-        assert!(e.contains(crate::child_wallet::SETTING), "{e}");
-        assert!(!dir.join("load").exists());
+    fn with_the_child_wallet_a_wallet_from_another_world_starts_at_the_child_wallet() {
+        let d: Data = Data::load().unwrap();
+        let k: &str = "00000000a11e";
+        let plain: Record = Record::of(&d, k, crate::child_wallet::ITEM).unwrap();
+        let child: Record = Record::of(&crate::child_wallet::with(d.clone(), true), k, crate::child_wallet::ITEM).unwrap();
+        assert_eq!(child.style, super::super::mailbox::Style::Tiers(crate::child_wallet::FAMILY.to_string(), crate::child_wallet::TIERS[0].to_string()));
+        assert_ne!(plain.style, child.style);
     }
-    fn an_adult_or_random_start_is_refused_by_the_archipelago_build() {
-        let tmp: std::path::PathBuf = std::env::temp_dir().join("ootrr-ap-age-test");
-        for age in ["adult", "random"] {
-            let mut s: crate::settings::Settings = crate::settings::Settings::default();
-            s.set(crate::start_age::SETTING, crate::settings::Value::s(age)).unwrap();
-            s.set(crate::door_gate::SETTING, crate::settings::Value::s(crate::door_gate::OPEN)).unwrap();
-            let p: Patch = read(&SMALL.replace("\"settings\":\"x\"", &format!("\"settings\":\"{}\"", s.encode().unwrap()))).unwrap();
-            let r: Res<(Built, Summary)> = build(&p, &tmp.join("no game"), &tmp.join("load"), "m", Host::Eden);
-            let e: String = r.err().unwrap_or_else(|| panic!("{age} was built")).to_string();
-            assert!(e.contains("Archipelago"), "{age}: {e}");
+
+    /// A whole Archipelago build with the settings that were refused or lost: a boss soul that
+    /// another world holds arrives through the mailbox and shows its chest content, and each trap
+    /// chest that Ice Traps shuffle keeps its opened state under the name the client reads.
+    /// Builds a whole mod while it holds the global Archipelago state, so it runs on its own:
+    /// `cargo test --release -p ootrr-core --lib -- --ignored a_slot_with_souls`.
+    #[test]
+    #[ignore]
+    fn a_slot_with_souls_traps_the_child_wallet_an_adult_start_and_boss_shuffle_builds() {
+        use crate::settings::Value;
+        use crate::slice::generate::{generate_data, GenOpts};
+        let romfs = ootrr_game::test_romfs::path();
+        if !romfs.join("Pack").join("ZsDic.pack.zs").is_file() {
+            eprintln!("skipped, no RomFS dump at {} (set OOTRR_ROMFS)", romfs.display());
+            return;
         }
+        let d: Data = Data::load().unwrap();
+        let mut s: crate::settings::Settings = crate::settings::Settings::default();
+        crate::boss_souls::set(&mut s, crate::boss_souls::Mode::All).unwrap();
+        s.set(crate::frost::SETTING, Value::Bool(true)).unwrap();
+        s.set(crate::child_wallet::SETTING, Value::Bool(true)).unwrap();
+        s.set(crate::start_age::SETTING, Value::s("adult")).unwrap();
+        s.set(crate::door_gate::SETTING, Value::s(crate::door_gate::OPEN)).unwrap();
+        s.set(crate::boss_shuffle::SETTING, Value::s(crate::boss_shuffle::FULL)).unwrap();
+        let s = s.finish().unwrap();
+        let seed: &str = super::super::export::SEED;
+        let g = generate_data(&d, &s, seed, &GenOpts::default()).unwrap();
+        let mut placements = g.seed_file.placements.clone();
+        let (at, soul): (String, String) = placements.iter().find(|(_, i)| crate::boss_souls::is_item(i)).map(|(l, i)| (l.clone(), i.clone())).unwrap();
+        let label: String = "AP: 0123456789ab".to_string();
+        placements.insert(at.clone(), label.clone());
+        let p: Patch = Patch {
+            app: String::new(),
+            extra: Vec::new(),
+            preset: "custom".to_string(),
+            settings: s.encode().unwrap(),
+            seed: seed.to_string(),
+            seed_name: "1".to_string(),
+            slot: "Link".to_string(),
+            seed_key: "0123456789ab".to_string(),
+            placements,
+            foreign: [(at.clone(), Foreign { label, item: "Key".to_string(), player: "Ami".to_string(), progression: true })].into(),
+            remote: vec![super::super::patch::Remote { key: "aaaaaaaaaaaa".to_string(), item: soul.clone(), player: "Ami".to_string(), location: "Somewhere".to_string() }],
+            start: Vec::new(),
+            location_ids: Default::default(),
+        };
+        let load: std::path::PathBuf = std::env::temp_dir().join(format!("ootrr_ap_newer_settings_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&load);
+        let (b, _) = build(&p, &romfs, &load, "ap newer settings", Host::Longshot).unwrap();
+        let mut rf: Romfs = Romfs::open(&romfs).unwrap();
+        let mut file = |path: &str| -> Vec<u8> { rf.zs.decompress(&std::fs::read(path.split('/').fold(b.root.join("romfs"), |a, x| a.join(x))).unwrap()).unwrap() };
+        let list: crate::byml::Byml = crate::byml::Byml::parse(&file(crate::chest_slot::LIST)).unwrap();
+        let mut traps: usize = 0;
+        for n in crate::slice::trap_chests::NAMES {
+            for r in &d.cat.by_name(n).unwrap().refs {
+                assert_eq!(crate::chest_slot::flag_of(&list, r.hash), Some(super::super::saved::hash(&crate::chest_slot::flag_name(r.hash))), "{n}");
+                traps += 1;
+            }
+        }
+        assert!(traps >= crate::slice::trap_chests::NAMES.len());
+        let tag: &str = crate::boss_souls::of_item(&soul).unwrap().tag;
+        let pack: String = crate::pickup_pack::pack_of(&crate::boss_souls::tbox::name(tag));
+        assert!(pack.split('/').fold(b.root.join("romfs"), |a, x| a.join(x)).is_file(), "{pack}");
+        let give: crate::bfevfl::Bf = crate::bfevfl::Bf::parse(&file(super::super::mailbox::GIVE_FILE)).unwrap();
+        assert!(give.flows.iter().any(|f| f.entries.iter().any(|e| e.name == "OOTRR_AP_aaaaaaaaaaaa")));
+        let _ = std::fs::remove_dir_all(&load);
     }
 }

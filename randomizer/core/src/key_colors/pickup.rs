@@ -1,13 +1,13 @@
 use std::fs;
 use std::path::{Path as P, PathBuf as PB};
 
-use super::actor::{info, tint_row, wear};
+use super::actor::{info, tint_named, wear};
 use super::{painted, Colors};
-use crate::byml::{Byml, Node};
+use crate::byml::Byml;
 use crate::dungeon_packs::{Kind, Pack};
 use crate::error::{Error as E, Res};
 use crate::pickup_pack::closure::actor_file;
-use crate::pickup_pack::rows::{self, ACTOR_INFO};
+use crate::pickup_pack::rows::ACTOR_INFO;
 use crate::pickup_pack::{pack_of, sizes};
 use crate::romfs::Romfs;
 use crate::rsizetable::{Rst, TABLE_PATH};
@@ -28,6 +28,14 @@ pub fn wanted(c: Colors, packs: &[(String, String)]) -> Vec<(String, Pack)> {
 }
 
 pub fn paint(rf: &mut Romfs, base: &P, c: Colors, packs: &[(String, Pack)]) -> Res<()> {
+    let mut worn: Vec<(String, Pack, String)> = Vec::new();
+    for (name, p) in packs {
+        worn.push((name.clone(), *p, c.item(*p).ok_or_else(|| E::Msg(format!("key colours: {} has no colour", p.name())))?));
+    }
+    paint_as(rf, base, &worn)
+}
+
+pub fn paint_as(rf: &mut Romfs, base: &P, packs: &[(String, Pack, String)]) -> Res<()> {
     if packs.is_empty() {
         return Ok(());
     }
@@ -35,15 +43,14 @@ pub fn paint(rf: &mut Romfs, base: &P, c: Colors, packs: &[(String, Pack)]) -> R
     let mut rst: Rst = Rst::parse(&rf.zs.decompress(&fs::read(&tp)?)?)?;
     let az: Vec<u8> = fs::read(&ap)?;
     let mut y: Byml = Byml::parse(&rf.zs.decompress(&az)?)?;
-    for (name, p) in packs {
+    for (name, p, project) in packs {
         let path: String = pack_of(name);
         let z: Vec<u8> = fs::read(base.join(&path))?;
         let mut es: Vec<Entry> = sarc::parse(&rf.zs.decompress(&z)?)?;
         let file: String = actor_file(name);
         let size = |es: &[Entry]| sarc::get(es, &file).map_or(0, |e| e.data.len() as u64);
         let old: u64 = size(&es);
-        let project: String = c.item(*p).ok_or_else(|| E::Msg(format!("key colours: {} has no colour", p.name())))?;
-        wear(&mut es, name, p.kind, &info(rf, *p, &project)?)?;
+        wear(&mut es, name, p.kind, &info(rf, *p, project)?)?;
         let new: u64 = size(&es);
         if new > old {
             rst.grow(&file, old, new, MARGIN)?;
@@ -51,9 +58,7 @@ pub fn paint(rf: &mut Romfs, base: &P, c: Colors, packs: &[(String, Pack)]) -> R
         let raw: Vec<u8> = sarc::write(&es)?;
         rst.set_size(&path, sizes::pack_size(raw.len())?)?;
         fs::write(base.join(&path), zs::compress_raw(&raw, zs::dict_of(&z))?)?;
-        let list: &mut Vec<Node> = y.root.as_arr_mut().ok_or(E::Format("key colours: the actor table is not a row list"))?;
-        let r: &mut Node = list.iter_mut().find(|r| rows::id(r) == Some(name)).ok_or_else(|| E::Msg(format!("key colours: {name} has no actor row")))?;
-        tint_row(r, p.kind, &project)?;
+        tint_named(&mut y, name, p.kind, project)?;
     }
     fs::write(&ap, zs::compress_raw(&y.write()?, zs::dict_of(&az))?)?;
     fs::write(&tp, rst.to_zs()?)?;

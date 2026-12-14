@@ -10,8 +10,8 @@ use crate::cow_clone::rows::heap;
 use crate::difficulty::ambush::floats;
 use crate::difficulty::extras::{files, gyaml, pos, raw, room, EXT, OWN, SKIP_DIR};
 use crate::difficulty::horde;
-use crate::difficulty::leevers::{self, Made};
-use crate::difficulty::swap::{self, Guard};
+use crate::custom_enemies::leevers::{self, Made};
+use crate::enemy_rando::swap_why::{BOSS, MINIBOSS};
 use crate::error::{Error as E, Res};
 use crate::flow_locations::dict_id;
 use crate::modpack::Pack;
@@ -32,6 +32,10 @@ pub const SALT: &str = "enemy-sizes";
 pub const TAIL: &str = "_Size";
 pub const GRAIN: u64 = 1 << 20;
 pub const SAME: i64 = 4;
+pub const COUNTER: &str = "Obj_EnemyCounter";
+pub const COUNTED_REACH: f32 = 30.0;
+pub const BOSS_REACH: f32 = 40.0;
+pub const MINIBOSS_REACH: f32 = 25.0;
 pub const SCRIPTED_LIFE: i32 = 100;
 pub const SKIP_MAPS: &[&str] = &["SageRoom", "FinalBattleField"];
 pub const KEEP_KINDS: &[&str] = &[
@@ -281,6 +285,54 @@ pub fn snap(range: Range, pct: i64, top: i64) -> i64 {
     range.steps().iter().copied().filter(|s| *s <= top).min_by_key(|s| (s - pct).abs()).unwrap_or(100)
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct Guard {
+    pub dungeon: bool,
+    pub banned: Set<i32>,
+    pub counted: Set<i32>,
+    pub counters: Vec<[f32; 3]>,
+    pub bosses: Vec<([f32; 3], f32)>,
+}
+
+fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
+    (a[0] - b[0]).hypot(a[2] - b[2])
+}
+
+pub fn guard(acts: &[Node], seen: &Map<u64, u32>) -> Guard {
+    let mut g: Guard = Guard::default();
+    for a in acts {
+        let n: &str = gyaml(a);
+        let r: Option<i32> = room(a);
+        g.dungeon |= r.is_some();
+        let Some(p) = pos(a) else {
+            continue;
+        };
+        if n.starts_with(BOSS) || n.starts_with(MINIBOSS) {
+            if let Some(r) = r {
+                g.banned.insert(r);
+            }
+            g.bosses.push((p, if n.starts_with(BOSS) { BOSS_REACH } else { MINIBOSS_REACH }));
+        }
+        let held: bool = horde::fighting(n) && hash_of(a).is_some_and(|h| seen.get(&h) != Some(&OWN));
+        if n.starts_with(COUNTER) || held {
+            if let Some(r) = r {
+                g.counted.insert(r);
+            }
+            g.counters.push(p);
+        }
+    }
+    g
+}
+
+impl Guard {
+    pub fn barred(&self, a: &Node) -> bool {
+        let Some(p) = pos(a) else {
+            return true;
+        };
+        room(a).is_some_and(|r| self.banned.contains(&r)) || self.bosses.iter().any(|(b, d)| flat(*b, p) < *d)
+    }
+}
+
 pub fn eligible(a: &Node, seen: &Map<u64, u32>, g: &Guard) -> bool {
     let n: &str = gyaml(a);
     let Some(h) = hash_of(a) else {
@@ -302,7 +354,7 @@ pub fn eligible(a: &Node, seen: &Map<u64, u32>, g: &Guard) -> bool {
     }
     match (room(a), pos(a)) {
         (Some(r), _) if g.dungeon => !g.counted.contains(&r),
-        (_, Some(p)) => !g.counters.iter().any(|c| (c[0] - p[0]).hypot(c[2] - p[2]) < swap::COUNTED_REACH),
+        (_, Some(p)) => !g.counters.iter().any(|c| flat(*c, p) < COUNTED_REACH),
         _ => false,
     }
 }
@@ -383,7 +435,7 @@ pub fn made(rf: &mut Romfs, have: Have, seed: &str, range: Range, health: bool) 
     let mut out: Vec<(Out, Vec<Resized>)> = Vec::new();
     for (map, fs) in &by {
         let all: &[Node] = acts.get(map).map(|v| v.as_slice()).unwrap_or(&[]);
-        let g: Guard = swap::guard(map, all, &seen);
+        let g: Guard = guard(all, &seen);
         for f in fs {
             let (b, id): (Vec<u8>, Option<u32>) = raw(rf, have, f)?;
             let mut y: Byml = Byml::parse(&b)?;
@@ -620,7 +672,7 @@ mod tests {
 
     fn run(map: &str, list: &mut [Node], range: Range, clones: Option<&BTreeSet<String>>, seed: &str) -> Vec<Resized> {
         let s: Map<u64, u32> = seen_of(list);
-        let g: Guard = swap::guard(map, list, &s);
+        let g: Guard = guard(list, &s);
         size_list(map, "f", list, &s, &g, range, clones, seed)
     }
 

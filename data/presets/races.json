@@ -29,7 +29,7 @@
     "skip_cutscenes": "all",
     "anju_one_cucco": true,
     "big_poe_one": true,
-    "shuffle_treasure_reward": true,
+    "shuffle_treasure_reward": "reward",
     "shuffle_dungeon_rewards": "dungeons",
     "jabu_open": true,
     "early_beds": true,

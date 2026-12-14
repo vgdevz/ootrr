@@ -13,15 +13,14 @@ pub const FIRST_HIT: i32 = 1;
 pub const DIR: &str = "Pack/Actor/";
 pub const PREFIX: &str = "Animal_Cucco";
 pub const SUPER: &str = "Animal_SuperCucco";
-pub const QUEST: [&str; 1] = ["Animal_Cucco_FindOutCucco"];
 pub const GRAPHS: &str = ".interruptseq.root.ainb";
-pub const NOTE: &str = "Hit a Cucco even once and the whole flock comes after you, instead of after a few hits. Picking one up and throwing it doesn't count. Anju's Cuccos and the ones the game has you find keep their usual temper.";
+pub const NOTE: &str = "Hit any Cucco even once and the whole flock comes after you, instead of after a few hits. This covers every Cucco, Anju's and Talon's included.";
 
 pub fn covered(pack: &str) -> bool {
     let Some(name) = pack.strip_prefix(DIR).and_then(|p| p.strip_suffix(".pack.zs")) else {
         return false;
     };
-    (name.starts_with(PREFIX) || name == SUPER) && !QUEST.contains(&name) && !name.contains("Dictionary")
+    name.starts_with(PREFIX) || name == SUPER
 }
 
 pub fn patch_graph(raw: &[u8], to: i32) -> Res<Option<Vec<u8>>> {
@@ -96,14 +95,24 @@ mod tests {
         None
     }
 
+    fn hit_graphs(es: &[Entry]) -> Vec<(String, Vec<u8>)> {
+        es.iter().filter(|e| e.name.ends_with(GRAPHS) && e.data.windows(NODE.len()).any(|w| w == NODE.as_bytes())).map(|e| (e.name.clone(), e.data.clone())).collect()
+    }
+
+    fn staged(rf: &mut Romfs, outs: &[Out], p: &str) -> Option<Vec<Entry>> {
+        let raw: Vec<u8> = match outs.iter().find(|x| x.path == p) {
+            Some(x) => rf.zs.decompress(&x.z).ok()?,
+            None => rf.read_zs(p).ok()?,
+        };
+        sarc::parse(&raw).ok()
+    }
+
     #[test]
-    fn the_quest_cuccos_and_the_compendium_entries_are_left_out() {
-        assert!(covered("Pack/Actor/Animal_Cucco.pack.zs"));
-        assert!(covered("Pack/Actor/Animal_Cucco_KakarikoVillage_Adult.pack.zs"));
-        assert!(covered("Pack/Actor/Animal_Cucco_HrlCity.pack.zs"));
-        assert!(covered("Pack/Actor/Animal_SuperCucco.pack.zs"));
-        assert!(covered("Pack/Actor/Animal_Cucco_CatchCucco.pack.zs"));
-        for p in ["Pack/Actor/Animal_Cucco_FindOutCucco.pack.zs", "Pack/Actor/Animal_FlockCucco.pack.zs", "Pack/Actor/Item_PocketCucco.pack.zs", "Pack/Actor/Enemy_Guay.pack.zs", "Pack/Actor/Animal_Cucco.txt", "Pack/Actor/Animal_Cucco_Dictionary.pack.zs"] {
+    fn no_cucco_kind_is_left_out() {
+        for k in ["Animal_Cucco", "Animal_Cucco_CatchCucco", "Animal_Cucco_FindOutCucco", "Animal_Cucco_GerudoValley", "Animal_Cucco_HrlCity", "Animal_Cucco_KakarikoVillage_Adult", "Animal_Cucco_SavePosition", "Animal_SuperCucco"] {
+            assert!(covered(&format!("{DIR}{k}.pack.zs")), "{k}");
+        }
+        for p in ["Pack/Actor/Animal_FlockCucco.pack.zs", "Pack/Actor/Item_PocketCucco.pack.zs", "Pack/Actor/Enemy_Guay.pack.zs", "Pack/Actor/Animal_Cucco.txt"] {
             assert!(!covered(p), "{p}");
         }
     }
@@ -137,13 +146,13 @@ mod tests {
     }
 
     #[test]
-    fn the_game_cucco_packs_are_patched_and_the_quest_packs_are_not() {
+    fn every_cucco_pack_is_patched_and_only_the_hit_number_changes() {
         let Some(mut rf) = game() else {
             eprintln!("skipped: set OOTRR_ROMFS");
             return;
         };
         let list: Vec<String> = packs(&rf).unwrap();
-        assert_eq!(list.len(), 7, "{list:?}");
+        assert_eq!(list.len(), 8, "{list:?}");
         let outs: Vec<Out> = stage(&mut rf, &none).unwrap();
         assert_eq!(outs.len(), list.len());
         let mut graphs: usize = 0;
@@ -162,9 +171,99 @@ mod tests {
                 }
             }
         }
-        assert!(graphs >= 6, "{graphs} graphs changed");
-        for q in QUEST {
-            assert!(!outs.iter().any(|x| x.path.ends_with(&format!("{q}.pack.zs"))));
+        assert_eq!(graphs, 14, "8 copies of the Kokko graph, 5 of the lifted-Cucco graph, the SuperCucco's own");
+        for q in ["Animal_Cucco_CatchCucco", "Animal_Cucco_FindOutCucco", "Animal_SuperCucco"] {
+            assert!(outs.iter().any(|x| x.path == format!("{DIR}{q}.pack.zs")), "{q} takes revenge too");
         }
+    }
+
+    fn no_vanilla_hit_count(k: usize) {
+        let Some(mut rf) = game() else {
+            eprintln!("skipped: set OOTRR_ROMFS");
+            return;
+        };
+        let outs: Vec<Out> = stage(&mut rf, &none).unwrap();
+        let all: Vec<String> = rf.list("Pack").unwrap().into_iter().filter(|f| f.ends_with(".pack.zs")).collect();
+        for f in all.iter().enumerate().filter(|(i, _)| i % 4 == k).map(|(_, f)| f) {
+            let Some(es) = staged(&mut rf, &outs, f) else {
+                continue;
+            };
+            for (n, d) in hit_graphs(&es) {
+                assert!(covered(f), "{f} holds the Cucco hit node in {n} and is not covered");
+                let a: Ainb = Ainb::parse(&d).unwrap();
+                assert!(a.find_els(NODE).iter().all(|i| a.in_s32(*i, KEY) == Some(FIRST_HIT)), "{f} {n}");
+            }
+        }
+    }
+
+    parts!(
+        no_vanilla_hit_count,
+        no_pack_in_the_game_keeps_a_vanilla_cucco_hit_count_part_1 = 1,
+        no_pack_in_the_game_keeps_a_vanilla_cucco_hit_count_part_2 = 2,
+        no_pack_in_the_game_keeps_a_vanilla_cucco_hit_count_part_3 = 3,
+        no_pack_in_the_game_keeps_a_vanilla_cucco_hit_count_part_4 = 0,
+    );
+
+    #[test]
+    fn every_copy_of_a_cucco_hit_graph_is_the_same_and_every_map_holds_one_version() {
+        let Some(mut rf) = game() else {
+            eprintln!("skipped: set OOTRR_ROMFS");
+            return;
+        };
+        let outs: Vec<Out> = stage(&mut rf, &none).unwrap();
+        let mut seen: std::collections::BTreeMap<String, Vec<u8>> = std::collections::BTreeMap::new();
+        for f in packs(&rf).unwrap() {
+            let es: Vec<Entry> = staged(&mut rf, &outs, &f).unwrap();
+            for (n, d) in es.into_iter().filter(|e| e.name.ends_with(GRAPHS)).map(|e| (e.name, e.data)) {
+                match seen.get(&n) {
+                    Some(e) => assert!(*e == d, "{f} holds a different copy of {n}"),
+                    None => {
+                        seen.insert(n, d);
+                    }
+                }
+            }
+        }
+        let mut maps: usize = 0;
+        for f in rf.list("Banc").unwrap().into_iter().filter(|f| f.ends_with(".bcett.byml.zs")) {
+            let y: crate::byml::Byml = rf.read_byml(&f).unwrap();
+            let mut kinds: Vec<String> = y.root.get("Actors").and_then(|a| a.as_arr()).unwrap_or(&[]).iter().filter_map(|a| a.get("Gyaml").and_then(|g| g.as_str())).filter(|g| g.starts_with(PREFIX) || *g == SUPER).map(|g| g.to_string()).collect();
+            kinds.sort();
+            kinds.dedup();
+            if kinds.is_empty() {
+                continue;
+            }
+            maps += 1;
+            for k in &kinds {
+                let p: String = format!("{DIR}{k}.pack.zs");
+                assert!(covered(&p), "{f} places {k}, which is not covered");
+                let es: Vec<Entry> = staged(&mut rf, &outs, &p).unwrap();
+                for (n, d) in es.iter().filter(|e| e.name.ends_with(GRAPHS)).map(|e| (&e.name, &e.data)) {
+                    assert!(seen.get(n) == Some(d), "{f} places {kinds:?} with different copies of {n}");
+                }
+            }
+        }
+        assert!(maps >= 7, "{maps} maps place cuccos");
+    }
+
+    #[test]
+    fn the_harder_talon_game_keeps_the_revenge_edit_in_the_find_out_pack() {
+        let Some(mut rf) = game() else {
+            eprintln!("skipped: set OOTRR_ROMFS");
+            return;
+        };
+        let o: crate::difficulty::Opts = crate::difficulty::Opts { cucco: true, talon: true, ..crate::difficulty::Opts::default() };
+        let outs: Vec<Out> = crate::difficulty::stage(&mut rf, &o, &none, "seed").unwrap();
+        let p: &str = crate::difficulty::talon::PACK;
+        let es: Vec<Entry> = staged(&mut rf, &outs, p).unwrap();
+        let was: Vec<Entry> = sarc::parse(&rf.read_zs(p).unwrap()).unwrap();
+        let hits: Vec<(String, Vec<u8>)> = hit_graphs(&es);
+        assert_eq!(hits.len(), 2);
+        for (n, d) in &hits {
+            let a: Ainb = Ainb::parse(d).unwrap();
+            assert!(a.find_els(NODE).iter().all(|i| a.in_s32(*i, KEY) == Some(FIRST_HIT)), "{n}");
+        }
+        let w: &str = crate::difficulty::talon::WANDER;
+        assert!(sarc::get(&es, w).map(|e| &e.data) != sarc::get(&was, w).map(|e| &e.data), "the harder game's wander edit is there too");
+        assert_eq!(outs.iter().filter(|x| x.path == p).count(), 1);
     }
 }

@@ -1,4 +1,6 @@
 use std::collections::{BTreeMap as BM, BTreeSet as BS};
+use std::fs;
+use std::path::{Path as P, PathBuf as PB};
 
 use ootrr_core::error::Res;
 use ootrr_core::flow_extra::{MEDIGORON, cows};
@@ -276,13 +278,28 @@ impl Entry {
 
 impl Names {
     pub fn load() -> Res<Names> {
+        Self::load_from(None)
+    }
+
+    pub fn load_from(dir: Option<&P>) -> Res<Names> {
+        let read_cat = |file: &str, fallback: &str| -> Res<String> {
+            if let Some(d) = dir {
+                let p: PB = d.join(file);
+                if p.is_file() {
+                    return Ok(fs::read_to_string(&p)?);
+                }
+            }
+            Ok(fallback.to_string())
+        };
         let mut entries: Vec<Entry> = Vec::new();
         let mut golds: BM<String, String> = BM::new();
-        let pots: Json = parse(CATALOGS[1].1)?;
+        let pots_text: String = read_cat(CATALOGS[1].0, CATALOGS[1].1)?;
+        let pots: Json = parse(&pots_text)?;
         let mut gone: BS<String> = rows(&pots, "locations").iter().map(|r| text(r, "name")).collect();
         gone.extend(texts(&pots, "retire"));
         for (file, t) in CATALOGS {
-            let d: Json = parse(t)?;
+            let text_src: String = read_cat(file, t)?;
+            let d: Json = parse(&text_src)?;
             let mut got: Vec<Entry> = catalog(file, &d);
             if file == "locations.json" {
                 golds.extend(got.iter().filter(|e| !e.unmatched && e.kind == "gs").flat_map(|e| e.hashes.iter().map(|h| (h.clone(), e.name.clone()))));

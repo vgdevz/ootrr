@@ -186,7 +186,7 @@ Where an item can be granted (`via`): `chest` is a chest `Drop__DropActor`, `flo
 | Small Key Ring (Gerudo Training Ground) | SmallKeyRing | yes | mapped | generic | `Item_Dungeon_SmallKey` (`Obj_Dungeon_SmallKey`) | exact |  | chest seen, world seen | Gerudo Training Ground | a key ring is its dungeon's small key, counted once for every key of the dungeon |
 | Small Key Ring (Thieves Hideout) | HideoutSmallKeyRing | yes | unmapped | none |  |  |  |  |  | the remake has no key ring actor |
 | Small Key Ring (Ganons Castle) | SmallKeyRing | yes | unmapped | none |  |  |  |  |  | the remake has no key ring actor |
-| Small Key Ring (Treasure Chest Game) | TCGSmallKeyRing | yes | unmapped | none |  |  |  |  |  | the remake has no key ring actor |
+| Small Key Ring (Treasure Chest Game) | TCGSmallKeyRing | yes | mapped | actor | `Obj_MiniGame_SmallKey` | exact |  | chest seen, flow seen |  | a key ring is the minigame key, counted once for every key of the game |
 | Silver Rupee (Dodongos Cavern Staircase) | SilverRupee | yes | unmapped | none | (`Obj_RupeeToken_Silver`) |  |  | world seen |  | silver rupees are room puzzle tokens collected in place, the game never hands one out as an item |
 | Silver Rupee (Ice Cavern Spinning Scythe) | SilverRupee | yes | unmapped | none | (`Obj_RupeeToken_Silver`) |  |  | world seen |  | silver rupees are room puzzle tokens collected in place, the game never hands one out as an item |
 | Silver Rupee (Ice Cavern Push Block) | SilverRupee | yes | unmapped | none | (`Obj_RupeeToken_Silver`) |  |  | world seen |  | silver rupees are room puzzle tokens collected in place, the game never hands one out as an item |

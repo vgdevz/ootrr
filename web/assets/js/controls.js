@@ -40,7 +40,7 @@ function shown(s, v) {
 function tip_content(s, vals) {
   return () => {
     const kids = [h("div", { class: "tiptext" }, s.tip)];
-    const cs = (s.choices || []).filter((c) => c.tip);
+    const cs = (s.choices || []).filter((c) => c.tip && !c.hidden);
     if (s.kind === "choice" && cs.length) kids.push(h("dl", null, cs.map((c) => [h("dt", null, c.label), h("dd", null, c.tip)])));
     if (s.kind === "number") kids.push(h("dl", null, h("dd", null, `From ${shown(s, s.min)} to ${shown(s, max_of(s, vals()))}. Default ${shown(s, s.default)}.`)));
     return kids;
@@ -63,7 +63,7 @@ function choice(s, ctx, terms) {
   const sel = h(
     "select",
     { id: `c_${s.id}`, onchange: () => ctx.set(s.id, sel.value) },
-    s.choices.map((c) => h("option", { value: c.id }, c.label)),
+    s.choices.map((c) => h("option", { value: c.id, hidden: c.hidden === true }, c.label)),
   );
   return {
     label: h("label", { for: `c_${s.id}` }, marked(s.label, terms)),

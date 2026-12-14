@@ -109,9 +109,11 @@ pub(crate) fn actors_for(d: &Data, seed: &SeedFile) -> Res<BM<String, String>> {
             dests.entry(item.clone()).or_default().push(loc.clone());
         }
     }
-    let pl: crate::slice::support::Plan = plan(&seed.settings()?.settings)?;
+    let settings = seed.settings()?.settings;
+    let pl: crate::slice::support::Plan = plan(&settings)?;
     let stripped: bool = crate::start_items::pool::active(&pl);
     let hunt: bool = pl.triforce.is_some();
+    let hearts_changed: bool = settings.int("starting_hearts")? != crate::start_items::give::VANILLA_HEARTS;
     let mut out: BM<String, String> = BM::new();
     for (item, locs) in &dests {
         let mut acts: Vec<String> = pool.get(item).cloned().unwrap_or_default();
@@ -122,7 +124,7 @@ pub(crate) fn actors_for(d: &Data, seed: &SeedFile) -> Res<BM<String, String>> {
             acts = vec![a; locs.len()];
         }
         adjust(d, item, net, &mut acts);
-        if stripped || hunt {
+        if stripped || hunt || (hearts_changed && crate::start_items::pool::heart_adjusted_item(item)) {
             crate::start_items::pool::fit_actors(d, item, locs.len(), &mut acts);
         }
         if pl.rewards.trade {
@@ -192,6 +194,9 @@ pub(crate) fn targets_with(d: &Data, seed: &SeedFile, roam: bool, fixed: &BM<Str
         }
         if let Some(t) = crate::slice::silver::targets(loc, item)? {
             out.extend(t);
+            continue;
+        }
+        if loc == crate::slice::tcg_keys::SALESMAN && crate::slice::tcg_keys::active(d) {
             continue;
         }
         if is_sale(d, loc) {
@@ -308,7 +313,8 @@ pub(crate) fn targets_with(d: &Data, seed: &SeedFile, roam: bool, fixed: &BM<Str
         let l: &crate::catalog::Loc = d.cat.by_name(loc).ok_or_else(|| E::Msg(format!("{loc} is not in the catalog")))?;
         // A bomb item in a chest that already held bombs still needs the bomb bag guard, or the
         // vanilla get event hands out a usable bomb bag along with the bombs.
-        if family.is_none() && key.is_none() && new_actor == l.item && !guarded(&new_actor, bag) {
+        let room: bool = crate::slice::tcg_keys::is_room(loc) && crate::slice::tcg_keys::active(d);
+        if family.is_none() && key.is_none() && new_actor == l.item && !guarded(&new_actor, bag) && !room {
             same += 1;
             continue;
         }

@@ -11,15 +11,16 @@ const TAGS = {
   skull: ["Other Skulltulas", "#d17bff"],
   other: ["OOTRR, other", "#3fd0ff"],
 };
+const FIXED = new Set(["enemy", "vanilla"]);
 const COLOUR_ORDER = ["gate", "enemy", "gold", "skull", "other", "ootrr", "vanilla", "base"];
 const LOOK = {
   xray: ["Actors through walls", true],
-  labels: ["Names near the camera", true], boxes: ["Boxes round enemies", false], areas: ["Area trigger boxes", true], mesh: ["Collision", true],
+  labels: ["Names near the camera", true], boxes: ["Boxes round enemies", false], areas: ["Area trigger boxes", true], water: ["Water surfaces", false], mesh: ["Collision", true],
 };
 const NAMED_COLOUR = "#3cff9a";
 const WALLS = {
   floor: ["Floor", "#7fa36b", true], steep: ["Steep slope", "#b08d57", true], wall: ["Wall", "#7086a8", true], ceiling: ["Ceiling", "#8c5a8a", false],
-  moves: ["Moves or switches", "#d8b030", true], climb: ["Climbing surface", "#4fb3a5", true], hidden: ["Invisible wall", "#c77dd8", true],
+  moves: ["Moves or switches", "#d8b030", true], climb: ["Climbing surface", "#4fb3a5", true], hidden: ["Invisible wall", "#c77dd8", false],
   unknown: ["Not known to stop Link", "#c46a3a", true], soft: ["Doesn't stop Link", "#e673b8", false],
 };
 const WALL_BIT = Object.fromEntries(Object.keys(WALLS).map((k, i) => [k, 1 << i]));
@@ -39,9 +40,9 @@ function labelOf(r, kind = S.label) {
   return [names[0] + (names.length > 1 ? ` (+${names.length - 1} more)` : ""), false];
 }
 
-const S = { label: "ootrr", maps: [], map: null, rows: [], shown: [], tiles: [], mods: [], on: {}, modon: [], look: {}, q: "", cutOn: false, cut: 0, lo: 0, hi: 1, sel: -1, hover: -1, mode: "orbit",
+const S = { label: "ootrr", maps: [], map: null, rows: [], shown: [], tiles: [], mods: [], on: {}, modon: [], look: {}, q: "", cutOn: false, cut: 0, flOn: false, fl: 0, lo: 0, hi: 1, sel: -1, hover: -1, mode: "orbit",
   t: [0, 0, 0], d: 80, yaw: 0.6, pitch: -0.6, seq: 0, failed: [], empty: 0, loaded: 0, ms: 0, start: null,
-  data: [], unmappable: [], dataOn: null, boxes: null, boxesWhy: "", boxesBusy: false, gameSeq: 0, multi: new Set() };
+  data: [], unmappable: [], dataOn: null, boxes: null, boxesWhy: "", boxesBusy: false, water: null, waterMap: "", waterBusy: false, gameSeq: 0, multi: new Set() };
 for (const k in TAGS) S.on[k] = true;
 for (const k of KINDS) S.on[kindTag(k.id)] = k.group === "Interesting";
 const allKeys = () => [...Object.keys(TAGS), ...KINDS.map(k => kindTag(k.id)), ...S.data.map(d => d.id)];
@@ -92,9 +93,9 @@ const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
 const vec = c => `vec3(${hex(c).map(v => v.toFixed(3)).join(",")})`;
 const PM = program(`in vec4 a; uniform mat4 m; uniform vec3 lo, step_, e; out vec3 v; out float y; flat out int fl;
 void main() { vec3 w = lo + a.xyz * step_; v = w - e; y = w.y; fl = int(a.w + 0.5); gl_Position = m * vec4(v, 1.0); }`,
-`in vec3 v; in float y; flat in int fl; uniform float cut; uniform int walls; out vec4 o;
+`in vec3 v; in float y; flat in int fl; uniform float cut, flo; uniform int walls; out vec4 o;
 void main() {
-  if (y > cut) discard;
+  if (y > cut || y < flo) discard;
   int s = fl & 3;
   vec3 n = normalize(cross(dFdx(v), dFdy(v))); if (dot(n, v) > 0.0) n = -n;
   float lit = 0.45 + 0.55 * abs(dot(n, normalize(vec3(0.35, 0.8, 0.5))));
@@ -145,7 +146,7 @@ function draw() {
   let drawn = 0;
   if (S.look.mesh) {
     gl.useProgram(PM.p); gl.uniformMatrix4fv(PM.m, false, F.m); gl.uniform3fv(PM.e, F.e);
-    gl.uniform1f(PM.cut, S.cutOn ? S.cut : 1e9); gl.uniform1i(PM.walls, wallMask());
+    gl.uniform1f(PM.cut, S.cutOn ? S.cut : 1e9); gl.uniform1f(PM.flo, S.cutOn && S.flOn ? S.fl : -1e9);gl.uniform1i(PM.walls, wallMask());
     for (const t of S.tiles) {
       const c = t.chunks.filter(k => boxSeen(F, k));
       if (!c.length) continue;
@@ -156,6 +157,14 @@ function draw() {
         gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, c[i][0] * 4); drawn += n / 3; i = j;
       }
     }
+  }
+  if (S.look.water && S.water && S.water.length) {
+    gl.useProgram(PB.p); gl.uniformMatrix4fv(PB.m, false, F.m); gl.uniform3fv(PB.e, F.e); gl.bindVertexArray(line.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, line.buf); gl.bufferData(gl.ARRAY_BUFFER, S.water, gl.DYNAMIC_DRAW);
+    gl.vertexAttrib4f(1, 0.18, 0.62, 1.0, 1);
+    gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1f(PB.alpha, 0.38); gl.drawArrays(gl.TRIANGLES, 0, S.water.length / 3);
+    gl.depthMask(true); gl.disable(gl.BLEND);
   }
   const s = S.rows[S.sel];
   if (s && s.was && s.s.includes("moved")) {
@@ -238,7 +247,7 @@ function labels(F) {
       l2.beginPath(); l2.arc(mp[0], mp[1], 12 * devicePixelRatio, 0, 7); l2.stroke();
     }
   }
-  compass(F); drawLink(F);
+  drawEnemyDots(F, l2); drawGs(F, l2); drawSilver(F, l2); compass(F); drawLink(F);
   if (S.ground) { const p = project(F, S.ground); if (p) { l2.strokeStyle = "#ff0"; l2.lineWidth = 2 * devicePixelRatio; l2.beginPath(); l2.moveTo(p[0] - 9, p[1]); l2.lineTo(p[0] + 9, p[1]); l2.moveTo(p[0], p[1] - 9); l2.lineTo(p[0], p[1] + 9); l2.stroke(); } }
 }
 const AXES = [[[1, 0, 0], "+X", "#ff8080"], [[0, 1, 0], "+Y", "#9be38a"], [[0, 0, 1], "+Z", "#80b8ff"]];
@@ -255,7 +264,8 @@ function compass(F) {
   l2.textAlign = "left"; l2.textBaseline = "alphabetic";
 }
 const axisOnScreen = (F, a) => [dot(a, F.r), -dot(a, F.u)];
-const visibleY = r => !S.cutOn || r.p[1] <= S.cut + 2;
+const inCut = y => !S.cutOn || (y <= S.cut + 2 && (!S.flOn || y >= S.fl - 2));
+const visibleY = r => inCut(r.p[1]);
 
 let dirty = true, last = 0;
 const keys = new Set();
@@ -292,7 +302,8 @@ function addTile(id, buf) {
   if (dv.getUint32(0, false) !== 0x4D565431) throw new Error("not a tile of the viewer");
   const ln = dv.getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, ln)));
   if (!h.tris) return null;
-  const t = { id, lo: h.lo, step: h.step, chunks: h.chunks, tris: h.tris, v: new Uint16Array(buf, 8 + ln, h.verts * 4), ix: new Uint32Array(buf, 8 + ln + h.verts * 8, h.tris * 3) };
+  const t = { id, lo: h.lo, step: h.step, chunks: h.chunks, tris: h.tris, v: new Uint16Array(buf, 8 + ln, h.verts * 4), ix: new Uint32Array(buf, 8 + ln + h.verts * 8, h.tris * 3),
+    surfs: h.surfs || null, surfnote: h.surfnote || "", sf: h.surfs ? new Uint16Array(buf, 8 + ln + h.verts * 8 + h.tris * 12, h.tris) : null };
   t.vao = gl.createVertexArray(); t.vb = gl.createBuffer(); t.ib = gl.createBuffer();
   gl.bindVertexArray(t.vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, t.vb); gl.bufferData(gl.ARRAY_BUFFER, t.v, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.UNSIGNED_SHORT, false, 8, 0);
@@ -304,7 +315,8 @@ function drop() { for (const t of S.tiles) { gl.deleteVertexArray(t.vao); gl.del
 async function openMap(name, view, keep) {
   const seq = ++S.seq, began = performance.now();
   if (S.check && !keep) { const c = typeof P !== "undefined" && P.byName.get(S.check); if (!c || !c.maps.includes(name)) S.check = ""; }
-  drop(); S.map = null; S.rows = []; S.shown = []; S.sel = S.hover = -1; S.ground = null; S.failed = []; S.empty = S.loaded = 0; S.loadMs = 0; S.wait = name;
+  if (typeof svOnMapChange === "function") svOnMapChange("");
+  drop(); S.map = null; S.rows = []; S.shown = []; S.sel = S.hover = -1; S.ground = null; S.failed = []; S.empty = S.loaded = 0; S.loadMs = 0; S.wait = name; S.water = null; S.waterMap = "";
   $("card").style.display = $("none").style.display = "none"; listMaps(); rebuild(); absentShow();
   let m;
   try { m = await get("/api/map?name=" + encodeURIComponent(name)); } catch (e) { if (seq === S.seq) { S.wait = ""; fail(`${name} can't be shown: ${e.message}`); status(); } return; }
@@ -319,7 +331,9 @@ async function openMap(name, view, keep) {
   const ys = ps.map(p => p[1]).sort((a, b) => a - b);
   S.lo = ys.length ? ys[0] - 5 : 0; S.hi = ys.length ? ys[ys.length - 1] + 20 : 100;
   if (!(S.cutOn && S.cut >= S.lo && S.cut <= S.hi)) { S.cutOn = false; S.cut = S.hi; }
+  if (!(S.cutOn && S.flOn && S.fl >= S.lo && S.fl < S.cut)) { S.flOn = false; S.fl = S.lo; }
   cutShow(); rebuild(); showMods(); notes(); absentShow(); modeShow(); changed();
+  if (typeof svOnMapChange === "function") svOnMapChange(m.name);
   const mid2 = t => t.tile && m.tiles.length > 1 ? Math.hypot(t.at[0] + 125 - S.t[0], t.at[2] + 125 - S.t[2]) : 0;
   const todo = m.tiles.slice().sort((a, b) => mid2(a) - mid2(b));
   const batch = m.tiles.length > 64 ? 8 : 4;
@@ -418,6 +432,14 @@ function enemyBox(r) {
   const b = S.boxes; if (!b || !isEnemy(r.n)) return null;
   const own = r.m !== undefined && b.mods[r.m]; return (own && own[r.n]) || b.game[r.n] || null;
 }
+function emKindBox(kind) {
+  const b = S.boxes;
+  if (b && b.game && b.game[kind]) return b.game[kind];
+  const k = EM.kinds && EM.kinds.find(x => x.kind === kind);
+  if (k && k.base && b && b.game && b.game[k.base]) return b.game[k.base];
+  if (k && k.radius > 0 && k.height > 0) return [[-k.radius, 0, -k.radius], [k.radius, k.height, k.radius]];
+  return null;
+}
 function turned(v, r) {
   const [cx, cy, cz] = r.map(cos), [sx, sy, sz] = r.map(sin);
   const y1 = cx * v[1] - sx * v[2], z1 = sx * v[1] + cx * v[2], x2 = cy * v[0] + sy * z1, z2 = cy * z1 - sy * v[0];
@@ -436,15 +458,34 @@ async function needBoxes() {
   if (seq !== S.gameSeq) return needBoxes();
   notes(); rebuild();
 }
+async function needWater() {
+  if (!S.map || S.waterBusy || S.waterMap === S.map.name) return;
+  const name = S.map.name;
+  S.waterBusy = true;
+  try {
+    const j = await get("/api/water?map=" + encodeURIComponent(name) + "&mesh=1");
+    if (S.map && S.map.name === name) {
+      S.water = Array.isArray(j.tris) && j.tris.length ? new Float32Array(j.tris) : new Float32Array(0);
+      S.waterMap = name;
+      touch();
+    }
+  } catch (_) {
+    if (S.map && S.map.name === name) { S.water = new Float32Array(0); S.waterMap = name; }
+  } finally {
+    S.waterBusy = false;
+  }
+}
 function rebuild() {
   if (S.look.boxes) needBoxes();
+  if (S.look.water) needWater();
   const n = Object.fromEntries(allKeys().map(k => [k, 0])), tot = { ...n }, q = S.q.trim().toLowerCase(), pos = [], col = [], rpos = [], rcol = [], rc = hex(NAMED_COLOUR), wpos = [], wcol = [];
-  S.shown = []; let found = 0, unnamed = 0, above = 0, noBox = 0;
+  S.shown = []; let found = 0, unnamed = 0, above = 0, noBox = 0, byOrigin = 0;
   S.rows.forEach((r, i) => {
     const tags = rowTags(r); for (const t of tags) tot[t]++;
     if (q && !searchText(r).includes(q)) { if (tags.some(t => S.on[t])) unnamed++; return; }
     for (const t of tags) n[t]++;
     if (!tags.some(t => S.on[t])) return;
+    if (emBuiltHidden(r, tags)) { byOrigin++; return; }
     if (!visibleY(r)) { above++; return; }
     found++; r.col = COLOUR_ORDER.find(t => tags.includes(t)) || "base"; S.shown.push(i);
     pos.push(...r.p); const c = hex(TAGS[r.col][1]); if (tags.includes("got")) { c[0] *= 0.45; c[1] *= 0.45; c[2] *= 0.45; }
@@ -459,6 +500,16 @@ function rebuild() {
     }
     if (tags.some(t => isData(t) && S.on[t])) { rpos.push(...r.p); rcol.push(rc[0] * 255, rc[1] * 255, rc[2] * 255, 255); }
   });
+  if (S.look.boxes && S.boxes && !S.boxesWhy && EM.open && S.map && S.map.name === EM.name && !EM.why) {
+    for (const r of EM.rows) {
+      if (emOrigin(r) === "vanilla" || !emShown(r)) continue;
+      const b = emKindBox(r.kind);
+      if (!b) noBox++; else {
+        const l = boxLines({ p: r.pos, r: [0, r.rot_y || 0, 0] }, b), c = hex(emColour(emOrigin(r)));
+        wpos.push(...l); for (let k = 0; k < l.length; k += 3) wcol.push(c[0] * 255, c[1] * 255, c[2] * 255, 255);
+      }
+    }
+  }
   fillSet(pts, pos, col); fillSet(ring, rpos, rcol); fillSet(wire, wpos, wcol);
   for (const k of allKeys()) {
     const e = $("n_" + k); if (!e) continue;
@@ -466,7 +517,7 @@ function rebuild() {
     const dead = S.map && !tot[k] && !absentOf(k) && !S.mods.length && !(k === "got" && S.foundChecks), box = e.parentElement; if (box) box.style.display = dead ? "none" : "";
   }
   for (const g of document.querySelectorAll("#filters .kgroup")) { const ks = [...g.querySelectorAll("label")]; g.style.display = ks.length && ks.every(l => l.style.display === "none") ? "none" : ""; }
-  $("qn").textContent = S.map ? (q ? `${found} of ${S.rows.length} actors shown` : `${found} actors shown`) + (unnamed ? `, ${unnamed} hidden by the search` : "") + (above ? `, ${above} hidden above the height cut` : "") + (noBox ? `, ${noBox} enemies with no box: no size found for them` : "") : "";
+  $("qn").textContent = S.map ? (q ? `${found} of ${S.rows.length} actors shown` : `${found} actors shown`) + (unnamed ? `, ${unnamed} hidden by the search` : "") + (byOrigin ? `, ${byOrigin} hidden by the origin boxes` : "") + (S.map && EM.off.size && EM.name === S.map.name && EM.why && !EM.why.startsWith("loading") ? `, the origin boxes hide nothing: ${EM.why}` : "") + (above ? `, ${above} hidden outside the height slice` : "") + (noBox ? `, ${noBox} enemies with no box: no size found for them` : "") : "";
   touch();
 }
 function check(id, text, on, set, extra) {
@@ -476,10 +527,10 @@ function check(id, text, on, set, extra) {
 }
 const absentOf = k => S.map && S.map.named ? S.map.named.absent.filter(a => a.f.includes(k)).length : 0;
 function showFilters() {
-  const setAll = v => { for (const k of allKeys()) { S.on[k] = v(k); const c = $("f_" + k); if (c) c.checked = S.on[k]; } rebuild(); changed(); };
+  const setAll = v => { for (const k of allKeys().filter(x => !FIXED.has(x))) { S.on[k] = v(k); const c = $("f_" + k); if (c) c.checked = S.on[k]; } rebuild(); changed(); };
   const buttons = () => {
     const d = el("div", { className: "row" });
-    for (const [t, v] of [["Everything", () => true], ["Only interesting", k => isKindTag(k) ? KIND_BY_TAG[k].group === "Interesting" : k in TAGS], ["None", () => false], ["Only OOTRR", k => k === "ootrr"], ["Only vanilla enemies", k => k === "vanilla"]]) {
+    for (const [t, v] of [["Everything", () => true], ["Only interesting", k => isKindTag(k) ? KIND_BY_TAG[k].group === "Interesting" : k in TAGS], ["None", () => false], ["Only OOTRR", k => k === "ootrr"]]) {
       const b = el("button", { textContent: t }); b.addEventListener("click", () => setAll(v)); d.append(b);
     }
     return d;
@@ -489,7 +540,7 @@ function showFilters() {
     l.querySelector(".dot").style.background = TAGS.base[1]; l.append(el("span", { className: "n", id: "n_" + t })); return l;
   };
   const kindGroups = () => [el("h4", { textContent: "The game's own actors, by kind" }), ...KIND_GROUPS.map(g => el("div", { className: "kgroup" }, el("h5", { textContent: g + (g === "Interesting" ? " (on by default)" : " (off by default)") }), ...KINDS.filter(k => k.group === g).map(kindRow)))];
-  $("filters").replaceChildren(buttons(), ...kindGroups(), el("h4", { textContent: "OOTRR, enemies and other kinds" }), ...Object.keys(TAGS).filter(k => k !== "base").map(k => {
+  $("filters").replaceChildren(buttons(), ...kindGroups(), el("h4", { textContent: "OOTRR and other kinds" }), ...Object.keys(TAGS).filter(k => k !== "base" && !FIXED.has(k)).map(k => {
     const l = check("f_" + k, TAGS[k][0], S.on[k], v => { S.on[k] = v; rebuild(); }, [Object.assign(el("span", { className: "dot" }), {})]);
     l.querySelector(".dot").style.background = TAGS[k][1]; l.append(el("span", { className: "n", id: "n_" + k })); return l;
   }));
@@ -501,11 +552,17 @@ function showFilters() {
     }),
     (() => { const b = el("button", { textContent: "Only what the data names" }); b.title = "Everything above off, every data filter on";
       b.addEventListener("click", () => setAll(k => isData(k))); return el("div", { className: "row" }, b); })()] : [el("div", { className: "soft", textContent: S.dataReady ? "The filters of the data files are NOT available: see Notes." : "connecting..." })]));
-  $("look").replaceChildren(...Object.keys(LOOK).map(k => check("l_" + k, LOOK[k][0], S.look[k], v => { S.look[k] = v; rebuild(); })));
+  $("look").replaceChildren(...Object.keys(LOOK).filter(k => k !== "mesh").map(k => check("l_" + k, LOOK[k][0], S.look[k], v => { S.look[k] = v; rebuild(); })));
+  $("collision").replaceChildren(check("l_mesh", LOOK.mesh[0], S.look.mesh, v => { S.look.mesh = v; legendState(); rebuild(); }));
   $("legend").replaceChildren(...Object.keys(WALLS).map(k => {
     const l = check("w_" + k, WALLS[k][0], S.walls[k], v => { S.walls[k] = v; touch(); }, [el("span", { className: "dot" })]);
     l.querySelector(".dot").style.background = WALLS[k][1]; return l;
   }));
+  legendState();
+}
+function legendState() {
+  $("legend").className = S.look.mesh ? "" : "off";
+  for (const i of $("legend").querySelectorAll("input")) i.disabled = !S.look.mesh;
 }
 function showMods() {
   $("modbox").style.display = S.mods.length ? "" : "none";
@@ -516,8 +573,48 @@ function showMods() {
     const x = t[i]; l.append(el("span", { className: "n", textContent: x ? `+${x.added} moved ${x.moved} renamed ${x.changed} edited ${x.edited} -${x.removed}` : "" })); return l;
   }));
 }
-function cutShow() { $("cuton").checked = S.cutOn; $("cut").value = Math.round((S.cut - S.lo) / (S.hi - S.lo || 1) * 1000); $("cutv").textContent = S.cutOn ? S.cut.toFixed(0) : "off"; $("cutbox").className = S.cutOn ? "" : "off"; $("cuthi").textContent = S.hi.toFixed(0); $("cutlo").textContent = S.lo.toFixed(0); }
-$("cut").addEventListener("input", () => { S.cutOn = true; S.cut = S.lo + (S.hi - S.lo) * $("cut").value / 1000; cutShow(); rebuild(); changed(); });
+const cutFrac = v => (S.hi - v) / (S.hi - S.lo || 1);
+function cutShow() {
+  if (S.flOn && !(S.fl < S.cut)) { S.flOn = false; S.fl = S.lo; }
+  const fl = S.flOn ? S.fl : S.lo, a = cutFrac(S.cut) * 100, b = cutFrac(fl) * 100;
+  $("cuton").checked = S.cutOn; $("cutv").textContent = S.cutOn ? S.cut.toFixed(0) : "off"; $("cutfv").textContent = S.cutOn && S.flOn ? S.fl.toFixed(0) : "off";
+  $("cutbox").className = S.cutOn ? (S.flOn ? "" : "nofl") : "off"; $("cuthi").textContent = S.hi.toFixed(0); $("cutlo").textContent = S.lo.toFixed(0);
+  $("cuth").style.top = a + "%"; $("cutf").style.top = b + "%"; $("cutband").style.top = a + "%"; $("cutband").style.height = Math.max(0, b - a) + "%";
+}
+const cutDrag = { m: null };
+const cutVal = e => { const b = $("cut").getBoundingClientRect(); return S.hi - Math.min(1, Math.max(0, (e.clientY - b.top) / (b.height || 1))) * (S.hi - S.lo); };
+const cutGap = () => (S.hi - S.lo) * 0.01;
+function cutSet(top, fl) {
+  S.cutOn = true; S.cut = Math.min(S.hi, Math.max(S.lo, top));
+  if (fl === null) S.flOn = false;
+  else { S.fl = Math.max(S.lo, Math.min(fl, S.cut - cutGap())); S.flOn = S.fl > S.lo + cutGap() / 2; }
+  cutShow(); rebuild(); changed();
+}
+$("cut").addEventListener("pointerdown", e => {
+  if (e.button !== 0 || !(S.hi > S.lo)) return;
+  const b = $("cut").getBoundingClientRect(), py = f => b.top + f * b.height, v = cutVal(e);
+  const pt = py(cutFrac(S.cut)), pf = py(cutFrac(S.flOn ? S.fl : S.lo));
+  const dt = Math.abs(e.clientY - pt), df = Math.abs(e.clientY - pf);
+  let m;
+  if (Math.min(dt, df) <= 7) m = dt < df || (dt === df && e.clientY < pt) ? "top" : "fl";
+  else if (S.cutOn && S.flOn && e.clientY > pt && e.clientY < pf) m = "band";
+  else m = e.clientY < pt || !S.flOn ? "top" : "fl";
+  cutDrag.m = m; cutDrag.v0 = v; cutDrag.t0 = S.cut; cutDrag.f0 = S.flOn ? S.fl : S.lo; cutDrag.fon = S.flOn;
+  $("cut").setPointerCapture(e.pointerId); e.preventDefault(); cutMove(e, true);
+});
+function cutMove(e, first) {
+  if (!cutDrag.m) return;
+  const v = cutVal(e);
+  if (cutDrag.m === "top") cutSet(S.flOn ? Math.max(v, S.fl + cutGap()) : v, S.flOn ? S.fl : null);
+  else if (cutDrag.m === "fl") cutSet(S.cutOn ? S.cut : S.hi, v);
+  else if (!first) {
+    const d = Math.max(S.lo - cutDrag.f0, Math.min(S.hi - cutDrag.t0, v - cutDrag.v0));
+    S.cutOn = true; S.cut = cutDrag.t0 + d; S.fl = cutDrag.f0 + d; S.flOn = true; cutShow(); rebuild(); changed();
+  }
+}
+$("cut").addEventListener("pointermove", e => cutMove(e, false));
+$("cut").addEventListener("pointerup", () => { cutDrag.m = null; });
+$("cut").addEventListener("pointercancel", () => { cutDrag.m = null; });
 $("cuton").addEventListener("change", () => { S.cutOn = $("cuton").checked; cutShow(); rebuild(); changed(); });
 $("q").addEventListener("input", () => { S.q = $("q").value; rebuild(); changed(); });
 $("mapq").addEventListener("input", listMaps);
@@ -543,7 +640,7 @@ function hashText() {
   const n = v => +v.toFixed(3), p = new URLSearchParams();
   if (S.map) p.set("map", S.map.name);
   p.set("cam", [S.mode, ...S.t.map(n), n(S.d), n(S.yaw), n(S.pitch)].join(","));
-  p.set("show", Object.keys(TAGS).filter(k => k !== "base" && S.on[k]).join(","));
+  p.set("show", Object.keys(TAGS).filter(k => k !== "base" && !FIXED.has(k) && S.on[k]).join(","));
   p.set("kinds", KINDS.filter(k => S.on[kindTag(k.id)]).map(k => k.id).join(","));
   if (S.data.length) p.set("named", S.data.filter(d => S.on[d.id]).map(d => d.id).join(","));
   p.set("look", Object.keys(LOOK).filter(k => S.look[k]).join(","));
@@ -551,6 +648,7 @@ function hashText() {
   if (S.check) p.set("check", S.check);
   if (S.mods.length) p.set("mods", S.mods.map((m, i) => modOn(i) ? 1 : 0).join(""));
   if (S.cutOn && S.cut !== L.cut) p.set("cut", n(S.cut));
+  if (S.cutOn && S.flOn) p.set("floor", n(S.fl));
   if (S.q) p.set("q", S.q);
   if (S.ltab !== "map") p.set("ltab", S.ltab);
   p.set("label", S.label);
@@ -570,7 +668,7 @@ function readHash() {
     return { map: null, view: null };
   }
   const p = new URLSearchParams(location.hash.slice(1)), c = (p.get("cam") || "").split(",");
-  if (p.has("show")) { const l = p.get("show").split(","); for (const k in TAGS) S.on[k] = l.includes(k); if (!p.has("kinds")) for (const k of KINDS) S.on[kindTag(k.id)] = l.includes("base"); }
+  if (p.has("show")) { const l = p.get("show").split(","); for (const k in TAGS) if (!FIXED.has(k)) S.on[k] = l.includes(k); if (!p.has("kinds")) for (const k of KINDS) S.on[kindTag(k.id)] = l.includes("base"); }
   if (p.has("kinds")) { const l = p.get("kinds").split(","); for (const k of KINDS) S.on[kindTag(k.id)] = l.includes(k.id); }
   S.dataOn = p.has("named") ? p.get("named").split(",") : [];
   for (const d of S.data) S.on[d.id] = S.dataOn.includes(d.id);
@@ -583,6 +681,7 @@ function readHash() {
   ltabShow(p.get("ltab"));
   S.label = Object.hasOwn(LABELS, p.get("label")) ? p.get("label") : "ootrr"; $("label").value = S.label;
   S.cutOn = p.has("cut") && isFinite(+p.get("cut")); if (S.cutOn) S.cut = +p.get("cut");
+  S.flOn = S.cutOn && p.has("floor") && isFinite(+p.get("floor")); if (S.flOn) S.fl = +p.get("floor");
   const v = c.slice(1).map(Number);
   return { map: p.get("map"), view: v.length === 6 && v.every(isFinite) && ["orbit", "fly"].includes(c[0]) ? { mode: c[0], t: v.slice(0, 3), d: Math.max(0.5, v[3]), yaw: v[4], pitch: v[5] } : null };
 }
@@ -612,8 +711,12 @@ function pickActor(x, y) {
   return best;
 }
 function pickGround(x, y) {
+  const h = pickHit(x, y);
+  return h ? h.at : null;
+}
+function pickHit(x, y) {
   const F = frame(), dx = (x / F.w * 2 - 1) / F.ax, dy = (1 - y / F.h * 2) / F.k, D = add(add(F.f, F.r, dx), F.u, dy), O = F.e;
-  let best = 1e9;
+  let best = 1e9, bn = null, bt = null, bk = -1;
   if (!S.look.mesh) return null;
   for (const t of S.tiles) for (const c of t.chunks) {
     let a = F.near, b = best;
@@ -629,11 +732,26 @@ function pickGround(x, y) {
       const v = (d11 * d20 - d01 * d21) / m, w = (d00 * d21 - d01 * d20) / m;
       if (!(v >= -1e-6 && w >= -1e-6 && v + w <= 1 + 1e-6)) continue;
       if (!S.walls.ceiling && n[1] / Math.hypot(...n) < -0.3) continue;
-      if (S.cutOn && O[1] + D[1] * s > S.cut) continue;
-      best = s;
+      if (S.cutOn && (O[1] + D[1] * s > S.cut || (S.flOn && O[1] + D[1] * s < S.fl))) continue;
+      best = s; bn = n; bt = t; bk = k;
     }
   }
-  return best < 1e9 ? add(O, D, best) : null;
+  if (!(best < 1e9)) return null;
+  const nl = Math.hypot(...bn) || 1, toward = dot(bn, D) > 0 ? -1 : 1;
+  return { at: add(O, D, best), normal: bn.map(v => toward * v / nl), up: bn[1] / nl, fl: bt.v[bt.ix[bk] * 4 + 3], surf: bt.sf ? bt.surfs[bt.sf[bk / 3]] : null, surfnote: bt.surfnote };
+}
+function wallKind(fl, up) {
+  const s = fl & 3;
+  return s === 0 ? "soft" : fl & 32 ? "hidden" : fl & 16 ? "climb" : s === 2 ? "unknown" : fl & 4 ? "moves"
+    : up > 0.766 ? "floor" : up > 0.3 ? "steep" : up < -0.3 ? "ceiling" : "wall";
+}
+const surfaceWord = up => up > 0.3 ? "Floor" : up < -0.3 ? "Ceiling" : "Wall";
+function surfaceCard(h) {
+  card("Surface", [], h.at, null, true); $("card").lastChild.remove();
+  const sec = (head, rows) => { const dl = el("dl"); for (const [k, v] of rows) if (v) dl.append(el("dt", { textContent: k }), el("dd", { textContent: v })); return [el("h4", { textContent: head }), dl]; };
+  const [mat, owner] = h.surf || [null, null];
+  $("card").append(...sec("Surface", [["Surface", surfaceWord(h.up)], ["Class", WALLS[wallKind(h.fl, h.up)][0]], ["Material", mat], ["Owner", owner]]),
+    ...(h.surfnote ? [el("div", { className: "soft", textContent: h.surfnote })] : []), ...sec("Position", [["Position", two(h.at)]]));
 }
 const two = p => p.map(v => v.toFixed(2)).join(", ");
 const BIG = 160;
@@ -685,7 +803,9 @@ function card(title, rows, pos, needs, warp) {
   const b = el("button", { textContent: "Copy position", id: "copypos" }); b.addEventListener("click", () => copy(two(pos), b));
   const g = el("button", { textContent: "Go there" }); g.addEventListener("click", () => { if (S.mode === "fly") { S.t = add(pos, fwd(), -8); } else { S.t = pos.slice(); S.d = Math.min(S.d, 20); } changed(); });
   const c = el("button", { textContent: "Close" }); c.addEventListener("click", () => { S.sel = -1; S.ground = null; S.check = ""; $("card").style.display = "none"; changed(); });
-  $("card").replaceChildren(el("b", { textContent: title }), el("div", { className: "row" }, b, g, c), ...(warp && !HOSTED ? [warpBox(pos)] : []), ...(needs ? [needs] : []), dl); $("card").style.display = "block";
+  const enemyRow = rows.find(([k, v]) => (k === "Actor" || k === "Kind") && String(v || "").startsWith("Enemy_"));
+  const enemyKind = enemyRow ? String(enemyRow[1]) : "";
+  $("card").replaceChildren(el("b", { textContent: title }), el("div", { className: "row" }, b, g, c), ...(warp && !HOSTED ? [warpBox(pos, enemyKind)] : []), ...(needs ? [needs] : []), dl); $("card").style.display = "block";
 }
 const GROUP_WORDS = { ai: "AI group", same: "simultaneous group", far: "far-delete group" };
 function linkedOf(r) {
@@ -722,7 +842,8 @@ function select(i) {
   S.sel = i; S.ground = null; const r = S.rows[i];
   const src = S.map && S.map.named ? S.map.named.src : [], dlab = d => { const x = S.data.find(q => q.id === d); return x ? x.label + (x.setting ? ` (${x.setting})` : "") : d; };
   const title = labelOf(r)[0] || labelOf(r, "ootrr")[0], names = ootrrNames(r); S.check = names[0] || "";
-  card(title, [["game's name", title !== r.n ? r.n : ""], ["hash", r.h || "none in the file"],["position", two(r.p) + (r.nopos ? " (none in the file)" : "")], ["category", rowTags(r).filter(t => !isData(t)).map(tagLabel).join("; ")],
+  const dropSummary = [r.drop ? `Drop__DropActor: ${r.drop}` : "", r.dtab ? `Drop__DropTable: ${r.dtab}` : "", r.dsub ? `Substitute: ${r.dsub}` : "", r.dchk ? `CheckActor: ${r.dchk}` : ""].filter(Boolean).join("\n");
+  card(title, [["game's name", title !== r.n ? r.n : ""], ["hash", r.h || "none in the file"],["position", two(r.p) + (r.nopos ? " (none in the file)" : "")], ["base drop", dropSummary], ["category", rowTags(r).filter(t => !isData(t)).map(tagLabel).join("; ")],
     ["named by the data", (r.dn || []).map(d => { const s = src[d]; return `${s.f}: ${s.n}${s.o && s.o !== s.n ? " / " + s.o : ""}${s.v ? " (vanilla: " + s.v + ")" : ""} [${s.k}]${s.t ? " - " + s.t : ""}${s.u ? " - the data has no logic location for it" : ""}`; }).join("\n")],
     ["data filters", (r.nf || []).map(dlab).join("\n")],
     ["mod", r.m !== undefined ? S.mods[r.m].name : "none (the game's own)"], ["what it does", r.s ? r.s.join(", ") : ""],
@@ -756,7 +877,39 @@ function select(i) {
     if (nav.childNodes.length) $("card").querySelector(".row").after(nav);
   }
   const lk = linkedEl(r); if (lk) $("card").append(lk);
+  if (window.CrossMap && window.CrossMap.attachCard && S.map && r.h) {
+    window.CrossMap.attachCard($("card"), S.map.name, r);
+  }
   changed();
+}
+async function refreshMapActors(keepHash) {
+  if (!S.map) return;
+  const name = S.map.name;
+  try {
+    const [m, sj] = await Promise.all([
+      get("/api/map?name=" + encodeURIComponent(name)),
+      get("/api/search").catch(() => null)
+    ]);
+    if (!S.map || S.map.name !== name) return;
+    S.map.named = m.named;
+    S.map.rows = m.rows;
+    S.rows = m.rows;
+    for (const r of S.rows) { r.col = COLOUR_ORDER.find(t => r.tags.includes(t)); r.kind = kindOf(r.n); }
+    kindCheck();
+    if (sj && sj.checks && typeof P !== "undefined") {
+      P.checks = sj.checks;
+      P.byName = new Map(sj.checks.map(c => [c.n, c]));
+      if (typeof showFound === "function") showFound();
+    }
+    rebuild();
+    absentShow();
+    if (keepHash) {
+      const idx = S.rows.findIndex(r => r.h === String(keepHash));
+      if (idx >= 0) select(idx);
+    }
+  } catch (e) {
+    fail(`Map reload failed: ${e.message}`);
+  }
 }
 function updateMultiBar() {
   const bar = $("msel-bar"), cnt = $("msel-cnt");
@@ -781,8 +934,8 @@ function click(x, y, shift) {
     }
     return select(i);
   }
-  const g = pickGround(x, y); S.sel = -1; S.ground = g;
-  if (g) card("Ground", [["position", two(g)]], g, null, true); else $("card").style.display = "none";
+  const h = pickHit(x, y), g = h ? h.at : null; S.sel = -1; S.ground = g;
+  if (h) surfaceCard(h); else $("card").style.display = "none";
   touch();
 }
 
@@ -798,7 +951,7 @@ C.addEventListener("pointermove", e => {
   else { const k = S.mode === "fly" ? 0.003 : 0.006; S.yaw -= dx * k; S.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, S.pitch - dy * k)); }
   changed();
 });
-C.addEventListener("pointerup", e => { if (drag && drag.far < 4 && drag.b === 0) click(...at(e), e.shiftKey); drag = null; });
+C.addEventListener("pointerup", e => { if (drag && drag.far < 4 && drag.b === 0 && !gsClick(...at(e), e.shiftKey) && !svClick(...at(e), e.shiftKey)) click(...at(e), e.shiftKey); drag = null; });
 C.addEventListener("pointercancel", () => { drag = null; });
 C.addEventListener("wheel", e => {
   e.preventDefault(); const k = Math.sign(e.deltaY);
@@ -842,4 +995,4 @@ async function loadMaps() {
   showFilters(); listMaps(); showMods(); notes(); status(); absentShow(); rebuild();
   return true;
 }
-window.mapview = { S, bench, frame, project, pickActor, pickGround, openMap, two, labelOf, select, draw, hashText, applyMapHash };
+window.mapview = { S, bench, frame, project, pickActor, pickGround, pickHit, openMap, refreshMapActors, two, labelOf, select, draw, hashText, applyMapHash };

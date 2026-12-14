@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Remake vanilla item overrides",
+  "description": "Locations where the remake chest holds a different item than OoTR vanilla.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "note", "locations"],
+  "properties": {
+    "format": { "type": "integer", "const": 1 },
+    "note": { "type": "string", "minLength": 1 },
+    "locations": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

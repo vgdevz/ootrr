@@ -425,7 +425,10 @@ mod tests {
     fn the_zoras_shop_leads_to_its_region_and_the_region_to_one_entrance() {
         let r: Rig = plainly();
         let shop: Node = at(&r, "check:ZD Shop Left Side Bottom Right");
-        assert_eq!(shop.need, Need::Go(Link { r: "check:ZD Shop Left Side Bottom Right > region:ZD Shop".to_string(), kind: "region", label: "ZD Shop".to_string(), also: String::new(), above: false }));
+        assert_eq!(shop.need, Need::All(vec![
+            Need::Go(Link { r: "check:ZD Shop Left Side Bottom Right > region:ZD Shop".to_string(), kind: "region", label: "ZD Shop".to_string(), also: String::new(), above: false }),
+            Need::Go(Link { r: "check:ZD Shop Left Side Bottom Right > item:Progressive Wallet#2".to_string(), kind: "item", label: "2 x Progressive Wallet".to_string(), also: String::new(), above: false }),
+        ]));
         assert_eq!(shop.note, "vanilla item: Buy Zora Tunic");
         let reg: Node = at(&r, "check:ZD Shop Left Side Bottom Right > region:ZD Shop");
         assert_eq!(reg.r, "check:ZD Shop Left Side Bottom Right > region:ZD Shop");

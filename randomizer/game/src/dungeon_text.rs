@@ -65,6 +65,10 @@ fn marked(out: &mut Vec<Tok>, t: &[Tok]) -> Res<()> {
 }
 
 pub fn compose(d: &str, item: &[Tok], place: &[Tok], english: bool, count: bool) -> Res<Vec<Tok>> {
+    compose_counted(d, count.then_some(d), item, place, english)
+}
+
+pub fn compose_counted(d: &str, counted: Option<&str>, item: &[Tok], place: &[Tok], english: bool) -> Res<Vec<Tok>> {
     let mut out: Vec<Tok> = Vec::new();
     if english {
         lit(&mut out, "You got a ")?;
@@ -72,16 +76,16 @@ pub fn compose(d: &str, item: &[Tok], place: &[Tok], english: bool, count: bool)
         lit(&mut out, if BARE.contains(&d) { " for " } else { " for the " })?;
         marked(&mut out, place)?;
         lit(&mut out, "!")?;
-        if count {
-            lit(&mut out, &format!("\nSmall Keys held for that place: {MARK}{}{UNMARK}", count_tag(d)?))?;
+        if let Some(c) = counted {
+            lit(&mut out, &format!("\nSmall Keys held for that place: {MARK}{}{UNMARK}", count_tag(c)?))?;
         }
         return Ok(out);
     }
     marked(&mut out, item)?;
     lit(&mut out, "\n")?;
     marked(&mut out, place)?;
-    if count {
-        lit(&mut out, &format!(": {}", count_tag(d)?))?;
+    if let Some(c) = counted {
+        lit(&mut out, &format!(": {}", count_tag(c)?))?;
     }
     Ok(out)
 }

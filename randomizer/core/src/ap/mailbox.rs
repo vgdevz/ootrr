@@ -58,6 +58,17 @@ pub fn dungeon_item(d: &Data, item: &str) -> Option<(String, crate::gift_keys::I
     Some((actor, k, dg))
 }
 
+/// A boss soul from another world: shown with the get window of its chest content
+/// (crate::boss_souls::tbox, what a chest holding the soul shows), then its saved flag is set
+/// (crate::gift_keys::credit). The build makes that content for every soul the mailbox can hand
+/// over (crate::slice::data::extra_dungeon_items).
+pub fn soul(item: &str) -> Option<(String, crate::gift_keys::Item, &'static str)> {
+    let b: &crate::boss_souls::Boss = crate::boss_souls::of_item(item)?;
+    let actor: String = crate::boss_souls::tbox::name(b.tag);
+    actor_ok(&actor).ok()?;
+    Some((actor, crate::gift_keys::Item::Soul(b.tag), b.tag))
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Record {
     pub key: String,
@@ -89,6 +100,9 @@ impl Record {
     pub fn of(d: &Data, key: &str, item: &str) -> Res<Record> {
         key_ok(key)?;
         let i = d.item(item).ok_or_else(|| Error::Msg(format!("mailbox: {item} is not an OOTRR item")))?;
+        if let Some((actor, k, tag)) = soul(item) {
+            return Ok(Record { key: key.to_string(), item: item.to_string(), style: Style::Dungeon(actor, k, tag) });
+        }
         if LOCAL_KINDS.contains(&i.kind.as_str()) {
             let (actor, k, dg) = dungeon_item(d, item).ok_or_else(|| Error::Msg(format!("mailbox: {item} is a dungeon item this build cannot hand over from another world")))?;
             return Ok(Record { key: key.to_string(), item: item.to_string(), style: Style::Dungeon(actor, k, dg) });
@@ -442,6 +456,29 @@ mod tests {
         assert_eq!(style("Compass (Forest Temple)"), Style::Dungeon("Item_Dungeon_Compass".to_string(), I::Other(G::Compass), "ForestTemple"));
         assert!(Record::of(&d, k, "Small Key (Thieves Hideout)").is_err());
         assert!(Record::of(&d, k, "Small Key Ring (Forest Temple)").is_err());
+    }
+
+    /// Boss souls stayed in their own world because no record could hand one over, so a soul was
+    /// never found in another world.
+    #[test]
+    fn a_boss_soul_from_another_world_shows_its_chest_content_and_sets_its_flag() {
+        use crate::gift_keys::Item as I;
+        let d: Data = Data::load().unwrap();
+        let k: &str = "00000000a11e";
+        for b in crate::boss_souls::Mode::All.bosses() {
+            let r: Record = Record::of(&d, k, b.item).unwrap();
+            assert_eq!(r.style, Style::Dungeon(crate::boss_souls::tbox::name(b.tag), I::Soul(b.tag), b.tag), "{}", b.item);
+            assert!(r.windowed() && !r.quiet(), "{}", b.item);
+            let f: Flow = give_flow(std::slice::from_ref(&r));
+            let sets: Vec<String> = f.events.iter().filter_map(|e| match &e.kind {
+                Kind::Action { params: Some(c), .. } => match c.get("GameDataName") {
+                    Some(Val::Str(n)) => Some(n.clone()),
+                    _ => None,
+                },
+                _ => None,
+            }).collect();
+            assert!(sets.iter().any(|n| n == b.flag), "{}: {sets:?}", b.item);
+        }
     }
 
     /// Double Defense from another world stopped the whole build: its actor name is 29 characters.

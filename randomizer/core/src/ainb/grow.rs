@@ -2,7 +2,9 @@ use super::tab::{INSZ, PSZ};
 use super::Ainb;
 use crate::error::{Error, Res};
 
+pub const S32: usize = 0;
 pub const BOOL: usize = 1;
+pub const F32: usize = 2;
 pub const STR: usize = 3;
 pub const CONST: u32 = 0x180_0000;
 
@@ -17,6 +19,25 @@ impl Ainb {
             let e: &[u8] = self.props[STR].get(g * PSZ[STR]..(g + 1) * PSZ[STR])?;
             Some(self.s(u32::from_le_bytes([e[8], e[9], e[10], e[11]])))
         })
+    }
+
+    pub fn prop_s32(&self, i: usize, name: &str) -> Option<i32> {
+        let g: usize = self.find_prop(S32, i, name)?;
+        let e: &[u8] = self.props[S32].get(g * PSZ[S32]..(g + 1) * PSZ[S32])?;
+        Some(i32::from_le_bytes([e[8], e[9], e[10], e[11]]))
+    }
+
+    pub fn set_prop_s32(&mut self, i: usize, name: &str, v: i32) -> Res<()> {
+        let g: usize = self.find_prop(S32, i, name).ok_or(Error::Format("ainb: the element has no such s32 property"))?;
+        let e: &mut [u8] = self.props[S32].get_mut(g * PSZ[S32]..(g + 1) * PSZ[S32]).ok_or(Error::Format("ainb: property out of range"))?;
+        e[8..12].copy_from_slice(&v.to_le_bytes());
+        Ok(())
+    }
+
+    fn find_prop(&self, k: usize, i: usize, name: &str) -> Option<usize> {
+        let b: usize = self.params.get(i)?.pe[k][0] as usize;
+        let n: usize = self.params.get(i)?.pe[k][1] as usize;
+        (b..b + n).find(|&g| self.prop_name(k, g) == Some(name))
     }
 
     pub fn add_bool_input(&mut self, i: usize, name: &str, v: bool) -> Res<bool> {
@@ -49,11 +70,9 @@ impl Ainb {
         Ok(true)
     }
 
-    /// Turns a bool input of element `i` into the constant `v`. A link that fed the input is cut,
-    /// both in the input record and in the element's plug list. Returns whether a link was cut.
-    pub fn force_bool(&mut self, i: usize, name: &str, v: bool) -> Res<bool> {
-        let g: usize = self.find_in(i, BOOL, name).ok_or(Error::Format("ainb: the element has no such bool input"))?;
-        let x = self.input(BOOL, g).ok_or(Error::Format("ainb: input out of range"))?;
+    fn force_val(&mut self, i: usize, kind: usize, name: &str, val: [u8; 4]) -> Res<bool> {
+        let g: usize = self.find_in(i, kind, name).ok_or(Error::Format("ainb: the element has no such input"))?;
+        let x: super::Input = self.input(kind, g).ok_or(Error::Format("ainb: input out of range"))?;
         let mut cut: bool = false;
         if x.src != -1 {
             let mut hit: Option<(usize, usize)> = None;
@@ -71,13 +90,21 @@ impl Ainb {
             self.params[i].remove_plug(k, j)?;
             cut = true;
         }
-        let o: usize = g * INSZ[BOOL];
-        let rec: &mut [u8] = self.ins[BOOL].get_mut(o..o + INSZ[BOOL]).ok_or(Error::Format("ainb: input out of range"))?;
+        let o: usize = g * INSZ[kind];
+        let rec: &mut [u8] = self.ins[kind].get_mut(o..o + INSZ[kind]).ok_or(Error::Format("ainb: input out of range"))?;
         rec[4..6].copy_from_slice(&(-1i16).to_le_bytes());
         rec[6..8].copy_from_slice(&0i16.to_le_bytes());
         rec[8..12].copy_from_slice(&CONST.to_le_bytes());
-        rec[12..16].copy_from_slice(&u32::from(v).to_le_bytes());
+        rec[12..16].copy_from_slice(&val);
         Ok(cut)
+    }
+
+    pub fn force_bool(&mut self, i: usize, name: &str, v: bool) -> Res<bool> {
+        self.force_val(i, BOOL, name, u32::from(v).to_le_bytes())
+    }
+
+    pub fn force_f32(&mut self, i: usize, name: &str, v: f32) -> Res<bool> {
+        self.force_val(i, F32, name, v.to_le_bytes())
     }
 }
 

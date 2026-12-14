@@ -42,7 +42,7 @@ function icon(name) {
   return s;
 }
 
-function ib(name, label, onclick, pressed) {
+export function ib(name, label, onclick, pressed) {
   return h("button", { type: "button", class: "cib", title: label, "aria-label": label, "aria-pressed": pressed === undefined ? null : String(pressed), onclick }, icon(name));
 }
 

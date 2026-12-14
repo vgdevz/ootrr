@@ -347,7 +347,7 @@ var PackView = (function () {
       } else if (rec.custom) {
         f.appendChild(row('compared with the original', 'not compared: ' + (!rec.in_build ? 'this copy has no pack in the build' : !rec.made_from ? 'no original named' : rec.made_from + ' has no pack to compare with')));
       }
-      f.appendChild(row('data', 'kinds.json, mod: ' + (modText() || 'none read') + ', made by tools/data/logic_graphs.py'));
+      f.appendChild(row('data', 'kinds.json, mod: ' + (modText() || 'none read') + ', served by ootrr-devtools'));
       b.appendChild(f);
       if (rec.in_build) {
         var ct = h('table'), cnt2 = counts(rec);

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Settings preset",
+  "description": "A named preset of settings shown in the UI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "tip", "order", "settings"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "tip": { "type": "string", "minLength": 1 },
+    "order": { "type": "integer", "minimum": 0 },
+    "settings": { "type": "object" }
+  }
+}

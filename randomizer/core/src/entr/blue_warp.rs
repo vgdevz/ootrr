@@ -15,6 +15,7 @@ use crate::start_state::{query_slot, slot};
 use crate::story_skip::{BOSS_WARPS, ENDING_FLOW};
 
 pub const PREFIX: &str = "OOTRRBlueWarp";
+pub const SAME: [usize; 8] = [0, 1, 2, 3, 4, 5, 6, 7];
 
 pub const BOSSES: [&str; 8] = ["Deku Tree", "Dodongos Cavern", "Jabu Jabus Belly", "Forest Temple", "Fire Temple", "Water Temple", "Shadow Temple", "Spirit Temple"];
 
@@ -104,12 +105,13 @@ fn doorstep(rf: &mut Romfs, cat: &Cat, spot: usize, age: &str) -> Res<(String, S
     Ok((s(&format!("NextBancParamName{age}"))?, s("NextStartPosName")?))
 }
 
-pub fn landings(rf: &mut Romfs, cat: &Cat, l: &Layout) -> Res<Vec<[Landing; 2]>> {
+pub fn landings(rf: &mut Romfs, cat: &Cat, l: &Layout, src: &[usize; 8]) -> Res<Vec<[Landing; 2]>> {
     l.check()?;
     let mut out: Vec<[Landing; 2]> = Vec::new();
-    for boss in BOSSES {
+    for (b, boss) in BOSSES.into_iter().enumerate() {
         let j: usize = find(boss).ok_or(E::Format("blue warp: a boss dungeon is not in the pool"))?;
-        let spot: usize = l.spot_of(j);
+        let from: usize = find(BOSSES[src[b]]).ok_or(E::Format("blue warp: a boss dungeon is not in the pool"))?;
+        let spot: usize = l.spot_of(from);
         let mut two: Vec<Landing> = Vec::new();
         for n in 0..AGES.len() {
             let n: usize = if has_arrival(cat, spot, n)? { n } else { 1 - n };
@@ -532,8 +534,8 @@ fn clearing(rf: &mut Romfs, to: &[[Landing; 2]], late: &mut Vec<Out>, work: &P) 
     Ok(())
 }
 
-pub fn stage(rf: &mut Romfs, cat: &Cat, l: &Layout, late: &mut Vec<Out>, work: &P) -> Res<()> {
-    let to: Vec<[Landing; 2]> = landings(rf, cat, l)?;
+pub fn stage(rf: &mut Romfs, cat: &Cat, l: &Layout, src: &[usize; 8], late: &mut Vec<Out>, work: &P) -> Res<()> {
+    let to: Vec<[Landing; 2]> = landings(rf, cat, l, src)?;
     clearing(rf, &to, late, work)?;
     let rows: HM<String, Row> = table(rf)?;
     let mut how: Option<Ask> = None;
@@ -618,7 +620,7 @@ mod tests {
         let rows: HM<String, Row> = table(&mut rf).unwrap();
         let quests: [&str; 8] = ["Get_StoneOfForest", "Get_StoneOfFire", "Get_StoneOfWater", "SageOfForest", "SageOfFire", "SageOfWater", "SageOfShadow", "SageOfSpirit"];
         let l: Layout = Layout::vanilla();
-        let mut to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &l).unwrap();
+        let mut to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &l, &SAME).unwrap();
         for x in to.iter_mut().flatten() {
             x.own = false;
         }
@@ -696,7 +698,7 @@ mod tests {
 
     fn check(rf: &mut Romfs, l: &Layout) -> Bf {
         let cat: Cat = load().unwrap();
-        let to: Vec<[Landing; 2]> = landings(rf, &cat, l).unwrap();
+        let to: Vec<[Landing; 2]> = landings(rf, &cat, l, &SAME).unwrap();
         let mut b: Bf = vanilla(rf);
         let rows: HM<String, Row> = table(rf).unwrap();
         patch(&mut b, &to, &rows).unwrap();
@@ -793,7 +795,7 @@ mod tests {
                 }
                 let plain: Bf = vanilla(&mut rf);
                 before += flips(flow(&plain), &l);
-                let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &l).unwrap();
+                let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &l, &SAME).unwrap();
                 let mut fixed: Bf = vanilla(&mut rf);
                 patch(&mut fixed, &to, &rows).unwrap();
                 after += flips(flow(&fixed), &l);
@@ -965,7 +967,7 @@ mod tests {
                 if !crate::entr::layout::ages_fit(&cat, &l).unwrap().is_empty() {
                     continue;
                 }
-                let to: [Landing; 2] = landings(&mut rf, &cat, &l).unwrap().swap_remove(n);
+                let to: [Landing; 2] = landings(&mut rf, &cat, &l, &SAME).unwrap().swap_remove(n);
                 for to in to {
                     assert_eq!(to.start, song, "{boss} behind {temple}");
                     let pads: Vec<Vec<f32>> = vec![place_of(&mut rf, &to.banc, song)];
@@ -996,10 +998,10 @@ mod tests {
         for (n, boss) in BOSSES.iter().enumerate() {
             let mut l: Layout = Layout::vanilla();
             l.at.swap(deku, find(boss).unwrap());
-            let to: Landing = landings(&mut rf, &cat, &l).unwrap().swap_remove(n)[1].clone();
+            let to: Landing = landings(&mut rf, &cat, &l, &SAME).unwrap().swap_remove(n)[1].clone();
             assert_eq!(to, Landing { banc: CLEARING.0.to_string(), start: CLEARING.1.to_string(), own: false }, "{boss}");
         }
-        let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &Layout::vanilla()).unwrap();
+        let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &Layout::vanilla(), &SAME).unwrap();
         let mut late: Vec<Out> = Vec::new();
         clearing(&mut rf, &to, &mut late, P::new("no such work folder")).unwrap();
         let tables: Vec<&str> = STARTS.into_iter().enumerate().filter(|(n, f)| *n == 0 || rf.has(f).unwrap()).map(|(_, f)| f).collect();
@@ -1051,7 +1053,7 @@ mod tests {
         let cat: Cat = load().unwrap();
         let mut l: Layout = Layout::vanilla();
         l.at.swap(find("Deku Tree").unwrap(), find("Forest Temple").unwrap());
-        let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &l).unwrap();
+        let to: Vec<[Landing; 2]> = landings(&mut rf, &cat, &l, &SAME).unwrap();
         assert_eq!(to[0][1].banc, "SacredForestMeadow_Adult");
         assert_eq!(to[3][1].banc, "KokiriForest_Adult");
         assert_eq!(to[3][0], Landing { banc: "KokiriForest_Child".to_string(), start: "WarpFromDekuTree".to_string(), own: false });

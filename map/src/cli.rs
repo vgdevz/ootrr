@@ -122,6 +122,8 @@ fn answer(o: &Opts) -> Ask<Said> {
         "floor" => ask::floor(&mut s, o),
         "count" => ask::count(&mut s, o),
         "datacount" => ask::datacount(&mut s, o),
+        "movers" => crate::movers::cli(&mut s, o),
+        "reshuffle" => crate::reshuffle::cli(&mut s, o),
         "near" => spots::near(&mut s, o),
         "place" => spots::place(&mut s, o),
         "wall" => spots::wall(&mut s, o),
@@ -132,6 +134,8 @@ fn answer(o: &Opts) -> Ask<Said> {
         "show" => show::run(&mut s, o),
         "cut" => show::round(&mut s, o),
         "ray" => ray::ray(&mut s, o),
+        "check-actor" => crate::check_actor::cli(&mut s, o),
+        "water" => crate::water::cli(&mut s, o),
         c => Err(No::from(format!("{c} is no command"))),
     }
 }
@@ -367,6 +371,29 @@ mod tests {
         assert!((d - 2.0).abs() < 0.3, "{}", fell.json);
         let none: Said = with_file(&format!("[{}]", point(m1, up)), &[]).unwrap_or_else(|n| panic!("{}", n.msg));
         assert!(!none.found && none.json.get("sums").and_then(|s| s.get("fit")).and_then(Json::as_i64) == Some(0), "{}", none.json);
+    }
+
+    #[test]
+    fn water_lists_a_map_s_water_answers_a_place_and_a_file_of_places() {
+        if game().is_none() {
+            return;
+        }
+        let list: Said = go("water ZoraRiver_Child").unwrap_or_else(|n| panic!("{}", n.msg));
+        assert!(list.found && rows(&list.json, "waters").iter().any(|w| w.get("by").and_then(Json::as_str) == Some(crate::water::LAYER)), "{}", list.json);
+        let wet: Said = go("water ZoraRiver_Child -40.75 96.489 0").unwrap_or_else(|n| panic!("{}", n.msg));
+        println!("{}", wet.json);
+        assert!(wet.found && wet.json.get("depth").and_then(Json::as_f64).is_some_and(|d| d > 0.5), "{}", wet.json);
+        assert!(go("water HyruleField_Child 0 140 0").is_ok_and(|s| !s.found));
+        assert!(go("water ZoraRiver_Child 1 2").err().is_some_and(|n| n.msg.contains("usage: water")));
+        let d: std::path::PathBuf = std::env::temp_dir().join(format!("ootrr-map-water-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f: std::path::PathBuf = d.join("points.json");
+        std::fs::write(&f, format!("[{}, {}]", point("ZoraRiver_Child", [-40.75, 96.489, 0.0]), point("HyruleField_Child", [0.0, 140.0, 0.0]))).unwrap();
+        let v: Vec<String> = vec!["water".to_string(), "--file".to_string(), f.to_string_lossy().to_string()];
+        let many: Said = answer(&Opts::parse(&v).unwrap()).unwrap_or_else(|n| panic!("{}", n.msg));
+        let under: Vec<Option<bool>> = rows(&many.json, "answers").iter().map(|a| a.get("under_water").and_then(Json::as_bool)).collect();
+        assert_eq!(under, vec![Some(true), Some(false)], "{}", many.json);
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

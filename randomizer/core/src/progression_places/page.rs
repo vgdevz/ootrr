@@ -57,7 +57,7 @@ fn run(d: &Data, s: &Settings, level: Option<L>, forced: &[String], full: bool) 
     let owned: Option<Data> = crate::slice::generate::seed_data(d, &p, lay.as_ref())?;
     let d: &Data = owned.as_ref().unwrap_or(d);
     let (w, vanilla, pk): (World, Placement, Pick) = shuffled(d, &mut p, lay.as_ref(), SEED)?;
-    let base: Placement = pooled(d, &w, &mut p, &vanilla, &pk.free, SEED)?;
+    let base: Placement = pooled(d, s, &w, &mut p, &vanilla, &pk.free, SEED)?;
     let mut free: Vec<(String, &'static str)> = Vec::with_capacity(pk.free.len());
     for l in pk.free.iter().map(|l: &LocId| &w.locs[*l]).filter(|l| !p.excluded.contains(&l.name)) {
         free.push((l.name.clone(), box_of(d, &l.name)?));

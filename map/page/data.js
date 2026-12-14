@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const D = { loaded: false, loading: false, sub: "kinds", q: "", map: "", goal: "all", sort: "", asc: true, data: null, checks: [] };
+  const D = { loaded: false, loading: false, sub: "kinds", q: "", map: "", goal: "all", pool: "all", status: "all", kills: false, sort: "", asc: true, data: null, checks: [] };
   const byId = id => document.getElementById(id);
   const mk = (tag, props, ...kids) => {
     const e = document.createElement(tag);
@@ -73,7 +73,7 @@
 
   const WEAPONS = [
     ["sword", "Sword"], ["bomb", "Bomb"], ["boomerang", "Boomerang"], ["stick", "Stick"], ["slingshot", "Slingshot"],
-    ["hammer", "Hammer"], ["dins_fire", "Din's Fire"], ["hookshot", "Hookshot"], ["shield", "Shield"], ["bow", "Bow"]
+    ["hammer", "Hammer"], ["dins_fire", "Din's Fire"], ["hookshot", "Hookshot"], ["shield", "Shield"], ["bow", "Bow"], ["fire_arrow", "Fire Arrow"]
   ];
 
   function killCell(r, w) {
@@ -81,6 +81,19 @@
     if (v === true) return mk("span", { className: "dt-pill ok", textContent: "yes" });
     if (v === false) return mk("span", { className: "dt-pill dim", textContent: "no" });
     return mk("span", { className: "soft", textContent: "—" });
+  }
+
+  function passPool(r) {
+    if (D.pool === "all") return true;
+    if (D.pool === "rando") return !!r.in_rando_pool;
+    if (D.pool === "spawnable") return !!r.spawnable;
+    if (D.pool === "custom") return !!r.custom;
+    return true;
+  }
+
+  function passKindStatus(r) {
+    if (D.status === "all") return true;
+    return r.status === D.status;
   }
 
   function passGoal(r) {
@@ -94,9 +107,24 @@
     return true;
   }
 
+  const STATUS_LABELS = { ready: "ready", needs_work: "needs work", broken: "broken", out_of_scope: "out of scope" };
+
   function statusPill(st) {
-    const cls = st === "placed" || st === "swapped" ? "ok" : st === "needs fixing" ? "mod" : st === "in scope, not yet" ? "mk" : "dim";
-    return mk("span", { className: "dt-pill " + cls, textContent: st || "-" });
+    const cls = st === "ready" || st === "placed" || st === "swapped" ? "ok"
+      : st === "broken" ? "warn"
+      : st === "needs_work" || st === "needs fixing" ? "mod"
+      : st === "in scope, not yet" ? "mk" : "dim";
+    return mk("span", { className: "dt-pill " + cls, textContent: STATUS_LABELS[st] || st || "-" });
+  }
+
+  function poolPill(r) {
+    if (r.in_rando_pool) return mk("span", { className: "dt-pill ok", textContent: "rando pool" });
+    if (r.spawnable) return mk("span", { className: "dt-pill mk", textContent: "spawnable" });
+    return mk("span", { className: "dt-pill dim", textContent: "none" });
+  }
+
+  function poolRank(r) {
+    return r.in_rando_pool ? 2 : r.spawnable ? 1 : 0;
   }
 
   function goalPill(v) {
@@ -107,8 +135,8 @@
     const q = D.q.trim().toLowerCase(), mp = D.map;
     if (D.sub === "kinds") {
       const base = D.data.kinds || [];
-      let rows = base.filter(r => passGoal(r) && (!q || (r.kind + " " + r.name + " " + r.family + " " + r.base + " " + r.status + " " + r.reason + " " + (r.can_kill || "") + " " + (r.pairs || "")).toLowerCase().includes(q)));
-      if (D.goal === "kills") {
+      let rows = base.filter(r => passPool(r) && passKindStatus(r) && (!q || (r.kind + " " + r.name + " " + r.family + " " + r.base + " " + r.status + " " + (STATUS_LABELS[r.status] || "") + " " + (r.in_rando_pool ? "rando pool" : "") + " " + (r.spawnable ? "spawnable" : "") + " " + r.reason + " " + (r.can_kill || "") + " " + (r.pairs || "")).toLowerCase().includes(q)));
+      if (D.kills) {
         return {
           base,
           cols: [
@@ -130,7 +158,7 @@
         cols: [
           { k: "name", l: "Name" },
           { k: "kind", l: "Actor Kind" },
-          { k: "in_goal", l: "Goal", fmt: r => goalPill(r.in_goal) },
+          { k: "pool", l: "Pool", sortVal: poolRank, fmt: poolPill },
           { k: "status", l: "Status", fmt: r => statusPill(r.status) },
           { k: "custom", l: "Source", fmt: r => mk("span", { className: "dt-pill " + (r.custom ? "mod" : "dim"), textContent: r.custom ? "custom" : "vanilla" }) },
           { k: "family", l: "Family" },
@@ -212,22 +240,69 @@
     if (!box) return;
     if (!base) { box.style.display = "none"; return; }
     box.style.display = "flex";
+    if (D.sub === "kinds") {
+      const byStatus = base.filter(passKindStatus);
+      const byPool = base.filter(passPool);
+      const cRando = byStatus.filter(r => r.in_rando_pool).length;
+      const cSpawn = byStatus.filter(r => r.spawnable).length;
+      const cCust = byStatus.filter(r => r.custom).length;
+      const poolChips = [
+        ["all", "All (" + byStatus.length + ")"],
+        ["rando", "Rando Pool (" + cRando + ")"],
+        ["spawnable", "Spawnable (" + cSpawn + ")"]
+      ];
+      if (base.some(r => r.custom) || D.pool === "custom") poolChips.push(["custom", "Custom (" + cCust + ")"]);
+      const cReady = byPool.filter(r => r.status === "ready").length;
+      const cWork = byPool.filter(r => r.status === "needs_work").length;
+      const cBroken = byPool.filter(r => r.status === "broken").length;
+      const cOut = byPool.filter(r => r.status === "out_of_scope").length;
+      const statusChips = [
+        ["all", "All (" + byPool.length + ")"],
+        ["ready", "Ready (" + cReady + ")"],
+        ["needs_work", "Needs Work (" + cWork + ")"],
+        ["broken", "Broken (" + cBroken + ")"],
+        ["out_of_scope", "Out of Scope (" + cOut + ")"]
+      ];
+      const nodes = [
+        mk("span", { className: "dt-lbl", textContent: "Pool" }),
+        ...poolChips.map(([k, label]) => {
+          const b = mk("button", { className: "dt-chip" + (D.pool === k ? " on" : ""), textContent: label });
+          b.addEventListener("click", () => { D.pool = k; render(); syncHash(true); });
+          return b;
+        }),
+        mk("span", { className: "dt-sep" }),
+        mk("span", { className: "dt-lbl", textContent: "Status" }),
+        ...statusChips.map(([k, label]) => {
+          const b = mk("button", { className: "dt-chip" + (D.status === k ? " on" : ""), textContent: label });
+          b.addEventListener("click", () => { D.status = k; render(); syncHash(true); });
+          return b;
+        }),
+        mk("span", { className: "dt-sep" })
+      ];
+      const kb = mk("button", { className: "dt-chip" + (D.kills ? " on" : ""), textContent: "Kill Tracker" });
+      kb.addEventListener("click", () => {
+        D.kills = !D.kills;
+        if (D.kills && D.pool === "all") D.pool = "rando";
+        render();
+        syncHash(true);
+      });
+      nodes.push(kb);
+      box.replaceChildren(...nodes);
+      return;
+    }
     const cGoal = base.filter(r => r.in_goal).length;
     const cDone = base.filter(r => r.status === "placed" || r.status === "swapped").length;
     const cFix = base.filter(r => r.status === "needs fixing").length;
     const cTodo = base.filter(r => r.status === "in scope, not yet").length;
     const cOut = base.length - cGoal;
-    const cCust = base.filter(r => r.custom).length;
     const chips = [
       ["all", "All (" + base.length + ")"],
       ["goal", "In Goal (" + cGoal + ")"],
-      ["done", (D.sub === "kinds" ? "Placed" : "Swapped") + " (" + cDone + ")"],
+      ["done", "Swapped (" + cDone + ")"],
       ["fix", "Needs Fixing (" + cFix + ")"],
       ["todo", "Not Yet (" + cTodo + ")"],
       ["out", "Out of Scope (" + cOut + ")"]
     ];
-    if (D.sub === "kinds" && cCust) chips.push(["custom", "Custom (" + cCust + ")"]);
-    if (D.sub === "kinds") chips.push(["kills", "Kill Tracker (" + cGoal + ")"]);
     box.replaceChildren(...chips.map(([k, label]) => {
       const b = mk("button", { className: "dt-chip" + (D.goal === k ? " on" : ""), textContent: label });
       b.addEventListener("click", () => { D.goal = k; render(); syncHash(true); });
@@ -268,7 +343,13 @@
   function getHashParams() {
     const p = new URLSearchParams();
     if (D.sub && D.sub !== "kinds") p.set("sub", D.sub);
-    if (D.goal && D.goal !== "all") p.set("goal", D.goal);
+    if (D.sub === "kinds") {
+      if (D.pool && D.pool !== "all") p.set("pool", D.pool);
+      if (D.status && D.status !== "all") p.set("status", D.status);
+      if (D.kills) p.set("kills", "1");
+    } else if (D.goal && D.goal !== "all") {
+      p.set("goal", D.goal);
+    }
     if (D.q) p.set("q", D.q);
     if (D.map) p.set("map", D.map);
     if (D.sort) { p.set("sort", D.sort); if (!D.asc) p.set("asc", "0"); }
@@ -276,10 +357,22 @@
   }
 
   async function applyHash(p) {
-    const validSubs = new Set(["kinds", "placements", "gates", "checks"]);
-    const sub = p.get("sub") || "kinds";
-    D.sub = validSubs.has(sub) ? sub : "kinds";
+    const validSubs = new Set(["kinds", "placements", "groups", "gates", "checks"]);
+    const rawSub = p.get("sub") || "kinds";
+    D.sub = rawSub === "gates" ? "groups" : (validSubs.has(rawSub) ? rawSub : "kinds");
     D.goal = p.get("goal") || "all";
+    D.pool = p.get("pool") || "all";
+    D.status = p.get("status") || "all";
+    D.kills = p.get("kills") === "1";
+    if (D.sub === "kinds" && !p.get("pool") && !p.get("status") && D.goal !== "all") {
+      if (D.goal === "goal") D.pool = "rando";
+      else if (D.goal === "kills") { D.pool = "rando"; D.kills = true; }
+      else if (D.goal === "custom") D.pool = "custom";
+      else if (D.goal === "done") D.status = "ready";
+      else if (D.goal === "fix") D.status = "needs_work";
+      else if (D.goal === "todo") D.status = "needs_work";
+      else if (D.goal === "out") D.status = "out_of_scope";
+    }
     D.q = p.get("q") || "";
     D.map = p.get("map") || "";
     D.sort = p.get("sort") || "";
@@ -294,12 +387,12 @@
 
   function initDataTab() {
     document.querySelectorAll("#dt-subtabs button").forEach(b => {
-      b.addEventListener("click", () => { D.sub = b.dataset.sub; D.goal = "all"; D.sort = ""; D.asc = true; render(); syncHash(true); });
+      b.addEventListener("click", () => { D.sub = b.dataset.sub; D.goal = "all"; D.pool = "all"; D.status = "all"; D.kills = false; D.sort = ""; D.asc = true; render(); syncHash(true); });
     });
     const q = byId("dt-q"), mp = byId("dt-map"), clr = byId("dt-clear");
     if (q) q.addEventListener("input", () => { D.q = q.value; render(); syncHash(false); });
     if (mp) mp.addEventListener("change", () => { D.map = mp.value; render(); syncHash(false); });
-    if (clr) clr.addEventListener("click", () => { D.q = ""; D.map = ""; D.goal = "all"; if (q) q.value = ""; if (mp) mp.value = ""; render(); syncHash(false); });
+    if (clr) clr.addEventListener("click", () => { D.q = ""; D.map = ""; D.goal = "all"; D.pool = "all"; D.status = "all"; D.kills = false; if (q) q.value = ""; if (mp) mp.value = ""; render(); syncHash(false); });
   }
 
   window.DataStudio = {

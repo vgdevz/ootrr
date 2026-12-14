@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Enemy mode weights",
+  "description": "Draw weight per difficulty rank (1 to 10) for Easier, Harder and Nightmare modes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["easier", "harder", "nightmare"],
+  "$defs": {
+    "rank_weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+      "properties": {
+        "1": { "type": "integer", "minimum": 0 },
+        "2": { "type": "integer", "minimum": 0 },
+        "3": { "type": "integer", "minimum": 0 },
+        "4": { "type": "integer", "minimum": 0 },
+        "5": { "type": "integer", "minimum": 0 },
+        "6": { "type": "integer", "minimum": 0 },
+        "7": { "type": "integer", "minimum": 0 },
+        "8": { "type": "integer", "minimum": 0 },
+        "9": { "type": "integer", "minimum": 0 },
+        "10": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "properties": {
+    "easier": { "$ref": "#/$defs/rank_weights" },
+    "harder": { "$ref": "#/$defs/rank_weights" },
+    "nightmare": { "$ref": "#/$defs/rank_weights" }
+  }
+}

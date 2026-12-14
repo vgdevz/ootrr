@@ -430,8 +430,8 @@ mod tests {
         assert!(f.iter().all(|(_, v)| *v));
         assert!(f.iter().any(|(n, _)| n == "DungeonInfo.InsideGanonCastle.IsGetBossKey"));
         assert!(f.iter().any(|(n, _)| n == "DungeonInfo.IceCavern.IsGetCompass"));
-        // The Fire Temple loop door and the Water Temple north door start unlocked.
-        assert_eq!(p.start_flags().len(), 26 + 2);
+        // The Fire Temple loop door, the Water Temple north door and the first Forest Temple door start unlocked.
+        assert_eq!(p.start_flags().len(), 26 + 3);
         let d: Data = Data::load().unwrap();
         assert_eq!(start_items(&d, &p).len(), 6);
         let q: Plan = plan(&with(&[("shuffle_mapcompass", "remove")])).unwrap();

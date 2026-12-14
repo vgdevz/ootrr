@@ -125,6 +125,9 @@ fn reason(d: &Data, w: &World, p: &Plan, name: &str) -> Option<String> {
     let Some(l) = w.loc(name) else {
         return Some("location is not in the logic world".to_string());
     };
+    if p.tcg_keys && crate::slice::tcg_keys::is_room(name) {
+        return None;
+    }
     if crate::qol::dampe_race::RUPEE_CHESTS.contains(&name) {
         return Some(crate::qol::dampe_race::RUPEE_WHY.to_string());
     }
@@ -164,7 +167,7 @@ pub fn pick(d: &Data, w: &World, p: &Plan) -> Pick {
     let mut free: Vec<LocId> = Vec::new();
     let mut left: BM<String, usize> = BM::new();
     for r in &d.scan.rows {
-        let open: bool = r.state == State::Eligible || (r.state == State::Event && (d.event_ok(&r.name) || crate::slice::treasure::opens(p.treasure, &r.name)));
+        let open: bool = r.state == State::Eligible || (r.state == State::Event && (d.event_ok(&r.name) || crate::slice::treasure::opens(p.treasure, &r.name) || crate::slice::tcg_keys::opens(p.tcg_keys, &r.name)));
         let why: Option<String> = if !open {
             Some(r.state.why().to_string())
         } else {
@@ -181,6 +184,13 @@ pub fn pick(d: &Data, w: &World, p: &Plan) -> Pick {
     }
     let mut flow: usize = 0;
     for l in &d.flow.locs {
+        if p.tcg_keys && l.name == crate::slice::tcg_keys::SALESMAN {
+            flow += 1;
+            if let Some(x) = w.loc(&l.name) {
+                free.push(x);
+            }
+            continue;
+        }
         match flow_pick(d, p, l) {
             FlowPick::Skip => continue,
             FlowPick::Left(m, counted) => {

@@ -86,9 +86,24 @@ pub fn layers_in(t: &Byml, item: &str, l: &Layers) -> Layers {
 
 /// The lift of the seed pickup pack `pack` (a pickup the catalog builds), in metres.
 pub fn for_pack(t: &Byml, pack: &str) -> Option<f32> {
+    metres(lift_of(t, &shown_of(pack)?))
+}
+
+pub const PLACED_AS: [(&str, &str); 2] = [("Item_Dungeon_SmallKey", "Item_Dungeon_BossKey"), ("Item_GlassTruth", "Item_HeavyBoot")];
+
+pub fn placed(t: &Byml, pack: &str) -> Option<f32> {
+    let shown: String = shown_of(pack)?;
+    let like: &str = PLACED_AS.iter().find(|(from, _)| *from == shown).map_or(shown.as_str(), |(_, to)| to);
+    metres(lift_of(t, like))
+}
+
+fn shown_of(pack: &str) -> Option<String> {
     let p: crate::slice::key_spots::Pick = pick_of(pack)?;
     let (s, l) = p.spec().ok()?;
-    let mm: u32 = lift_of(t, l.model.as_deref().unwrap_or(&s.item));
+    Some(l.model.unwrap_or(s.item))
+}
+
+fn metres(mm: u32) -> Option<f32> {
     (mm > 0).then_some(mm as f32 / 1000.0)
 }
 
@@ -216,5 +231,123 @@ mod tests {
         assert_eq!(reach(&mut root, 0.5), 1);
         let l = root.get(DETECTORS).and_then(|d| d.get(GROUND)).and_then(|g| g.get(CHECKS)).and_then(|c| c.as_arr()).and_then(|c| c.first()).and_then(|c| c.get(LENGTH)).cloned();
         assert_eq!(l, Some(Node::F32(0.61)));
+    }
+
+    use crate::dungeon_packs::{Kind, Pack};
+    use crate::pickup_pack::rows;
+
+    const TCG: &str = "Obj_TCGKey_Market";
+    const LENS: &str = "Obj_GlassTruth";
+    const BOOTS: &str = "Obj_HeavyBoot";
+    const SMALL_ROW: &str = "Item_Dungeon_SmallKey";
+    const BOSS_ROW: &str = "Item_Dungeon_BossKey";
+    const LENS_ROW: &str = "Item_GlassTruth";
+    const BOOTS_ROW: &str = "Item_HeavyBoot";
+
+    fn table() -> Option<Byml> {
+        let p: std::path::PathBuf = ootrr_game::test_romfs::path();
+        if !p.join("Pack").join("ZsDic.pack.zs").is_file() {
+            eprintln!("skipped, no RomFS dump at {} (set OOTRR_ROMFS)", p.display());
+            return None;
+        }
+        let mut rf: Romfs = Romfs::open(&p).unwrap();
+        Some(rf.read_byml(rows::ACTOR_INFO).unwrap())
+    }
+
+    fn fire(kind: Kind) -> String {
+        Pack { kind, dungeon: "FireTemple" }.name()
+    }
+
+    fn row_lift(t: &Byml, row: &str) -> f32 {
+        of_row(rows::find(t, row).unwrap_or_else(|| panic!("the actor table has no row {row}"))).unwrap() as f32 / 1000.0
+    }
+
+    fn near(got: Option<f32>, want: f32, what: &str) {
+        let v: f32 = got.unwrap_or_else(|| panic!("{what}: no lift"));
+        assert!((v - want).abs() <= 0.001, "{what}: {v} is not {want}");
+    }
+
+    fn spun(t: &Byml, pack: &str) -> u32 {
+        let (s, l): (crate::pickup_pack::Spec, Layers) = pick_of(pack).unwrap_or_else(|| panic!("{pack} has no pick")).spec().unwrap();
+        layers_in(t, &s.item, &Layers { spin: true, lift: 0, ..l }).lift
+    }
+
+    #[test]
+    fn for_pack_keeps_the_full_lift_of_the_small_keys_and_the_lens_of_truth() {
+        let Some(t) = table() else { return };
+        for p in [TCG.to_string(), fire(Kind::Small)] {
+            near(for_pack(&t, &p), 0.563, &p);
+            near(for_pack(&t, &p), row_lift(&t, SMALL_ROW), &p);
+        }
+        near(for_pack(&t, LENS), 0.6, LENS);
+        near(for_pack(&t, LENS), row_lift(&t, LENS_ROW), LENS);
+        near(for_pack(&t, &fire(Kind::Boss)), row_lift(&t, BOSS_ROW), "the Fire Temple Boss Key pack");
+        near(for_pack(&t, BOOTS), row_lift(&t, BOOTS_ROW), BOOTS);
+    }
+
+    #[test]
+    fn a_dropped_small_key_and_a_dropped_lens_of_truth_keep_their_full_lift() {
+        let Some(t) = table() else { return };
+        assert_eq!(spun(&t, TCG), 563);
+        assert_eq!(spun(&t, &fire(Kind::Small)), 563);
+        assert_eq!(spun(&t, LENS), 600);
+    }
+
+    #[test]
+    fn a_placed_small_key_borrows_the_boss_key_lift() {
+        let Some(t) = table() else { return };
+        let boss: Option<f32> = placed(&t, &fire(Kind::Boss));
+        near(boss, 0.210, "the Fire Temple Boss Key pack");
+        assert_eq!(placed(&t, TCG), boss);
+        assert_eq!(placed(&t, &fire(Kind::Small)), boss);
+    }
+
+    #[test]
+    fn a_placed_lens_of_truth_borrows_the_iron_boots_lift() {
+        let Some(t) = table() else { return };
+        let boots: Option<f32> = placed(&t, BOOTS);
+        near(boots, 0.403, BOOTS);
+        assert_eq!(placed(&t, LENS), boots);
+    }
+
+    #[test]
+    fn every_other_pack_is_placed_at_its_for_pack_lift() {
+        let Some(t) = table() else { return };
+        let list: Vec<crate::pickup_pack::catalog::Entry> = crate::pickup_pack::catalog::load().unwrap();
+        let mut packs: Vec<String> = list.iter().filter_map(|e| crate::slice::key_spots::pick_in(&list, &e.item)).map(|p| p.pack).collect();
+        let catalog: usize = packs.len();
+        assert!(catalog > 0);
+        for dungeon in crate::dungeon_credit::DUNGEONS {
+            packs.extend(Kind::ALL.iter().map(|k| Pack { kind: *k, dungeon }.name()));
+        }
+        packs.extend(crate::boss_souls::BOSSES.iter().map(|b| Pack { kind: Kind::Soul, dungeon: b.tag }.name()));
+        packs.push(Pack { kind: Kind::Tcg, dungeon: crate::slice::tcg_keys::PACK_TAG }.name());
+        packs.push(crate::master_sword::item::PACK.to_string());
+        let mut same: usize = 0;
+        let mut raised: usize = 0;
+        for p in &packs {
+            assert!(pick_of(p).is_some(), "{p} has no pick");
+            let small: bool = crate::dungeon_packs::by_name(p).is_some_and(|x| x.kind == Kind::Small);
+            if small || p == TCG || p == LENS {
+                continue;
+            }
+            assert_eq!(placed(&t, p), for_pack(&t, p), "{p}");
+            same += 1;
+            raised += usize::from(for_pack(&t, p).is_some());
+        }
+        assert!(packs.iter().any(|p| p == LENS) && packs.iter().any(|p| p == BOOTS));
+        assert_eq!(same, packs.len() - crate::dungeon_credit::DUNGEONS.len() - 2);
+        assert!(raised > catalog / 2, "{raised} of {same} packs have a lift");
+    }
+
+    #[test]
+    fn every_placed_as_name_is_an_actor_row_and_none_is_both_a_source_and_a_target() {
+        let Some(t) = table() else { return };
+        for (from, to) in PLACED_AS {
+            assert!(rows::find(&t, from).is_some(), "{from} is not a row of the actor table");
+            assert!(rows::find(&t, to).is_some(), "{to} is not a row of the actor table");
+            assert!(!PLACED_AS.iter().any(|(f, _)| *f == to), "{to} is a source and a target");
+            assert!(!PLACED_AS.iter().any(|(_, x)| *x == from), "{from} is a source and a target");
+        }
     }
 }

@@ -206,6 +206,20 @@ mod tests {
     }
 
     #[test]
+    fn heart_pool_choice_is_enabled_and_round_trips_only_for_nondefault_hearts() {
+        let mut s = Settings::default();
+        assert!(!s.is_enabled("heart_pool"));
+        s.set("starting_hearts", Value::Int(1)).unwrap();
+        s.set("heart_pool", Value::s("pieces")).unwrap();
+        assert!(s.is_enabled("heart_pool"));
+        let decoded = Settings::decode(&s.encode().unwrap()).unwrap().settings;
+        assert_eq!(decoded.text("heart_pool").unwrap(), "pieces");
+        s.set("starting_hearts", Value::Int(3)).unwrap();
+        let decoded = Settings::decode(&s.encode().unwrap()).unwrap().settings;
+        assert_eq!(decoded.text("heart_pool").unwrap(), "random");
+    }
+
+    #[test]
     fn nums_and_choice_order_are_pinned() {
         let want: [(&str, u16, &[&str]); 4] = [
             ("shuffle_chests", 8, &["off", "overworld", "dungeons", "all"]),
@@ -457,6 +471,18 @@ mod tests {
         let c: &model::Choice = schema().get("starting_items").unwrap().choices.iter().find(|c| c.id == "stone_of_agony").unwrap();
         assert_eq!(c.label, "Echo Gem (Stone of Agony)");
         assert!(schema().get("starting_items").unwrap().choices.iter().all(|c| c.label != "Stone of Agony"));
+    }
+
+    #[test]
+    fn a_keyring_count_of_nine_held_by_the_settings_reads_as_off_with_one_complaint() {
+        let mut vals: Vals = schema().defaults();
+        vals.insert(crate::key_rings::MODE.to_string(), Value::s("count"));
+        vals.insert(crate::key_rings::COUNT.to_string(), Value::Int(9));
+        let s: Settings = Settings { vals };
+        let mut bad: Vec<String> = Vec::new();
+        assert_eq!(crate::key_rings::read(&s, &mut bad), crate::key_rings::Opts::Off);
+        assert_eq!(bad.len(), 1, "{bad:?}");
+        assert!(bad[0].contains(crate::key_rings::COUNT) && bad[0].contains('9'), "{bad:?}");
     }
 
     const NIGHTLY_DEFAULT: &str = "OOTRR1-EYAQCJYBAEZQCAKOAEBGSAIAQ4AQCAH2AEAQB35B";

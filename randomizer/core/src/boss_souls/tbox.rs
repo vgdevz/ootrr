@@ -50,14 +50,23 @@ pub fn shows(c: Carrier) -> bool {
     c == Carrier::Chest || carrier::shown(c)
 }
 
+/// The souls whose chest content the build makes: the ones the seed shows in a chest or a carrier,
+/// and in an Archipelago build every soul the mailbox can hand over from another world
+/// (crate::ap::mailbox::soul shows that content).
 pub fn wanted(d: &Data, seed: &SeedFile) -> BS<&'static str> {
-    seed.placements
+    let mut out: BS<&'static str> = seed
+        .placements
         .iter()
         .filter_map(|(loc, item)| {
             let b: &Boss = of_item(item)?;
             carrier::of(d, loc).filter(|c| shows(*c)).map(|_| b.tag)
         })
-        .collect()
+        .collect();
+    out.extend(crate::slice::data::extra_dungeon_items().into_iter().filter_map(|(i, _)| match i {
+        crate::gift_keys::Item::Soul(t) => Some(t),
+        _ => None,
+    }));
+    out
 }
 
 fn refs(y: &Byml) -> Vec<(String, String)> {

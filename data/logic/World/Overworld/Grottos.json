@@ -232,6 +232,16 @@
         }
     },
     {
+        # Remake only Song of Storms grotto (Kokiri cover) by the castle moat: hole at (-98, 146, 17),
+        # 30 units east of the moat water gate, 100 west of the drawbridge. A pool about 8 deep with
+        # fish, a Blue Tektite and three crates on its floor; the remake crate spots add them here.
+        "region_name": "HF Storms Grotto Near Moat",
+        "scene": "HF Storms Grotto Near Moat",
+        "exits": {
+            "Hyrule Field": "True"
+        }
+    },
+    {
         # Bomb grotto south of the field centre with a gossip stone; the adult Gold Skulltula
         # hides in a crate.
         "region_name": "HF South Gossip Stone Grotto",

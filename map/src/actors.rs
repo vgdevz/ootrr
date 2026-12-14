@@ -30,7 +30,8 @@ const PARTS: [&str; 18] = [
 ];
 const STARTS: [&str; 4] = ["Obj_Ice_", "Obj_LakeHrl_Ice_", "Obj_LonLon_Gate_", "Obj_Kokiri_Door_"];
 
-const NO_STOP_LAYERS: [&str; 4] = ["NoHit", "Water", "CharacterSight", "CustomReceiver"];
+const WATER: &str = "Water";
+const NO_STOP_LAYERS: [&str; 4] = ["NoHit", WATER, "CharacterSight", "CustomReceiver"];
 const NO_STOP_HIT: [&str; 14] = [
     "NoHit",
     "FilterPlayer",
@@ -76,6 +77,9 @@ pub struct Actors {
     walls: Map<String, bool>,
     pub(crate) boxes: Map<String, Result<Option<crate::air::Span>, String>>,
     pub(crate) pit_rows: Option<Result<std::collections::BTreeMap<String, crate::air::Span>, String>>,
+    pub(crate) mats: Option<Result<crate::surf::Mats, String>>,
+    pub(crate) sheets: Map<String, Result<(String, std::sync::Arc<crate::mesh::Sheet>), String>>,
+    waters: Map<String, Result<bool, String>>,
 }
 
 pub(crate) fn text<'a>(n: &'a Node, k: &str) -> Option<&'a str> {
@@ -283,6 +287,44 @@ impl Actors {
         self.moves.insert(actor.to_string(), m);
         Ok(m)
     }
+
+    pub(crate) fn water_in(&mut self, fs: &mut Files, actor: &str, pack: &[Entry]) -> Res<bool> {
+        let top: Node = self.file(fs, pack, &format!("Actor/{actor}.engine__actor__ActorParam.bgyml"), 0)?;
+        let Some(physics) = top.get("Components").and_then(|c| text(c, "PhysicsRef")) else {
+            return Ok(false);
+        };
+        let physics: Node = self.file(fs, pack, physics, 0)?;
+        let Some(set) = text(&physics, "ControllerSetPath") else {
+            return Ok(false);
+        };
+        let set: Node = self.file(fs, pack, set, 0)?;
+        for e in set.get("RigidBodyEntityNamePathAry").and_then(Node::as_arr).unwrap_or(&[]) {
+            let body: Node = self.file(fs, pack, text(e, "FilePath").ok_or(Error::Format("a body has no file"))?, 0)?;
+            if text(&body, "LayerEntity") == Some(WATER) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    pub fn water(&mut self, fs: &mut Files, actor: &str) -> Result<bool, String> {
+        if let Some(w) = self.waters.get(actor) {
+            return w.clone();
+        }
+        let got = |a: &mut Actors, fs: &mut Files| -> Res<bool> {
+            a.load_shared(fs)?;
+            match fs.read_opt(&pack_of(actor))? {
+                Some(raw) => {
+                    let pack: Vec<Entry> = sarc::parse(&fs.unpack(&raw)?)?;
+                    a.water_in(fs, actor, &pack)
+                }
+                None => Ok(false),
+            }
+        };
+        let w: Result<bool, String> = got(self, fs).map_err(|e| e.to_string());
+        self.waters.insert(actor.to_string(), w.clone());
+        w
+    }
 }
 
 #[cfg(test)]
@@ -361,6 +403,17 @@ mod tests {
         let mut a: Actors = Actors::default();
         assert!(a.wall_in(&mut fs, "Obj_A", &wall_pack("Body")).unwrap());
         assert!(!a.wall_in(&mut fs, "Obj_A", &wall_pack("Other")).unwrap());
+    }
+
+    #[test]
+    fn a_body_on_the_water_layer_makes_an_actor_water() {
+        let mut fs: Files = files(std::path::Path::new("."));
+        let mut a: Actors = Actors::default();
+        assert!(!a.water_in(&mut fs, "Obj_A", &wall_pack("Body")).unwrap());
+        let mut wet: Vec<Entry> = wall_pack("Body");
+        wet.retain(|e| e.name != "B.bgyml");
+        wet.push(file("B.bgyml", map(vec![("LayerEntity", s(WATER))])));
+        assert!(a.water_in(&mut fs, "Obj_A", &wet).unwrap());
     }
 
     #[test]

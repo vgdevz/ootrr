@@ -11,7 +11,7 @@ export const state = {
   plando: [],
   paths: { game: "", update: "", mod: "", dev: "", merge: "", name: "OOTRR-<seed>", host: "eden" },
   include_update: false,
-  cosmetic: { music: "off", sfx: "off", seed: "", title: true, icon: true, parts: {}, locks: {}, reroll: false, style: "random" },
+  cosmetic: { music: "off", sfx: "off", custom_music: "", n64_rom: "", music_picks: {}, music_locks: {}, seed: "", title: true, icon: true, parts: {}, locks: {}, reroll: false, style: "random" },
   game_check: null,
   mod_check: null,
   result: null,
@@ -55,6 +55,14 @@ export function touch() {
   save();
 }
 
+// A stored place map of the music editor: place keys to values `ok` accepts, at most 100.
+function music_map(o, ok) {
+  const out = {};
+  if (!o || typeof o !== "object" || Array.isArray(o)) return out;
+  for (const [k, v] of Object.entries(o).slice(0, 100)) if (/^BGM_\w{1,60}$/.test(k) && ok(v)) out[k] = v;
+  return out;
+}
+
 export function restore(schema) {
   state.schema = schema;
   const s = take(localStorage, KEY);
@@ -83,6 +91,10 @@ export function restore(schema) {
   if (s && s.cosmetic && typeof s.cosmetic === "object") {
     if (["off", "grouped", "anywhere", "none"].includes(s.cosmetic.music)) state.cosmetic.music = s.cosmetic.music;
     if (["off", "grouped", "anywhere"].includes(s.cosmetic.sfx)) state.cosmetic.sfx = s.cosmetic.sfx;
+    if (typeof s.cosmetic.custom_music === "string") state.cosmetic.custom_music = s.cosmetic.custom_music.slice(0, 1024);
+    if (typeof s.cosmetic.n64_rom === "string") state.cosmetic.n64_rom = s.cosmetic.n64_rom.slice(0, 1024);
+    state.cosmetic.music_picks = music_map(s.cosmetic.music_picks, (v) => typeof v === "string" && /^BGM_\w{1,60}$/.test(v));
+    state.cosmetic.music_locks = music_map(s.cosmetic.music_locks, (v) => v === true);
     if (typeof s.cosmetic.seed === "string") state.cosmetic.seed = s.cosmetic.seed.slice(0, 64);
     if (typeof s.cosmetic.title === "boolean") state.cosmetic.title = s.cosmetic.title;
     if (typeof s.cosmetic.icon === "boolean") state.cosmetic.icon = s.cosmetic.icon;

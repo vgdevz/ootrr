@@ -100,6 +100,30 @@ pub fn add_bools(y: &mut Byml, names: &[String]) -> Res<usize> {
     add_rows(y, "Bool", names, row)
 }
 
+/// The client reads a chest's check from its flag `IsTreasureBoxOpen.<hash>`, the name the game
+/// gives every chest's own flag. A chest the build gave a spare flag instead (the trap chests that
+/// Ice Traps turn into shuffled chests, crate::slice::trap_chests) keeps its opened state under
+/// another name, so its check was never sent. Each of `hashes` whose opened member points at a
+/// flag of another name gets a flag of the usual name, and its member points there. Returns the
+/// flags added.
+pub fn name_chest_flags(y: &mut Byml, hashes: &[u64]) -> Res<Vec<String>> {
+    let have: HashSet<u64> = taken(y);
+    let mut names: Vec<String> = Vec::new();
+    for h in hashes {
+        let n: String = crate::chest_slot::flag_name(*h);
+        let k: u32 = hash(&n);
+        if crate::chest_slot::flag_of(y, *h).is_some_and(|v| v != k) && !have.contains(&(k as u64)) && !names.contains(&n) {
+            names.push(n);
+        }
+    }
+    add_bools(y, &names)?;
+    for n in &names {
+        let h: u64 = n.rsplit('.').next().and_then(|x| x.parse().ok()).ok_or_else(|| Error::Msg(format!("saved flags: {n} has no chest hash")))?;
+        crate::chest_slot::repoint(y, h, hash(n))?;
+    }
+    Ok(names)
+}
+
 fn add_rows(y: &mut Byml, table: &str, names: &[String], make: fn(&str) -> Node) -> Res<usize> {
     let mut seen: HashSet<u64> = taken(y);
     for n in names {
@@ -220,5 +244,36 @@ mod tests {
         assert_eq!(num(&back, "SaveDataOffsetPos"), pos + 2400);
         let l = crate::flags::FlagList::from_byml(&back).unwrap();
         assert!(l.by_hash(hash("RandoAP.Got.00000000012a") as u64).is_some());
+    }
+
+    /// A trap chest Ice Traps turn into a shuffled chest takes a spare flag, and the client, which
+    /// reads IsTreasureBoxOpen.<hash>, never saw it open.
+    #[test]
+    fn a_chest_on_a_spare_flag_gets_a_flag_of_the_usual_name_and_others_stay() {
+        let p = ootrr_game::test_romfs::path();
+        if !p.join("Pack").join("ZsDic.pack.zs").is_file() {
+            eprintln!("skipped, no RomFS dump at {} (set OOTRR_ROMFS)", p.display());
+            return;
+        }
+        let mut rf: Romfs = Romfs::open(&p).unwrap();
+        let mut y: Byml = rf.read_byml(LIST).unwrap();
+        let d = crate::slice::data::Data::load().unwrap();
+        let trap: u64 = d.cat.by_name(crate::slice::trap_chests::NAMES[0]).unwrap().refs[0].hash;
+        let plain: u64 = d.cat.by_name("KF Midos Top Left Chest").unwrap().refs[0].hash;
+        assert!(!crate::chest_slot::has(&y, trap));
+        let spare: u32 = crate::chest_slot::spares(&y)[0];
+        let names = crate::chest_slot::names_of(crate::placement::drops(&mut rf).unwrap().into_iter().map(|x| x.hash));
+        crate::chest_slot::add(&mut y, trap, spare, &names).unwrap();
+        let before: Option<u32> = crate::chest_slot::flag_of(&y, plain);
+        assert_eq!(before, Some(hash(&crate::chest_slot::flag_name(plain))));
+        let size: i32 = num(&y, "SaveDataSize");
+        let added: Vec<String> = name_chest_flags(&mut y, &[trap, plain, 12345]).unwrap();
+        assert_eq!(added, vec![crate::chest_slot::flag_name(trap)]);
+        assert_eq!(crate::chest_slot::flag_of(&y, trap), Some(hash(&added[0])));
+        assert_eq!(crate::chest_slot::flag_of(&y, plain), before);
+        assert_eq!(num(&y, "SaveDataSize"), size + 8);
+        assert!(name_chest_flags(&mut y, &[trap]).unwrap().is_empty(), "named once");
+        let back: Byml = Byml::parse(&y.write().unwrap()).unwrap();
+        assert_eq!(crate::chest_slot::flag_of(&back, trap), Some(hash(&added[0])));
     }
 }

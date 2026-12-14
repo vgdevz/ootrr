@@ -4,7 +4,9 @@
         "dungeon": "Jabu Jabus Belly",
         "exits": {
             "Zoras Fountain": "True",
-            "Jabu Jabus Belly Main": "can_use_projectile",
+            "Jabu Jabus Belly Main": "
+                (is_adult and (Bow or Hookshot or can_use(Boomerang) or can_use(Slingshot))) or
+                (is_child and (Slingshot or Boomerang))",
             "Farores Wind Warp": "can_use(Farores_Wind)"
         }
     },

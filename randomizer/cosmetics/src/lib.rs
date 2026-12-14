@@ -18,6 +18,8 @@ pub mod cosmetic;
 pub mod fanfare;
 pub mod hash_art;
 pub mod hud_icon;
+pub mod music_pack;
+pub mod music_places;
 pub mod sfx;
 pub mod silence;
 pub mod slink;

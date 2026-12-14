@@ -7,6 +7,7 @@ use crate::romfs::Romfs;
 pub const NAV_DIR: &str = "Phive/NavMesh";
 pub const STITCHED_DIR: &str = "Phive/StitchedNavMesh";
 pub const NAV_EXT: &str = ".Nin_Ounce_NVN2.bphnm.zs";
+pub const DIRS: [&str; 2] = [NAV_DIR, STITCHED_DIR];
 pub const TILE: f32 = 250.0;
 pub const TILE_MID: i32 = 8;
 pub const CELL: f32 = 8.0;

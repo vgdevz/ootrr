@@ -103,7 +103,7 @@ mod tests {
     fn the_catalog_counts_are_pinned_and_no_hash_is_held_twice() {
         let d: Data = Data::load().unwrap();
         let ls: Vec<Loc> = locs().unwrap();
-        assert_eq!(ls.len(), 182);
+        assert_eq!(ls.len(), 178);
         assert!(ls.iter().all(|l| l.conf == crate::catalog::Conf::Forced));
         let mut by: BM<&str, usize> = BM::new();
         let mut kinds: BM<&str, usize> = BM::new();
@@ -111,7 +111,7 @@ mod tests {
             *by.entry(l.area.as_str()).or_insert(0) += 1;
             *kinds.entry(l.kind.as_str()).or_insert(0) += 1;
         }
-        assert_eq!((kinds["pot"], kinds["crate"], kinds["flying_pot"]), (143, 29, 10));
+        assert_eq!((kinds["pot"], kinds["crate"], kinds["flying_pot"]), (143, 25, 10));
         assert_eq!(by.get("Gerudo Valley"), Some(&4));
         assert_eq!(by.get("Fire Temple"), Some(&10));
         assert_eq!(by.get("Shadow Temple"), Some(&18));
@@ -173,7 +173,40 @@ mod tests {
         let sp: Vec<Spot> = spots().unwrap();
         assert!(sp.iter().filter(|s| s.name.contains(" Child ")).all(|s| s.rule.starts_with("is_child")));
         assert!(sp.iter().filter(|s| s.name.contains(" Adult ")).all(|s| s.rule.starts_with("is_adult")));
-        assert!(sp.iter().filter(|s| s.name.contains(" Remake Crate ")).all(|s| s.rule.contains("can_break_crate")));
+        // Crates on a pool floor break only to the Hookshot under the Iron Boots, like LH GS Lab Crate.
+        assert!(sp.iter().filter(|s| s.name.contains(" Remake Crate ")).all(|s| s.rule.contains("can_break_crate") || s.rule.contains("can_use(Hookshot)")));
+    }
+
+    #[test]
+    fn the_pool_floor_crates_sit_in_their_grotto_and_lab_and_the_child_copies_are_gone() {
+        let d: Data = Data::load().unwrap();
+        let w: World = on_world(&d);
+        let deep: &str = "is_adult and can_use(Iron_Boots) and can_use(Zora_Tunic) and can_use(Hookshot)";
+        let sp: Vec<Spot> = spots().unwrap();
+        for (name, region) in [
+            ("HF Storms Grotto Near Moat Adult Remake Crate 1", "HF Storms Grotto Near Moat"),
+            ("HF Storms Grotto Near Moat Adult Remake Crate 2", "HF Storms Grotto Near Moat"),
+            ("LH Lab Adult Remake Crate 1", "LH Lab"),
+        ] {
+            let s: &Spot = sp.iter().find(|s| s.name == name).unwrap_or_else(|| panic!("{name}"));
+            assert_eq!((s.region.as_str(), s.rule.as_str()), (region, deep), "{name}");
+            assert_eq!(w.regions[w.locs[w.loc(name).unwrap()].region].name, region, "{name}");
+        }
+        // A child cannot break a crate under water, so these copies keep their vanilla rupees.
+        for gone in [
+            "Lon Lon Ranch Child Remake Crate 1",
+            "Lon Lon Ranch Child Remake Crate 2",
+            "Lon Lon Ranch Child Remake Crate 3",
+            "Lake Hylia Child Remake Crate 1",
+            "Lon Lon Ranch Adult Remake Crate 1",
+            "Lon Lon Ranch Adult Remake Crate 2",
+        ] {
+            assert!(w.loc(gone).is_none() && !d.pots.is_remake(gone), "{gone}");
+        }
+        let g: usize = w.region("HF Storms Grotto Near Moat").unwrap();
+        let f: usize = w.region("Hyrule Field").unwrap();
+        assert!(w.exits.iter().any(|x| x.from == g && x.to == f && x.rule.always));
+        assert!(w.exits.iter().any(|x| x.from == f && x.to == g && !x.rule.always));
     }
 
     #[test]
@@ -252,9 +285,9 @@ mod tests {
                     }
                 }
                 let want: usize = match remake {
-                    "all" => 182,
+                    "all" => 178,
                     "dungeons" => 114,
-                    _ => 68,
+                    _ => 64,
                 };
                 assert_eq!(here, want, "{remake} {pots} {n}");
             }

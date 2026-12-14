@@ -293,7 +293,7 @@ mod tests {
         assert!(matches!(open.grid, Ok(Some(_))));
         let cell: Option<Cell> = open.def.cells()[0];
         let plain: Vec<u8> = open.tile(cell, &mut lib.fs, &mut lib.actors, false).unwrap();
-        let guess: Vec<u8> = crate::tile::pack(&open.ground(cell, &mut lib.fs, &mut lib.actors, true).unwrap());
+        let guess: Vec<u8> = open.tile(cell, &mut lib.fs, &mut lib.actors, true).unwrap();
         assert!(!plain.is_empty());
         assert_eq!(plain, guess);
     }
@@ -316,7 +316,7 @@ mod tests {
         let (ok, body): (u32, Vec<u8>) = answer(&mut lib, &names, "FireTemple", "FireTemple");
         assert_eq!(ok, 1, "{}", String::from_utf8_lossy(&body));
         let open: Open = lib.map("FireTemple").unwrap();
-        let want: Vec<u8> = crate::tile::pack(&open.ground(None, &mut lib.fs, &mut lib.actors, true).unwrap());
+        let want: Vec<u8> = open.tile(None, &mut lib.fs, &mut lib.actors, true).unwrap();
         assert!(!body.is_empty());
         assert_eq!(body, want);
         assert!(crate::audit::viewer_guess(&mut lib, &names, "FireTemple").unwrap().unwrap().starts_with("terrain origin guessed at 0 0 0, supported by "));

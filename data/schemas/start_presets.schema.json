@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Start presets",
+  "description": "Initial game-data flag edits applied by open-world and start settings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "source", "presets", "control"],
+  "$defs": {
+    "edit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "name", "value"],
+      "properties": {
+        "kind": { "enum": ["bool", "enum", "exp", "int", "s32", "u32", "f32", "string"] },
+        "name": { "type": "string", "minLength": 1 },
+        "value": { "type": ["boolean", "string", "number", "array"] }
+      }
+    }
+  },
+  "properties": {
+    "format": { "type": "integer", "const": 1 },
+    "source": { "type": "string", "minLength": 1 },
+    "presets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["setting", "value", "edits", "note"],
+        "properties": {
+          "setting": { "type": "string", "minLength": 1 },
+          "value": { "type": ["string", "boolean", "integer"] },
+          "edits": { "type": "array", "items": { "$ref": "#/$defs/edit" } },
+          "note": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "control": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/edit" }
+    }
+  }
+}

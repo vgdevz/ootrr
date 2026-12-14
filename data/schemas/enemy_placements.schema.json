@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Enemy placements",
+  "description": "One entry per in-scope enemy placement: the game's own (with their actor hash) and any extra ones added by settings. Out-of-scope actors (bosses, scrubs, Gold Skulltulas, dream world) are not listed.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/placement" },
+  "$defs": {
+    "anchor": { "enum": ["floor", "ceiling", "wall", "air", "water_surface", "underwater", "sand"] },
+    "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "hash", "source", "origin", "setting", "shuffle", "map", "room", "age", "kind", "scale", "scope", "pos", "rot_y", "spot", "drop", "can_be_swapped"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "hash": { "type": ["string", "null"], "pattern": "^[0-9a-f]{1,16}$" },
+        "source": { "enum": ["vanilla", "extra"] },
+        "setting": { "type": ["string", "null"] },
+        "shuffle": { "type": "boolean" },
+        "map": { "type": "string", "minLength": 1 },
+        "room": { "type": ["integer", "null"] },
+        "age": { "enum": ["child", "adult", "both"] },
+        "kind": { "type": "string", "minLength": 1 },
+        "scale": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "scope": { "enum": ["enemy"] },
+        "pos": { "$ref": "#/$defs/vec3" },
+        "rot_y": { "type": "number" },
+        "spot": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["offers", "floor_drop", "water_depth", "nearest_open", "has_voids", "offers_from", "water_near"],
+          "properties": {
+            "water_near": { "type": ["boolean", "null"], "description": "true: a placement whose offers hold water, of the same map and room, stands within 10 m (flat distance), this one included." },
+            "has_voids": { "type": ["boolean", "null"], "description": "true: the 3 m region round the spot, or its room, holds a gap with no floor; null: not measured." },
+            "offers_from": { "enum": ["region", "region, water from the kind", "point"], "description": "How the spot's offers were measured." },
+            "offers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["anchor", "clear_radius", "headroom"],
+                "properties": {
+                  "anchor": { "$ref": "#/$defs/anchor" },
+                  "clear_radius": { "type": ["number", "null"], "minimum": 0 },
+                  "headroom": { "type": ["number", "null"], "minimum": 0 }
+                }
+              }
+            },
+            "floor_drop": { "type": ["number", "null"], "minimum": 0 },
+            "water_depth": { "type": ["number", "null"], "minimum": 0 },
+            "nearest_open": {
+              "type": ["object", "null"],
+              "additionalProperties": false,
+              "required": ["pos", "anchor", "distance", "clear_radius", "headroom"],
+              "properties": {
+                "pos": { "$ref": "#/$defs/vec3" },
+                "anchor": { "$ref": "#/$defs/anchor" },
+                "distance": { "type": "number", "minimum": 0 },
+                "clear_radius": { "type": ["number", "null"], "minimum": 0 },
+                "headroom": { "type": ["number", "null"], "minimum": 0 }
+              }
+            }
+          }
+        },
+        "drop": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["location"],
+          "properties": { "location": { "type": ["string", "null"] } }
+        },
+        "can_be_swapped": {
+          "description": "May the randomizer change this placement. False: it never changes, in any mode, and plando onto it is refused.",
+          "type": "boolean"
+        },
+        "cannot_be_swapped_reason": {
+          "description": "Required when can_be_swapped is false: what it is, what was seen, or \"untested\". May be null or absent when it is true.",
+          "type": ["string", "null"],
+          "minLength": 1
+        },
+        "always": {
+          "description": "Extra placements only: when true, always included whenever the setting is on (e.g. special encounters and ambushes), regardless of multiplier.",
+          "type": "boolean"
+        },
+        "behavior": {
+          "description": "Extra placements only: optional named code hook that attaches extra actors, triggers, or presence flags (e.g. zora_ambush, dead_hand_hands, mad_scrub_leaf, temple_beamos, lake_octorok).",
+          "type": ["string", "null"],
+          "minLength": 1
+        },
+        "origin": {
+          "description": "Where the row came from: vanilla (the game's own), special (a hand-made encounter), hand (a hand-placed gate guard) or generated (an automatically made extra spot).",
+          "enum": ["vanilla", "special", "hand", "generated"]
+        },
+        "gate": {
+          "description": "On a gate guard: the gates.json id of the gate it guards (extra/gate_NN). With Enemy Gates on the placement always appears.",
+          "type": ["string", "null"],
+          "pattern": "^extra/gate_[0-9]+$"
+        },
+        "generated": {
+          "description": "Extra placements only: Generation stamp (e.g. generated-2026-12-09) that marks a spot as automatically made, as opposed to hand-authored.",
+          "type": ["string", "null"],
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "can_be_swapped": { "const": false } } }, "then": { "required": ["cannot_be_swapped_reason"], "properties": { "cannot_be_swapped_reason": { "type": "string" } } } },
+        { "if": { "properties": { "source": { "const": "vanilla" } } }, "then": { "properties": { "hash": { "type": "string" }, "setting": { "type": "null" } } } },
+        { "if": { "properties": { "source": { "const": "extra" } } }, "then": { "properties": { "hash": { "type": "null" }, "id": { "pattern": "^extra/" }, "setting": { "type": "string", "minLength": 1 } } } }
+      ]
+    }
+  }
+}

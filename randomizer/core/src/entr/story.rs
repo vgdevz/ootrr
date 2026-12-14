@@ -224,12 +224,13 @@ pub fn patch(b: &mut Bf, d: &Dest) -> Res<()> {
 
 pub fn stage(rf: &mut Romfs, seed: &SeedFile, late: &mut Vec<Out>, work: &P) -> Res<()> {
     let cat: Cat = load()?;
-    if seed.entrances.is_empty() {
-        return crate::entr::blue_warp::stage(rf, &cat, &Layout::vanilla(), late, work);
+    let src: [usize; 8] = crate::boss_shuffle::sources(&seed.entrances)?;
+    if !seed.entrances.keys().any(|k| !k.starts_with(crate::boss_shuffle::KEY)) {
+        return crate::entr::blue_warp::stage(rf, &cat, &Layout::vanilla(), &src, late, work);
     }
     let l: Layout = Layout::from_map(&seed.entrances)?;
     crate::entr::lake::stage(rf, &l, late, work)?;
-    crate::entr::blue_warp::stage(rf, &cat, &l, late, work)?;
+    crate::entr::blue_warp::stage(rf, &cat, &l, &src, late, work)?;
     let Some(d) = dest(rf, &cat, &l)? else {
         return Ok(());
     };

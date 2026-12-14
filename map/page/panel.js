@@ -6,24 +6,212 @@ const para = (text, className = "") => el("div", { textContent: text, className 
 function showGame(info) {
   const box = $("game");
   if (HOSTED) { hostedGame(box, info); return; }
-  const path = el("input", { type: "text", placeholder: "game folder, .nup or .nx", value: localStorage.getItem("game") || "" });
-  const update = el("input", { type: "text", placeholder: "v1.1.1 update, if it's apart", value: localStorage.getItem("update") || "" });
-  const mods = el("input", { type: "text", placeholder: "mod folders, with ; between them", value: localStorage.getItem("mods") || "" });
+
+  const initGame = info.game_path || localStorage.getItem("game") || "";
+  const initUpdate = info.update_path || localStorage.getItem("update") || "";
+  const initMods = (info.mod_paths && info.mod_paths.length ? info.mod_paths.join(";") : "") || localStorage.getItem("mods") || "";
+  const initModkit = info.modkit_path || localStorage.getItem("modkit") || "";
+  const initData = info.data_dir || localStorage.getItem("data_dir") || "";
+
+  const fields = {};
   const why = para(info.why || "", "warn");
-  const go = async () => {
-    why.textContent = "opening...";
-    try {
-      await openGame(path.value.trim(), update.value.trim(), mods.value.split(";").map(m => m.trim()).filter(Boolean));
-      localStorage.setItem("game", path.value.trim()); localStorage.setItem("update", update.value.trim()); localStorage.setItem("mods", mods.value.trim());
-      why.textContent = ""; await begin();
-    } catch (e) { why.textContent = e.message; }
-  };
-  const pick = (input, title, file, more) => button(file ? "File..." : "Folder...", async () => {
-    try { const p = await pickPath("", title, file); if (p) input.value = more && input.value ? `${input.value};${p}` : p; } catch (e) { why.textContent = e.message; }
+
+  function makeField(cfg) {
+    const inp = el("input", { type: "text", value: cfg.init, placeholder: cfg.placeholder || "" });
+    const chk = el("span", { className: "set-chk", textContent: "" });
+    const msg = el("div", { className: "soft" });
+    const f = { cfg, inp, chk, msg, seq: 0 };
+    fields[cfg.key] = f;
+
+    const runVal = async () => {
+      const seq = ++f.seq;
+      const val = inp.value.trim();
+      if (!val && cfg.optional && cfg.key !== "data_dir") {
+        chk.textContent = "";
+        msg.className = "soft";
+        msg.textContent = "";
+        return { ok: true, empty: true };
+      }
+      chk.textContent = "";
+      msg.className = "soft";
+      msg.textContent = "Checking...";
+      try {
+        const gVal = fields.game ? fields.game.inp.value.trim() : "";
+        const uVal = fields.update ? fields.update.inp.value.trim() : "";
+        const res = await validatePath(cfg.key, val, gVal, uVal);
+        if (seq !== f.seq) return res;
+        if (res.ok) {
+          chk.textContent = (!res.empty || cfg.key === "data_dir") ? "✓" : "";
+          chk.title = res.detail || "Valid";
+          msg.className = res.empty ? "soft" : "set-okmsg";
+          msg.textContent = res.detail || "";
+        } else {
+          chk.textContent = "";
+          msg.className = "set-err";
+          msg.textContent = res.error || "Invalid path.";
+        }
+        return res;
+      } catch (e) {
+        if (seq !== f.seq) return { ok: false };
+        chk.textContent = "";
+        msg.className = "set-err";
+        msg.textContent = e.message || String(e);
+        return { ok: false };
+      }
+    };
+    f.validate = runVal;
+
+    const pick = (label, title, isFile, append) => button(label, async () => {
+      try {
+        const start = append ? "" : inp.value.trim();
+        const p = await pickPath(start, title, isFile);
+        if (p) {
+          inp.value = append && inp.value.trim() ? `${inp.value.trim()};${p}` : p;
+          await runVal();
+          if (cfg.key === "game" && fields.update && fields.update.inp.value.trim()) await fields.update.validate();
+          if (cfg.key === "update" && fields.game && fields.game.inp.value.trim()) await fields.game.validate();
+        }
+      } catch (e) {
+        msg.className = "set-err";
+        msg.textContent = e.message || String(e);
+      }
+    });
+
+    inp.addEventListener("change", () => {
+      runVal();
+      if (cfg.key === "game" && fields.update && fields.update.inp.value.trim()) fields.update.validate();
+      if (cfg.key === "update" && fields.game && fields.game.inp.value.trim()) fields.game.validate();
+    });
+
+    const btns = [];
+    if (cfg.pickFolder) btns.push(pick(cfg.append ? "Add folder..." : "Browse folder...", cfg.folderTitle || `Choose ${cfg.label}`, false, !!cfg.append));
+    if (cfg.pickFile) btns.push(pick("Browse file...", cfg.fileTitle || `Choose ${cfg.label} file`, true, false));
+    if (cfg.optional) btns.push(button("Clear", () => { inp.value = ""; runVal(); }));
+
+    return el("div", { className: "set-field" },
+      el("div", { className: "set-flabel", textContent: cfg.label }),
+      el("div", { className: "set-fdesc", textContent: cfg.desc }),
+      el("div", { className: "set-fexpect", textContent: "Looking for: " + cfg.expect }),
+      el("div", { className: "set-inprow" }, inp, chk),
+      el("div", { className: "row" }, ...btns),
+      msg
+    );
+  }
+
+  const sGame = makeField({
+    key: "game", label: "Game source (romfs_dir)", init: initGame, optional: false,
+    pickFolder: true, pickFile: true,
+    folderTitle: "Choose extracted romfs folder", fileTitle: "Choose .nup or .nx game package",
+    desc: "Base game files used for 3D maps, actors, graphs, flags, and base-game vanilla drop inspection.",
+    expect: "Extracted romfs folder (containing Pack/ZsDic.pack.zs, Banc/, Phive/StaticCompoundBody/) or a .nup / .nx package."
   });
-  box.replaceChildren(para(info.open ? `Open: ${info.game}` : "Choose the extracted game, or a .nup or .nx package.", "soft"), path,
-    el("div", { className: "row" }, pick(path, "Choose the game folder", false), pick(path, "Choose the game package", true)), update, mods,
-    el("div", { className: "row" }, pick(mods, "Choose a mod folder", false, true), button("Open", go)), why);
+  const sUpdate = makeField({
+    key: "update", label: "v1.1.1 Update (optional)", init: initUpdate, optional: true,
+    pickFolder: true, pickFile: true,
+    folderTitle: "Choose v1.1.1 update folder", fileTitle: "Choose v1.1.1 update .nup or .nx file",
+    desc: "Optional separate v1.1.1 update layered over a v1.0.0 base game.",
+    expect: "v1.1.1 update folder (containing romfs/, Banc/, or Pack/) or a .nup / .nx update package."
+  });
+  const sMods = makeField({
+    key: "mods", label: "Mod overlay folder(s) (mod_dir, optional)", init: initMods, optional: true,
+    pickFolder: true, append: true,
+    folderTitle: "Choose a built mod folder",
+    desc: "One or more built mod overlays (separated by ;) for live Map and Graph diff comparisons.",
+    expect: "A built mod folder containing romfs/, a folder named romfs, or a folder with stage/<mod>/romfs."
+  });
+  const sModkit = makeField({
+    key: "modkit", label: "Enemy Rando Modkit folder (modkit_dir, optional)", init: initModkit, optional: true,
+    pickFolder: true,
+    folderTitle: "Choose modkit folder",
+    desc: "Optional Enemy Rando modkit metadata that enriches the Data tab (Enemy Kinds, Kill Tracker, Placements, and Gates & AiGroups).",
+    expect: "Folder containing data/ with enemy_kinds.json, enemy_placements.json, gates.json, or goal-rules.json."
+  });
+  const sData = makeField({
+    key: "data_dir", label: "Logic Editor data folder (ootrr_data_dir)", init: initData, optional: true,
+    pickFolder: true,
+    folderTitle: "Choose ootrr data/ folder",
+    desc: "Explicit OOTRR data/ directory read and written by Logic Editor, Cross-Map Hashes, and Vanilla Drops (leave blank to use the repo default).",
+    expect: "Folder containing locations.json, pots_catalog.json, pots_remake.json, free_remake.json, or rocks_catalog.json."
+  });
+
+  const applyAll = async () => {
+    why.className = "soft";
+    why.textContent = "Validating and opening...";
+    try {
+      const gVal = fields.game.inp.value.trim();
+      const uVal = fields.update.inp.value.trim();
+      const mVal = fields.mods.inp.value.trim();
+      const mkVal = fields.modkit.inp.value.trim();
+      const ddVal = fields.data_dir.inp.value.trim();
+      const checks = await Promise.all([
+        fields.game.validate(),
+        fields.update.validate(),
+        fields.mods.validate(),
+        fields.modkit.validate(),
+        fields.data_dir.validate()
+      ]);
+      if (checks.some(c => !c.ok)) {
+        why.className = "set-err";
+        why.textContent = "Fix the highlighted path error(s) above before applying.";
+        return;
+      }
+      await openGame(gVal, uVal, mVal.split(";").map(m => m.trim()).filter(Boolean), mkVal, ddVal);
+      localStorage.setItem("game", gVal);
+      localStorage.setItem("update", uVal);
+      localStorage.setItem("mods", mVal);
+      localStorage.setItem("modkit", mkVal);
+      localStorage.setItem("data_dir", ddVal);
+      why.className = "set-okmsg";
+      why.textContent = "Applied game, mod, modkit, and data paths.";
+      if (window.DataStudio && window.DataStudio.reload) window.DataStudio.reload();
+      if (window.LogicEditor && window.LogicEditor.reload) window.LogicEditor.reload();
+      await begin();
+    } catch (e) {
+      why.className = "set-err";
+      why.textContent = e.message || String(e);
+    }
+  };
+
+  const applyExtraOnly = async () => {
+    why.className = "soft";
+    why.textContent = "Applying modkit and data paths...";
+    try {
+      const mkVal = fields.modkit.inp.value.trim();
+      const ddVal = fields.data_dir.inp.value.trim();
+      const [r1, r2] = await Promise.all([fields.modkit.validate(), fields.data_dir.validate()]);
+      if (!r1.ok || !r2.ok) {
+        why.className = "set-err";
+        why.textContent = "Fix the modkit or data folder error(s) above before saving.";
+        return;
+      }
+      await saveExtraPaths(mkVal, ddVal);
+      localStorage.setItem("modkit", mkVal);
+      localStorage.setItem("data_dir", ddVal);
+      why.className = "set-okmsg";
+      why.textContent = "Saved modkit_dir and ootrr_data_dir.";
+      if (window.DataStudio && window.DataStudio.reload) window.DataStudio.reload();
+      if (window.LogicEditor && window.LogicEditor.reload) window.LogicEditor.reload();
+      if (window.mapview && window.mapview.S && window.mapview.S.map && window.mapview.refreshMapActors) {
+        await window.mapview.refreshMapActors();
+      }
+    } catch (e) {
+      why.className = "set-err";
+      why.textContent = e.message || String(e);
+    }
+  };
+
+  box.replaceChildren(
+    para(info.open ? `Currently open: ${info.game}` : "Configure game files, optional overlays/modkit, and the Logic Editor data/ folder.", "soft"),
+    sGame, sUpdate, sMods, sModkit, sData,
+    el("div", { className: "row" }, button("Open / Apply All", applyAll), button("Apply Modkit & Data Only", applyExtraOnly)),
+    why
+  );
+
+  if (initGame) fields.game.validate();
+  if (initUpdate) fields.update.validate();
+  if (initMods) fields.mods.validate();
+  if (initModkit) fields.modkit.validate();
+  fields.data_dir.validate();
 }
 
 const mapsOf = c => c.maps.filter(m => S.maps.some(x => x.name === m));
@@ -206,5 +394,11 @@ async function showVersions() {
     ...j.unread.map(t => para(`Not read: ${t}`, "warn")));
 }
 $("versions").addEventListener("click", showVersions);
+if ($("cross-audit")) $("cross-audit").addEventListener("click", () => {
+  if (window.DevTools) {
+    window.DevTools.closeMapPops();
+    window.DevTools.openLogic({ sub: "cross", crossArea: (S.map && S.map.area) || "" });
+  }
+});
 $("checkq").addEventListener("input", showFound);
 $("mismatch").addEventListener("click", showMismatch);

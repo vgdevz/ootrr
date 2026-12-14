@@ -1,3 +1,5 @@
+use std::collections::BTreeMap as BM;
+
 use ootrr_core::json::Json;
 
 use crate::air::OTHER_BODIES;
@@ -6,12 +8,13 @@ use crate::body::MOVES;
 use crate::cli::{Ask, No, Said, Shelf, said};
 use crate::land::Land;
 use crate::mat::{V3, add, len, mul, sub};
-use crate::opts::{Opts, RAY};
+use crate::opts::{MOST, Opts, RAY};
 use crate::rules::slope_of;
 use crate::solid::{Hit, Solid, unit};
 use crate::spots::LEFT_OUT;
 use crate::target::vec;
 
+const MOST_FILE: u64 = 1 << 20;
 const LENGTH: f64 = 50.0;
 const STEP: f64 = 100.0;
 const LEVEL: f64 = 0.3;
@@ -36,18 +39,24 @@ struct Line {
     length: f64,
 }
 
-fn line(o: &Opts, from: V3) -> Ask<Line> {
-    let (dir, length): (V3, f64) = match (o.to, o.dir) {
+fn line_from(from: V3, to: Option<V3>, dir: Option<V3>, length_opt: Option<f64>) -> Ask<Line> {
+    let (dir, length): (V3, f64) = match (to, dir) {
         (Some(_), Some(_)) => return Err(No::from("give --to or --dir, not both".to_string())),
         (None, None) => return Err(No::from("give --to <x,y,z>, or --dir <x,y,z> with --length".to_string())),
         (Some(to), None) => {
-            if o.length.is_some() {
+            if length_opt.is_some() {
                 return Err(No::from("--length goes with --dir. --to ends the line where it says".to_string()));
             }
             let d: V3 = sub(to, from);
             (unit(d), len(d))
         }
-        (None, Some(d)) => (unit(d), o.length.unwrap_or(LENGTH)),
+        (None, Some(d)) => {
+            let l: f64 = length_opt.unwrap_or(LENGTH);
+            if !l.is_finite() || l < 0.1 || l > RAY {
+                return Err(No::from(format!("length must be from 0.1 to {RAY}, not {l}")));
+            }
+            (unit(d), l)
+        }
     };
     if len(dir) < 0.5 || length <= 0.0 {
         return Err(No::from("the line has no length or no direction".to_string()));
@@ -56,6 +65,75 @@ fn line(o: &Opts, from: V3) -> Ask<Line> {
         return Err(No::from(format!("the line is {} long: at most {RAY}", round(length))));
     }
     Ok(Line { from, dir, length })
+}
+
+fn line(o: &Opts, from: V3) -> Ask<Line> {
+    line_from(from, o.to, o.dir, o.length)
+}
+
+fn parse_v3(e: &Json, key: &str, n: usize) -> Ask<Option<V3>> {
+    let Some(v) = e.get(key) else {
+        return Ok(None);
+    };
+    if matches!(v, Json::Null) {
+        return Ok(None);
+    }
+    if let Some(a) = v.as_arr() {
+        let nums: Vec<f64> = a.iter().filter_map(Json::as_f64).filter(|x| x.is_finite()).collect();
+        if nums.len() == 3 && a.len() == 3 {
+            return Ok(Some([nums[0], nums[1], nums[2]]));
+        }
+    }
+    if let Some(t) = v.as_str() {
+        let nums: Vec<f64> = t.split(',').filter_map(|p| p.trim().parse::<f64>().ok().filter(|x| x.is_finite())).collect();
+        if nums.len() == 3 {
+            return Ok(Some([nums[0], nums[1], nums[2]]));
+        }
+    }
+    Err(No::from(format!("ray {n} of the file has bad {key}")))
+}
+
+fn parse_len(e: &Json, n: usize) -> Ask<Option<f64>> {
+    let Some(v) = e.get("length") else {
+        return Ok(None);
+    };
+    if matches!(v, Json::Null) {
+        return Ok(None);
+    }
+    let Some(l) = v.as_f64().filter(|x| x.is_finite()) else {
+        return Err(No::from(format!("ray {n} of the file has bad length")));
+    };
+    Ok(Some(l))
+}
+
+fn ray_list(s: &Shelf, o: &Opts) -> Ask<Vec<(String, Line)>> {
+    let path: &std::path::Path = o.file.as_deref().ok_or_else(|| No::from("no file".to_string()))?;
+    let big: bool = std::fs::metadata(path).map(|m| m.len() > MOST_FILE).unwrap_or(false);
+    if big {
+        return Err(No::from(format!("the file of rays is over {MOST_FILE} bytes")));
+    }
+    let raw: String = std::fs::read_to_string(path).map_err(|e| No::from(format!("the file of rays can't be read: {e}")))?;
+    let j: Json = ootrr_core::json::parse(&raw).map_err(|e| No::from(format!("the file of rays is not JSON: {e}")))?;
+    let list: &[Json] = j.as_arr().ok_or_else(|| No::from("the file of rays must be a list of {map, x, y, z, ...}".to_string()))?;
+    if list.is_empty() || list.len() > MOST {
+        return Err(No::from(format!("the file of rays must hold 1 to {MOST} rays, not {}", list.len())));
+    }
+    let mut out: Vec<(String, Line)> = Vec::new();
+    for (i, e) in list.iter().enumerate() {
+        let n: usize = i + 1;
+        let text: &str = e.get("map").and_then(Json::as_str).ok_or_else(|| No::from(format!("ray {n} of the file has no map")))?;
+        let map: String = s.map(text).map_err(|m| No { msg: format!("ray {n} of the file: {}", m.msg), choices: m.choices })?;
+        let mut from: V3 = [0.0; 3];
+        for (k, key) in ["x", "y", "z"].iter().enumerate() {
+            from[k] = e.get(key).and_then(Json::as_f64).filter(|x| x.is_finite()).ok_or_else(|| No::from(format!("ray {n} of the file has no number {key}")))?;
+        }
+        let to: Option<V3> = parse_v3(e, "to", n)?.or(o.to);
+        let dir: Option<V3> = parse_v3(e, "dir", n)?.or(o.dir);
+        let length_opt: Option<f64> = parse_len(e, n)?.or(o.length);
+        let l: Line = line_from(from, to, dir, length_opt).map_err(|m| No::from(format!("ray {n} of the file: {}", m.msg)))?;
+        out.push((map, l));
+    }
+    Ok(out)
 }
 
 fn at(l: &Line, far: f64) -> V3 {
@@ -122,7 +200,83 @@ fn trace(solid: &Solid, l: &Line) -> Json {
     j.with("unread", unread.into())
 }
 
+fn rays(s: &mut Shelf, o: &Opts) -> Ask<Said> {
+    let list: Vec<(String, Line)> = ray_list(s, o)?;
+    let mut by: BM<String, Vec<usize>> = BM::new();
+    for (i, (map, _)) in list.iter().enumerate() {
+        by.entry(map.clone()).or_default().push(i);
+    }
+    let mut answers: Vec<Option<Json>> = vec![None; list.len()];
+    let mut notes: Vec<String> = Vec::new();
+    let mut walls: Vec<String> = Vec::new();
+    let mut hits: usize = 0;
+    for (map, rows) in &by {
+        let mut land: Land = crate::audit::land_for(&mut s.lib, &s.names, map)?;
+        land.solid.open = o.open;
+        let mut any_unread_hit: bool = false;
+        for &i in rows {
+            let l: &Line = &list[i].1;
+            let steps: usize = ((l.length / STEP).ceil() as usize).max(1);
+            for k in 0..=steps {
+                let p: V3 = at(l, l.length * k as f64 / steps as f64);
+                land.near(&mut s.lib, p[0], p[2]);
+            }
+            let found: Json = trace(&land.solid, l);
+            let hit: bool = found.get("hit").is_some_and(|h| !matches!(h, Json::Null));
+            if hit {
+                hits += 1;
+                if found.get("unread").and_then(Json::as_bool) == Some(true) {
+                    any_unread_hit = true;
+                }
+            }
+            let mut ans: Json = Json::obj().with("map", map.as_str().into());
+            for (k, v) in found.as_obj().unwrap_or(&[]) {
+                ans.put(k, v.clone());
+            }
+            answers[i] = Some(ans);
+        }
+        for n in land.wall_lines().into_iter().map(|n| format!("{map}: {n}")) {
+            if !walls.contains(&n) {
+                walls.push(n);
+            }
+        }
+        for n in &land.notes {
+            if !notes.contains(n) {
+                notes.push(n.clone());
+            }
+        }
+        if any_unread_hit {
+            let note: String = format!("{map}: a line crosses collision that can't be read before its hit");
+            if !notes.contains(&note) {
+                notes.push(note);
+            }
+        }
+    }
+    if o.open {
+        let note: String = LEFT_OUT.to_string();
+        if !notes.contains(&note) {
+            notes.push(note);
+        }
+    }
+    let answers: Vec<Json> = answers.into_iter().flatten().collect();
+    let sums: Json = Json::obj()
+        .with("rays", Json::Int(answers.len() as i64))
+        .with("hits", Json::Int(hits as i64))
+        .with("misses", Json::Int((answers.len() - hits) as i64));
+    let j: Json = Json::obj()
+        .with("walked", false.into())
+        .with("passed", Json::strs(PASSED))
+        .with("not_checked", Json::strs(NOT_CHECKED.iter().copied().chain(walls.iter().map(String::as_str))))
+        .with("sums", sums)
+        .with("answers", Json::Arr(answers))
+        .with("notes", Json::strs(notes.iter().map(String::as_str)));
+    said(j, hits > 0)
+}
+
 pub fn ray(s: &mut Shelf, o: &Opts) -> Ask<Said> {
+    if o.file.is_some() {
+        return rays(s, o);
+    }
     let map: String = s.map(&o.words[0])?;
     let l: Line = line(o, o.at()?)?;
     let mut land: Land = crate::audit::land_for(&mut s.lib, &s.names, &map)?;
@@ -415,5 +569,40 @@ mod tests {
         assert!(j.get("unread").and_then(Json::as_bool) != Some(true), "{j:?}");
         let notes: Vec<&str> = j.get("notes").and_then(Json::as_arr).unwrap().iter().filter_map(Json::as_str).collect();
         assert!(notes.iter().any(|n| n.starts_with("terrain origin guessed at 0 0 0, supported by ") && n.contains("m off: ")), "{notes:?}");
+    }
+
+    #[test]
+    fn ray_file_opts_parse_and_entry_vectors_parse() {
+        let o: Opts = Opts::parse(&["ray".to_string(), "--file".to_string(), "rays.json".to_string()]).unwrap();
+        assert_eq!(o.file.as_deref(), Some(std::path::Path::new("rays.json")));
+        assert!(o.words.is_empty());
+        let bad: Result<Opts, String> = Opts::parse(&["ray".to_string(), "HyruleField".to_string(), "--file".to_string(), "rays.json".to_string()]);
+        assert!(bad.is_err());
+        let e: Json = ootrr_core::json::parse(r#"{"dir":[0,-1,0],"to":"1,2,3","length":4.5}"#).unwrap();
+        assert_eq!(parse_v3(&e, "dir", 1).unwrap_or_else(|n| panic!("{}", n.msg)), Some([0.0, -1.0, 0.0]));
+        assert_eq!(parse_v3(&e, "to", 1).unwrap_or_else(|n| panic!("{}", n.msg)), Some([1.0, 2.0, 3.0]));
+        assert_eq!(parse_len(&e, 1).unwrap_or_else(|n| panic!("{}", n.msg)), Some(4.5));
+        let l: Line = line_from([1.0, 2.0, 3.0], None, Some([0.0, -1.0, 0.0]), Some(4.5)).unwrap_or_else(|n| panic!("{}", n.msg));
+        assert_eq!((l.from, l.dir, l.length), ([1.0, 2.0, 3.0], [0.0, -1.0, 0.0], 4.5));
+    }
+
+    #[test]
+    fn ray_file_batch_matches_single_ray_on_real_map() {
+        if std::env::var(crate::opts::ENV).is_err() {
+            return;
+        }
+        let (single, _): (Json, bool) = asked("ray KokiriForest_Child 0 5 0 --dir 0,-1,0 --length 20");
+        let tmp: std::path::PathBuf = std::env::temp_dir().join(format!("ootrr_map_ray_batch_{}.json", std::process::id()));
+        let body: String = r#"[{"map":"KokiriForest_Child","x":0,"y":5,"z":0,"dir":[0,-1,0],"length":20},{"map":"KokiriForest_Child","x":0,"y":5,"z":0,"dir":"0,1,0","length":2}]"#.to_string();
+        std::fs::write(&tmp, body).unwrap();
+        let path_str: String = tmp.to_string_lossy().to_string();
+        let o: Opts = Opts::parse(&["ray".to_string(), "--file".to_string(), path_str]).unwrap();
+        let mut s: Shelf = Shelf::open(&o).unwrap_or_else(|n| panic!("{}", n.msg));
+        let got: Said = ray(&mut s, &o).unwrap_or_else(|n| panic!("{}", n.msg));
+        let _ = std::fs::remove_file(&tmp);
+        let answers: &[Json] = got.json.get("answers").and_then(Json::as_arr).unwrap();
+        assert_eq!(answers.len(), 2);
+        assert_eq!(answers[0].get("hit"), single.get("hit"));
+        assert_eq!(got.json.get("sums").and_then(|x| x.get("rays")).and_then(Json::as_i64), Some(2));
     }
 }

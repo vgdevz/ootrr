@@ -65,6 +65,12 @@ edit(js("config.js"), (t) => {
     `  if (f.id === "mod") return row(f, terms, h("p", { class: "muted" }, "In the browser the mod is built in memory on your computer and offered as a zip download when it is ready. Unzip it into the game's mod folder. In Lichii or Eden, right click the game and choose Open Mod Data Location."));
   if (f.id === "game" || f.id === "mod" || f.id === "dev") {`);
   s = must(s, "  return `${base}${base.endsWith(sep) ? \"\" : sep}${mid}${state.paths.name}`;", "  return `${state.paths.name}, in the zip`;");
+  s = must(s, '  if (f.id === "n64_rom") {',
+    `  if (f.id === "n64_rom") return null;
+  if (f.id === "n64_rom") {`);
+  s = must(s, '  if (f.id === "custom_music") {',
+    `  if (f.id === "custom_music") return row(f, terms, h("p", { class: "muted" }, "Custom music needs the OOTRR app: the browser cannot read a folder of songs."));
+  if (f.id === "custom_music") {`);
   s = must(s, 'import { pick_folder, pick_package } from "./picker.js";', 'import { pick_folder, pick_package } from "./picker.js";\nimport { drop_zone } from "./drop.js";');
   s = must(s, 'const el = row(f, terms, h("div", { class: "pathrow" }, inp, browse, pack), [out, upd && upd.el], stat);',
     'const el = row(f, terms, h("div", { class: "pathrow" }, inp, browse, pack), [out, f.id === "game" ? drop_zone(set) : null, upd && upd.el], stat);');

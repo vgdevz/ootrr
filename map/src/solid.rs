@@ -200,7 +200,6 @@ impl Solid {
         (t, normal(&t), self.flags[i])
     }
 
-    #[cfg(test)]
     pub fn owner(&self, i: usize) -> u64 {
         self.of[i]
     }

@@ -196,3 +196,30 @@ pub fn notes(jobs: &[Job]) -> Vec<String> {
     }
     v
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::Settings;
+    use crate::slice::tcg_keys::{KEY_ACTOR, KEY_ITEM};
+
+    const REAR: &str = "LW Deku Scrub Grotto Rear";
+    const JABU: &str = "Jabu Jabus Belly Deku Scrub";
+    const CHU: &str = "Bombchus (10)";
+
+    fn seed(p: &[(&str, &str)]) -> SeedFile {
+        let m: BM<String, String> = p.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        SeedFile::new("s", &Settings::default(), "g", m).unwrap()
+    }
+
+    #[test]
+    fn a_key_at_a_menu_scrub_sells_the_key_with_its_own_location_message_like_any_other_sale() {
+        let d: Data = crate::slice::tcg_keys::with(Data::load().unwrap(), true);
+        let js: Vec<Job> = jobs(&d, &seed(&[(REAR, KEY_ITEM), (JABU, CHU)])).unwrap();
+        let rear: &Job = js.iter().find(|j| j.scrub.location == REAR).unwrap();
+        let jabu: &Job = js.iter().find(|j| j.scrub.location == JABU).unwrap();
+        assert_eq!(rear.sale.actor, KEY_ACTOR);
+        assert_eq!(rear.sale.msg, crate::scrub_prices::msg_id(REAR));
+        assert_eq!(jabu.sale.msg, crate::scrub_prices::msg_id(JABU));
+    }
+}

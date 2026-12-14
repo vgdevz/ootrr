@@ -54,7 +54,7 @@ impl Preset {
             let s: &Setting = schema()
                 .get(k)
                 .ok_or_else(|| Error::Msg(format!("preset {id}: unknown setting {k}")))?;
-            let v: Value = Value::from_json(x).map_err(|e| Error::Msg(format!("preset {id}: {k}: {e}")))?;
+            let v: Value = crate::enemy_rando::swap_mix::legacy(k, Value::from_json(x).map_err(|e| Error::Msg(format!("preset {id}: {k}: {e}")))?);
             s.check(&v).map_err(|e| Error::Msg(format!("preset {id}: {e}")))?;
             values.push((k.clone(), v));
         }
@@ -226,6 +226,16 @@ mod tests {
             assert!(parse(&t).is_err(), "accepted {t}");
         }
         assert!(parse(&format!(r#"{{{head},"settings":{{"bridge":"stones","bridge_stones":2}}}}"#)).is_ok());
+    }
+
+    #[test]
+    fn an_old_checkbox_value_in_a_preset_still_loads() {
+        let head: &str = r#""id":"x","name":"X","tip":"t""#;
+        let on: Preset = parse(&format!(r#"{{{head},"settings":{{"enemy_randomizer":true}}}}"#)).unwrap();
+        assert_eq!(on.values, vec![("enemy_randomizer".to_string(), Value::s("ground"))]);
+        let off: Preset = parse(&format!(r#"{{{head},"settings":{{"enemy_randomizer":false}}}}"#)).unwrap();
+        assert_eq!(off.values, vec![("enemy_randomizer".to_string(), Value::s("off"))]);
+        assert!(parse(&format!(r#"{{{head},"settings":{{"bridge":true}}}}"#)).is_err());
     }
 
     #[test]

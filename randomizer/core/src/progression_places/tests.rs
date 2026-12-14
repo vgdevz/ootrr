@@ -27,6 +27,7 @@ pub(super) fn everything_with(silver: bool) -> Settings {
         ("shuffle_merchants", "all"),
         ("shuffle_shops", "deals_4"),
         ("shuffle_skulltulas", crate::slice::skulls::ALL),
+        (crate::slice::treasure::SETTING, crate::slice::treasure::REWARD),
     ] {
         s.set(k, Value::s(v)).unwrap();
     }
@@ -36,7 +37,6 @@ pub(super) fn everything_with(silver: bool) -> Settings {
         "shuffle_scrubs_b",
         "shuffle_cows",
         "shuffle_cows_other",
-        "shuffle_treasure_reward",
         "adult_trade_shuffle",
         "shuffle_beehives",
         crate::flow_extra::frogs::SONGS_SETTING,

@@ -36,7 +36,8 @@
             "HF Fairy Grotto": "here(can_blast_or_smash)",
             "HF South Gossip Stone Grotto": "can_open_bomb_grotto",
             "HF Grotto South of LLR Tower": "can_open_bomb_grotto",
-            "HF Grotto Near Zora River": "can_open_bomb_grotto"
+            "HF Grotto Near Zora River": "can_open_bomb_grotto",
+            "HF Storms Grotto Near Moat": "can_open_storm_grotto"
         }
     }
 ]

@@ -177,7 +177,7 @@
    "via": "actor",
    "age": "both",
    "region": "DMC Central Local",
-   "rule": "is_child",
+   "rule": "is_adult",
    "refs": [
     {
      "hash": "14962149652005504200",

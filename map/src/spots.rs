@@ -540,6 +540,23 @@ pub fn floor_under(lib: &mut Library, names: &crate::names::Names, map: &str, p:
     }
 }
 
+pub fn refusals(lib: &mut Library, names: &crate::names::Names, map: &str, pts: &[V3]) -> ootrr_core::error::Res<BM<&'static str, usize>> {
+    let mut all: Vec<Target> = target::targets(lib, names, map)?;
+    let boxes: Json = lib.boxes()?;
+    reach(&boxes, &mut all);
+    let mut land: Land = crate::audit::land_for(lib, names, map)?;
+    let b: Body = Opts::default().link();
+    let mut out: BM<&'static str, usize> = BM::new();
+    for p in pts {
+        land.near(lib, p[0], p[2]);
+        let play: Play = Play::of(land.nav.as_ref(), &all);
+        if let Err((e, _)) = seek::lands(&within(&land, &all, &play), &b, *p, true, 0.0) {
+            *out.entry(e).or_insert(0) += 1;
+        }
+    }
+    Ok(out)
+}
+
 pub fn spot(s: &mut Shelf, o: &Opts) -> Ask<Said> {
     if o.file.is_some() {
         return spots(s, o);
@@ -557,7 +574,7 @@ pub fn spot(s: &mut Shelf, o: &Opts) -> Ask<Said> {
     said(j.with("body", body_json(&b, &who)).with("places", Json::Arr(yes)).with("refused", Json::Arr(no)).with("notes", notes(s, &land)), found)
 }
 
-fn points(s: &Shelf, o: &Opts) -> Ask<Vec<(String, V3)>> {
+pub fn points(s: &Shelf, o: &Opts) -> Ask<Vec<(String, V3)>> {
     let path: &std::path::Path = o.file.as_deref().ok_or_else(|| No::from("no file".to_string()))?;
     let big: bool = std::fs::metadata(path).map(|m| m.len() > MOST_FILE).unwrap_or(false);
     if big {

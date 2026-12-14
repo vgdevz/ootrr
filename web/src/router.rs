@@ -4,7 +4,7 @@ use crate::error::{Fail, Hr};
 use crate::req::Req;
 use crate::resp::Resp;
 use crate::state::Shared;
-use crate::{update, api_ap, api_build, api_colors, api_fs, api_generate, api_info, api_items, api_open, api_seed, api_settings, api_tracker, api_validate, assets, body};
+use crate::{update, api_ap, api_build, api_colors, api_fs, api_music, api_generate, api_info, api_items, api_open, api_seed, api_settings, api_tracker, api_validate, assets, body};
 
 fn need(r: &Req, m: &str) -> Hr<()> {
     if r.method == m {
@@ -89,6 +89,14 @@ fn api(sh: &Shared, r: &Req) -> Hr<Resp> {
         "/api/colors/roll" => {
             need(r, "POST")?;
             api_colors::roll(&body::json(r)?)?
+        }
+        "/api/music/places" => {
+            need(r, "POST")?;
+            api_music::places(&body::json(r)?)?
+        }
+        "/api/music/roll" => {
+            need(r, "POST")?;
+            api_music::roll(&body::json(r)?)?
         }
         "/api/seed/read" => {
             need(r, "POST")?;

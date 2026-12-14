@@ -202,6 +202,10 @@ html[data-theme="hyrule"] body {
 .cib svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .cib[aria-pressed="true"] { color: var(--m-mark); }
 .app .cedbar select { width: auto; }
+.med .cfolds { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+.mrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto; }
+.app .mrow select { width: 100%; min-width: 0; }
+.chex.err { color: var(--err); }
 .cbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .cbar > span { color: var(--m-muted); font-size: 12px; display: flex; gap: 8px; align-items: center; }
 .cbar .dot[hidden] { display: inline-grid; visibility: hidden; }

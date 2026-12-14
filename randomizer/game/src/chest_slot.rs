@@ -69,7 +69,36 @@ pub fn spares(y: &Byml) -> Vec<u32> {
 }
 
 pub fn has(y: &Byml, hash: u64) -> bool {
-    value(members(y, key(OPEN)), member(hash)).is_some()
+    flag_of(y, hash).is_some()
+}
+
+/// The name the game gives a chest's own opened flag: `IsTreasureBoxOpen.<decimal actor hash>`.
+pub fn flag_name(hash: u64) -> String {
+    format!("{OPEN}.{hash}")
+}
+
+/// The saved flag a chest's opened member points at.
+pub fn flag_of(y: &Byml, hash: u64) -> Option<u32> {
+    value(members(y, key(OPEN)), member(hash))
+}
+
+/// Points a chest's opened member at the saved flag `flag`. False when the chest has no member.
+pub fn repoint(y: &mut Byml, hash: u64, flag: u32) -> Res<bool> {
+    let want: u32 = key(OPEN);
+    let m: &mut Vec<Node> = y
+        .root
+        .get_mut("Data")
+        .and_then(|d| d.get_mut("Struct"))
+        .and_then(|l| l.as_arr_mut())
+        .and_then(|all| all.iter_mut().find(|s| field(s, "Hash") == Some(want)))
+        .and_then(|s| s.get_mut("DefaultValue"))
+        .and_then(|v| v.as_arr_mut())
+        .ok_or(Error::Format("flag list has no opened chest struct"))?;
+    let Some(x) = m.iter_mut().find(|x| field(x, "Hash") == Some(member(hash))) else {
+        return Ok(false);
+    };
+    x.set("Value", Node::U32(flag));
+    Ok(true)
 }
 
 pub fn names_of(hashes: impl Iterator<Item = u64>) -> BM<u32, String> {
@@ -159,6 +188,19 @@ mod tests {
         assert!(has(&y, 7));
         assert!(has(&y, 5));
         assert_eq!(spares(&y), vec![902]);
+    }
+
+    #[test]
+    fn a_member_can_be_pointed_at_another_flag() {
+        let mut y: Byml = sample();
+        add(&mut y, 7, 901, &names_of([5u64, 7].into_iter())).unwrap();
+        assert_eq!(flag_of(&y, 7), Some(901));
+        let named: u32 = key(&flag_name(7));
+        assert!(repoint(&mut y, 7, named).unwrap());
+        assert_eq!(flag_of(&y, 7), Some(named));
+        assert_eq!(flag_of(&y, 5), Some(900));
+        assert!(!repoint(&mut y, 8, named).unwrap());
+        assert_eq!(flag_name(10831981390482426294), "IsTreasureBoxOpen.10831981390482426294");
     }
 
     #[test]

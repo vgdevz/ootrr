@@ -48,6 +48,9 @@ button.dt-linkbtn:hover { background: #2d4c73; }
 .m-pop { display: none; position: fixed; z-index: 20; width: 320px; max-width: calc(100vw - 16px); max-height: min(72vh, 560px); overflow-y: auto; background: #1d222bfa; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 10px 28px rgba(0,0,0,.55); padding: 10px; }
 .m-pop input[type=text] { width: 100%; }
 #pop-show { width: 350px; }
+#legend { margin-left: 18px; }
+#legend.off { opacity: .45; }
+#legend.off label { cursor: default; }
 #maps { height: 240px; overflow-x: hidden; overflow-y: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); }
 #maps div { padding: 3px 8px; cursor: pointer; white-space: nowrap; display: flex; justify-content: space-between; gap: 6px; }
 #maps div:hover { background: #262d38; }
@@ -61,6 +64,119 @@ button.dt-linkbtn:hover { background: #2d4c73; }
 #absent { margin-top: 6px; } #absent summary { cursor: pointer; } #absent div, #absent li { margin: 2px 0; overflow-wrap: anywhere; } #absent ol { margin: 2px 0; padding-left: 24px; }
 #notes { max-height: 220px; overflow-y: auto; } #notes:empty { display: none; }
 #notes div { color: var(--warn); margin: 3px 0; overflow-wrap: anywhere; }
+
+/* Enemies panel, docked right of the viewport so the map's own controls stay clear */
+#map-main { display: flex; flex: 1; min-height: 0; }
+#em-pal { margin-top: 10px; }
+#em-pal h3 { margin: 6px 0 3px; }
+#em-limit { margin-bottom: 3px; font-variant-numeric: tabular-nums; }
+.em-pal { width: 100%; border-collapse: collapse; font-size: 12px; }
+.em-pal th { position: sticky; top: 0; background: var(--panel); color: var(--soft); text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap; user-select: none; }
+.em-pal th:hover { color: var(--text); }
+.em-pal td { padding: 3px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.em-pal tbody tr { cursor: pointer; }
+.em-pal tbody tr:hover { background: #ffffff0d; }
+.em-pal tr.sel { background: #6aa0ff33; outline: 1px solid var(--hot); }
+.em-pal tr.hi { background: #ff4df022; outline: 1px solid #ff4df0; }
+.em-pal button.em-place { padding: 1px 6px; font-size: 11px; }
+#em-all > summary { list-style-position: inside; }
+.em-pal .kid { font-size: 10px; overflow-wrap: anywhere; }
+.em-pal .pill { display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-radius: 9px; font-size: 11px; }
+.em-pal .pill.miniboss { border-color: #ff6b6b; color: #ff8787; }
+.em-pal .pill.mimic { border-color: #d17bff; color: #d17bff; }
+.em-pal .bar { display: inline-block; width: 44px; height: 7px; background: var(--bg); border: 1px solid var(--line); vertical-align: middle; }
+.em-pal .bar span { display: block; height: 100%; background: var(--warn); }
+#em-panel { display: none; width: 470px; flex: none; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 10px; }
+#em-panel.open { display: block; }
+#em-panel label { padding: 3px 0; }
+#em-panel .dot.guard { background: transparent; border: 2px solid var(--warn); }
+#em-info { margin-top: 10px; min-height: 3em; overflow-wrap: anywhere; }
+#em-place { margin-top: 6px; overflow-wrap: anywhere; }
+#em-export { margin-top: 10px; } #em-export-out { max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; margin: 4px 0 0; } #em-export-out:empty { display: none; }
+#em-btn.on { background: var(--hot); color: #06121f; }
+#gs-btn.on { background: #ffd23f; border-color: #ffd23f; color: #1a1400; font-weight: 600; }
+#gs-badge { font-variant-numeric: tabular-nums; }
+#gs-panel { display: none; width: 490px; flex: none; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 10px; }
+#gs-panel.open { display: block; }
+#gs-panel .gs-prog { height: 7px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; margin: 4px 0; overflow: hidden; }
+#gs-panel .gs-prog span { display: block; height: 100%; background: #ffd23f; }
+#gs-panel .gs-path { font-size: 11px; overflow-wrap: anywhere; }
+#gs-panel .gs-filters .dt-chip, #gs-panel .gs-modes .dt-chip, #gs-panel .gs-needs .dt-chip { font-size: 11px; padding: 1px 7px; }
+#gs-panel .dt-chip:disabled { opacity: .4; cursor: not-allowed; }
+#gs-list { max-height: 250px; overflow-y: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); }
+#gs-list .gs-item { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 3px 7px; cursor: pointer; border-bottom: 1px solid #242a34; }
+#gs-list .gs-item:hover { background: #262d38; }
+#gs-list .gs-item.on { background: #3a3215; outline: 1px solid #ffd23f; }
+#gs-list .gs-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gs-list .gs-tags { display: flex; gap: 3px; flex: none; }
+.gs-pill { display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-radius: 9px; font-size: 11px; white-space: nowrap; }
+.gs-pill.st-movable, .gs-pill.ok { border-color: var(--ok); color: var(--ok); }
+.gs-pill.st-stay { border-color: #6aa0ff; color: #8fb8ff; }
+.gs-pill.st-gimmick { border-color: #d17bff; color: #d17bff; }
+.gs-pill.st-trick, .gs-pill.bad { border-color: #ff6b6b; color: #ff8787; }
+.gs-pill.st-mixed, .gs-pill.warn { border-color: var(--warn); color: var(--warn); }
+.gs-pill.dim { color: var(--soft); }
+.gs-pill.k-wall { border-color: #22d3ee; color: #22d3ee; } .gs-pill.k-ground { border-color: #a3e635; color: #a3e635; }
+.gs-pill.k-crate { border-color: #fb923c; color: #fb923c; } .gs-pill.k-tree { border-color: #10b981; color: #10b981; }
+#gs-panel .gs-dl { display: grid; grid-template-columns: 80px 1fr; gap: 2px 8px; margin: 4px 0; }
+#gs-panel .gs-dl dt { color: var(--soft); } #gs-panel .gs-dl dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+#gs-panel .gs-needs { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+#gs-panel .gs-opts label { padding: 2px 0; }
+#gs-panel .gs-spot { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; margin-top: 6px; }
+#gs-panel .gs-spot.on { border-color: #fff; }
+#gs-panel .gs-van { border-color: #ffd23f88; }
+#gs-panel .gs-spot input[type=number] { padding: 2px 4px; }
+#gs-panel .gs-obs { margin-top: 3px; } #gs-panel .gs-obs button { font-size: 11px; padding: 1px 6px; }
+#gs-panel .gs-dia { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid #000; flex: none; }
+#gs-panel .gs-err { color: #ff8787; }
+#gs-panel .gs-said { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 7.5em; overflow-y: auto; margin-bottom: 4px; }
+#gs-panel .gs-foot { position: sticky; bottom: -10px; z-index: 2; background: var(--panel); padding: 6px 0 8px; border-top: 1px solid var(--line); margin-top: 10px; }
+#gs-panel .gs-foot .row { margin-top: 0; }
+#gs-panel .gs-foot button.gs-arm { background: #7a3d00; border-color: var(--warn); color: #ffe2b8; font-weight: 600; }
+#gs-panel .gs-keys { font-size: 11px; color: var(--soft); margin-top: 4px; }
+#gs-panel .gs-keys summary { cursor: pointer; }
+#gs-panel .gs-spot input.gs-facing { width: 68px; }
+#gs-panel .gs-attach { padding-left: 2px; }
+#gs-panel .gs-attach button { font-size: 11px; padding: 1px 7px; }
+#gs-panel .gs-nav { justify-content: space-between; margin-top: 10px; }
+#gs-panel .gs-filters .gs-checkmap { font-size: 11px; padding: 1px 8px; margin-left: auto; }
+#sv-btn.on { background: #7ce8ff; border-color: #7ce8ff; color: #061820; font-weight: 600; }
+#sv-badge { font-variant-numeric: tabular-nums; }
+#sv-badge.live { color: #1a1400; background: #ffbe3b; padding: 0 4px; border-radius: 3px; }
+#sv-panel { display: none; width: 490px; flex: none; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 10px; }
+#sv-panel.open { display: block; }
+#sv-list, #sv-targets { max-height: 200px; overflow-y: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); }
+#sv-panel .sv-item { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 4px 7px; cursor: pointer; border-bottom: 1px solid #242a34; }
+#sv-panel .sv-item:hover { background: #262d38; }
+#sv-panel .sv-item.on { background: #13323d; outline: 1px solid #7ce8ff; }
+#sv-panel .sv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sv-panel .sv-tags { display: flex; gap: 3px; flex: none; align-items: center; }
+#sv-panel .sv-tags button { font-size: 11px; padding: 1px 6px; }
+.sv-pill { display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-radius: 9px; font-size: 11px; white-space: nowrap; }
+.sv-pill.gate { border-color: #c58bff; color: #c58bff; }
+.sv-pill.chest { border-color: #ffbe3b; color: #ffbe3b; }
+.sv-pill.timed { border-color: #7ce8ff; color: #7ce8ff; }
+.sv-pill.ok { border-color: var(--ok); color: var(--ok); }
+.sv-pill.warn { border-color: var(--warn); color: var(--warn); }
+.sv-pill.bad { border-color: #ff6b6b; color: #ff8787; }
+.sv-pill.dim { color: var(--soft); }
+#sv-panel .sv-targets-box { margin-top: 8px; }
+#sv-panel .sv-targets-box > summary { cursor: pointer; font-weight: 600; color: var(--soft); }
+#sv-panel .sv-filters .dt-chip { font-size: 11px; padding: 1px 7px; }
+#sv-panel .sv-editbar { display: flex; gap: 8px; align-items: center; padding: 6px 8px; margin: 6px 0; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
+#sv-panel .sv-editbar.on { border-color: #3ddc84; background: #112a1d; }
+#sv-panel .sv-editbar button.on { background: #3ddc84; border-color: #3ddc84; color: #051c0f; }
+#sv-panel .sv-dl { display: grid; grid-template-columns: 70px 1fr; gap: 2px 8px; margin: 4px 0; }
+#sv-panel .sv-dl dt { color: var(--soft); }
+#sv-panel .sv-dl dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+#sv-panel .sv-form input[type=number], #sv-panel .sv-spot input[type=number] { padding: 2px 4px; }
+#sv-panel .sv-spot { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; margin-top: 6px; }
+#sv-panel .sv-spot.on { border-color: #7ce8ff; }
+#sv-panel .sv-said { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 7.5em; overflow-y: auto; margin-bottom: 4px; }
+#sv-panel .sv-foot { position: sticky; bottom: -10px; z-index: 2; background: var(--panel); padding: 6px 0 8px; border-top: 1px solid var(--line); margin-top: 10px; }
+#sv-panel .sv-foot .row { margin-top: 0; }
+#sv-panel .sv-foot button.sv-arm { background: #7a3d00; border-color: var(--warn); color: #ffe2b8; font-weight: 600; }
+#sv-panel button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* 3D Map viewport */
 #view { position: relative; min-width: 0; flex: 1; min-height: 0; }
@@ -79,13 +195,28 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 #cutbox.off #cut { opacity: .45; }
 #cutv { width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; font-size: 9px; color: var(--hot); }
 #cuthi, #cutlo { font-size: 9px; }
-#cut { flex: 1; min-height: 0; width: 16px; writing-mode: vertical-lr; direction: rtl; cursor: pointer; margin: 0; }
+#cut { flex: 1; min-height: 0; width: 22px; position: relative; cursor: pointer; margin: 0; touch-action: none; user-select: none; }
+#cut::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #2a3037; border-radius: 2px; }
+#cutband { position: absolute; left: 50%; width: 4px; margin-left: -2px; background: var(--hot); opacity: .55; }
+#cut .hd { position: absolute; left: 1px; right: 1px; height: 8px; margin-top: -4px; background: #cfd6dd; border: 1px solid #000; border-radius: 3px; box-sizing: border-box; }
+#cutf { background: #8fc1ff; }
+#cutbox.nofl #cutf { opacity: .45; }
+#cutfv { width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; font-size: 9px; color: #8fc1ff; }
 #cutbox label { gap: 0; padding: 0; justify-content: center; }
 
 /* Actor details card */
 #card { position: absolute; right: 40px; top: 44px; width: 380px; max-width: calc(100% - 56px); max-height: calc(100% - 88px); overflow-y: auto; background: #1d222bf5; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.45); padding: 10px 12px; display: none; z-index: 4; }
 #card dl { display: grid; grid-template-columns: 90px 1fr; gap: 2px 8px; margin: 6px 0; }
 #card dt { color: var(--soft); } #card dd { margin: 0; overflow-wrap: anywhere; user-select: text; white-space: pre-line; }
+.cross-box { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.cross-box h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--hot); }
+.cross-item { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; margin-bottom: 6px; display: flex; flex-direction: column; gap: 3px; }
+.cross-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.cross-code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: #c7d6ee; user-select: text; }
+.cross-assoc { margin-top: 6px; padding: 8px; background: #181f2b; border: 1px solid var(--hot); border-radius: 5px; display: flex; flex-direction: column; gap: 6px; }
+.cross-assoc select, .cross-assoc input[type=text] { width: 100%; }
+.cross-rm-row { font-size: 12px; color: var(--warn); }
+#card > h4 { margin: 8px 0 0; font-size: 13px; }
 #needs { margin: 6px 0; user-select: text; overflow-wrap: anywhere; }
 #needs h4 { margin: 8px 0 2px; font-size: 13px; }
 #needs .path { border-left: 3px solid var(--hot); padding-left: 7px; margin: 4px 0 8px; }
@@ -117,6 +248,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .dt-chip { font-size: 11.5px; padding: 2px 9px; border-radius: 12px; background: #222834; border: 1px solid var(--line); color: var(--soft); }
 .dt-chip:hover { color: var(--text); border-color: var(--hot); }
 .dt-chip.on { background: var(--hot); color: #06121f; border-color: var(--hot); font-weight: 600; }
+.dt-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); margin-right: 2px; }
+.dt-sep { width: 1px; height: 16px; background: var(--line); margin: 0 6px; }
 #dt-table { flex: 1; min-height: 0; overflow: auto; }
 .dt-grid { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .dt-grid th { position: sticky; top: 0; background: var(--panel); color: var(--soft); text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); font-weight: 600; white-space: nowrap; z-index: 1; }
@@ -157,6 +290,29 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .le-field input, .le-field select { width: 100%; }
 .le-chk { padding: 4px 0; font-weight: 600; color: var(--ok); }
 
+/* Cross-Map Hashes inside Logic tab */
+#cross-wrap { display: none; flex: 1; min-height: 0; flex-direction: column; }
+#cross-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 12px; background: #181c24; border-bottom: 1px solid var(--line); flex: none; }
+#cross-q { width: 240px; max-width: 100%; }
+#cross-tol { width: 64px; }
+#cross-main { display: flex; flex: 1; min-height: 0; }
+#cross-table { flex: 1; min-width: 0; overflow: auto; }
+#cross-drawer { display: none; width: 390px; flex: none; flex-direction: column; border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.cross-actor-list { display: flex; flex-direction: column; gap: 3px; }
+.cross-actor-chip { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+
+/* Vanilla Drops inside Logic tab */
+#vd-wrap { display: none; flex: 1; min-height: 0; flex-direction: column; }
+#vd-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 12px; background: #181c24; border-bottom: 1px solid var(--line); flex: none; }
+#vd-q { width: 250px; max-width: 100%; }
+#vd-main { display: flex; flex: 1; min-height: 0; }
+#vd-table { flex: 1; min-width: 0; overflow: auto; }
+#vd-drawer { display: none; width: 410px; flex: none; flex-direction: column; border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.vd-combo-list { max-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); margin-top: 3px; }
+.vd-combo-opt { padding: 4px 8px; cursor: pointer; border-bottom: 1px solid #242a34; display: flex; flex-direction: column; gap: 1px; }
+.vd-combo-opt:hover, .vd-combo-opt.sel { background: #1f3550; }
+.vd-combo-opt small { color: var(--soft); font-size: 11px; }
+
 /* Dependency Tree inside Logic tab */
 #deps { display: none; flex: 1; min-height: 0; overflow: auto; background: var(--bg); }
 #depin { padding: 12px 16px; max-width: 960px; min-width: 480px; }
@@ -192,12 +348,51 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 #fl-detail h3 { margin-top: 8px; }
 .fl-ref { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
 
+/* Recolor tab */
+#panel-recolor { display: none; flex: 1; min-height: 0; overflow: auto; padding: 14px; background: var(--bg); flex-direction: column; gap: 12px; }
+.rc-wrap { width: 100%; max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.rc-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.rc-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+.rc-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rc-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--soft); display: inline-block; }
+.rc-dot.ok { background: var(--ok); }
+.rc-dot.warn { background: #ffbe3b; }
+.rc-dot.bad { background: var(--warn); }
+.rc-msg { font-size: 12px; color: var(--soft); }
+.rc-msg.ok { color: var(--ok); }
+.rc-msg.bad { color: var(--warn); }
+.rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+.rc-tile { background: #1c222d; border: 1px solid var(--line); border-radius: 7px; padding: 9px 11px; display: flex; flex-direction: column; gap: 5px; }
+.rc-tile.changed { border-color: var(--accent); }
+.rc-phead { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+.rc-pname { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; }
+.rc-kind { font-size: 11px; color: var(--soft); }
+.rc-ctrl { display: flex; align-items: center; gap: 8px; }
+.rc-ctrl input[type=range] { flex: 1; accent-color: var(--accent); }
+.rc-ctrl input[type=color] { width: 34px; height: 26px; border: 0; background: transparent; padding: 0; cursor: pointer; }
+.rc-pval { font-family: ui-monospace, Consolas, monospace; font-size: 12px; min-width: 50px; text-align: right; color: #cfe6ff; }
+.rc-sub { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--soft); }
+.rc-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.rc-pill { padding: 4px 10px; border-radius: 14px; font-size: 12px; }
+.rc-mini { padding: 2px 7px; font-size: 11px; }
+#panel-recolor pre { background: #0f1215; border: 1px solid var(--line); border-radius: 6px; padding: 10px; font-size: 12px; overflow: auto; max-height: 240px; margin: 0; }
+
 /* Settings tab */
 #panel-settings { display: none; flex: 1; min-height: 0; overflow: auto; padding: 16px; background: var(--bg); }
 .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; max-width: 1100px; width: 100%; align-content: start; }
 .set-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
 #seed textarea { width: 100%; background: #0f1215; color: var(--text); border: 1px solid var(--line); border-radius: 5px; font: inherit; }
 #seed select, #game input { width: 100%; }
+.set-field { display: flex; flex-direction: column; gap: 3px; padding: 8px 0; border-bottom: 1px solid #282f3a; }
+.set-field:last-of-type { border-bottom: 0; }
+.set-flabel { font-weight: 600; color: var(--text); font-size: 13px; }
+.set-fdesc { color: var(--soft); font-size: 12px; }
+.set-fexpect { color: #8da4c2; font-size: 11.5px; }
+.set-inprow { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+.set-inprow input { flex: 1; min-width: 0; }
+.set-chk { width: 20px; flex: none; text-align: center; font-weight: 700; font-size: 15px; color: var(--ok); }
+.set-err { color: #ff7b72; font-size: 12px; }
+.set-okmsg { color: var(--ok); font-size: 11.5px; }
 </style>
 </head>
 <body data-tab="map">
@@ -209,6 +404,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     <button id="tab-data">Data</button>
     <button id="tab-flags">Flags</button>
     <button id="tab-logic">Logic</button>
+    <button id="tab-recolor">Recolor</button>
     <button id="tab-settings">Settings</button>
   </div>
 
@@ -219,10 +415,12 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       <span id="qn" class="soft"></span>
       <button data-pop="pop-checks">Checks ▾</button>
       <button data-pop="pop-show">Show ▾</button>
-      <button data-pop="pop-display">Display ▾</button>
-      <button data-pop="pop-collision">Collision ▾</button>
+      <button data-pop="pop-view">View ▾</button>
       <span id="modbox" style="display:none"><button data-pop="pop-mods">Mods ▾</button></span>
       <button data-pop="pop-audit">Audit ▾</button>
+      <button id="em-btn" title="Show every enemy placement of this map as a dot, coloured by where it came from">Enemies</button>
+      <button id="gs-btn" title="Gold Skulltula editor: author the alternative spots of each Gold Skulltula and save them to gs_positions.json">Skulltulas <span id="gs-badge">GS</span></button>
+      <button id="sv-btn" title="Silver rupee room editor: capture 5 rupee spots and timer switch via Longshot 4 and save to silver_rupee_rooms.json">Silver <span id="sv-badge">SV</span></button>
       <span id="notebox" style="display:none"><button data-pop="pop-notes" id="notesum">Notes (0)</button></span>
       <span id="msel-bar">
         <span id="msel-cnt" class="dt-pill mod">0 selected</span>
@@ -247,12 +445,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       <div id="dfilters" style="margin-top:8px">connecting...</div>
       <details id="absent" class="soft" style="display:none"></details>
     </div>
-    <div id="pop-display" class="m-pop">
-      <h3>Display</h3>
+    <div id="pop-view" class="m-pop">
+      <h3>View</h3>
       <div id="look"></div>
-    </div>
-    <div id="pop-collision" class="m-pop">
-      <h3>Collision</h3>
+      <div id="collision"></div>
       <div id="legend"></div>
     </div>
     <div id="pop-mods" class="m-pop">
@@ -264,25 +460,43 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       <button id="mismatch">What doesn't match up</button>
       <div class="soft" style="margin:3px 0 8px">Where the data and the maps disagree: checks with no logic, data rows with no actor, actors named two ways.</div>
       <button id="versions">Checks in one version of a map</button>
-      <div class="soft" style="margin-top:3px">Checks that only some versions of a map have (child or adult, or with a mod).</div>
+      <div class="soft" style="margin:3px 0 8px">Checks that only some versions of a map have (child or adult, or with a mod).</div>
+      <button id="cross-audit" class="dt-linkbtn">Cross-map actor / hash matches</button>
+      <div class="soft" style="margin-top:3px">Find actors with the same name &amp; position but different hashes across sibling maps (e.g. Child vs Adult) and associate them in data/*.json.</div>
     </div>
     <div id="pop-notes" class="m-pop">
       <h3>Notes</h3>
       <div id="notes"></div>
     </div>
 
+    <div id="map-main">
     <div id="view">
       <canvas id="gl" tabindex="0"></canvas><canvas id="labels"></canvas>
       <div id="bar"><button id="orbit">Orbit</button><button id="fly">Fly</button><button id="top">Top down</button><button id="reset">Start view</button><button id="link">Copy link</button><button id="campos" title="Copies where the camera is, not the point it turns round">Copy camera position</button><button id="teleport" class="teleportbtn" disabled title="no running game is connected">Teleport to map</button><select id="label" title="What the names in the map say. Dim: that actor has no such name, so the game's is shown."></select><button id="helpbtn" title="Mouse and keyboard help">?</button></div>
       <div id="help">Orbit: drag turns, right drag or Shift+drag slides, wheel zooms.<br>Fly: drag looks, wheel moves on.<br>W A S D and Q E move in both, Shift is faster. F changes mode, T is top down, R resets.<br>Click an actor to inspect; <b>Shift+Click</b> multiple actors (e.g. pots) to batch-name them in the Logic tab.</div>
       <div id="none"></div><div id="sheet"></div><div id="card"></div><div id="status">connecting...</div><div id="toast"></div>
-      <div id="cutbox" title="Height cutoff: hides everything above this height. Tick the box or drag the slider to switch it on.">
+      <div id="cutbox" title="Height slice: shows only what lies between the top handle (pale) and the floor handle (blue). Drag a handle, or the band between them to move both. Tick the box or drag to switch it on.">
         <span id="cutv">off</span>
         <span id="cuthi" class="soft"></span>
-        <input type="range" id="cut" min="0" max="1000" value="1000" orient="vertical" aria-label="Height cut">
+        <div id="cut" aria-label="Height slice"><div id="cutband"></div><div id="cuth" class="hd" title="Top: hides everything above"></div><div id="cutf" class="hd" title="Floor: hides everything below"></div></div>
         <span id="cutlo" class="soft"></span>
+        <span id="cutfv">off</span>
         <label title="Toggle height cutoff"><input type="checkbox" id="cuton"></label>
       </div>
+    </div>
+    <div id="em-panel">
+      <h3>Enemies on this map</h3>
+      <div id="em-fill-wrap" class="row" style="margin:0 0 8px"><label for="em-fill" style="padding:0">Preview fill:</label><select id="em-fill" title="Preview one of the 10 pre-baked extra-enemy fills (read-only, not stored in enemy_placements.json)"><option value="">None</option></select><span id="em-fill-note" class="soft"></span></div>
+      <div id="em-origins"></div>
+      <h3 style="margin-top:10px">Marks</h3>
+      <div id="em-marks"></div>
+      <div id="em-info" class="soft"></div>
+      <div id="em-place"></div>
+      <div id="em-pal"></div>
+      <div id="em-export"><button id="em-export-btn" title="Write the edited enemy data to the randomizer's copy and run its data checker. Nothing is committed.">Export</button> <span id="em-export-state" class="soft"></span><pre id="em-export-out"></pre></div>
+    </div>
+    <div id="gs-panel"></div>
+    <div id="sv-panel"></div>
     </div>
   </div>
 
@@ -305,6 +519,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     <div id="logic-bar">
       <div id="logic-subtabs">
         <button class="on" data-sub="edit">Logic Editor</button>
+        <button data-sub="cross">Cross-Map Hashes</button>
+        <button data-sub="drops">Vanilla Drops</button>
         <button data-sub="deps">Dependency Tree</button>
       </div>
       <span id="le-status"></span>
@@ -322,6 +538,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
           <option value="pooled">Pooled</option>
           <option value="likely">Likely / Guess</option>
           <option value="conf">Item / Forced</option>
+          <option value="retired">Retired</option>
         </select>
         <button id="le-preset-gs" class="dt-linkbtn" title="Quick filter: Gold Skulltulas that are not yet verified">Unverified GSs</button>
         <button id="le-clear">Clear</button>
@@ -341,6 +558,46 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       <div id="le-main">
         <div id="le-table"></div>
         <div id="le-drawer"></div>
+      </div>
+    </div>
+    <div id="cross-wrap">
+      <div id="cross-filters">
+        <input id="cross-q" type="search" placeholder="Search area, actor, location, hash...">
+        <select id="cross-area" aria-label="Filter by area"><option value="">All areas</option></select>
+        <select id="cross-scope" aria-label="Actor scope">
+          <option value="locations">Locations &amp; check actors</option>
+          <option value="all">All actors</option>
+        </select>
+        <select id="cross-status" aria-label="Association status">
+          <option value="needs">Needs association (partial / split)</option>
+          <option value="partial">Partial (missing hash)</option>
+          <option value="split">Split (different rows)</option>
+          <option value="unmapped">Unmapped</option>
+          <option value="linked">Already linked</option>
+          <option value="all">All matches</option>
+        </select>
+        <label class="soft" title="Max distance between actor positions across sibling maps">Tol: <input id="cross-tol" type="number" step="0.1" min="0" value="0.5"></label>
+        <button id="cross-refresh" class="dt-linkbtn">Scan</button>
+        <button id="cross-clear">Clear</button>
+      </div>
+      <div id="cross-main">
+        <div id="cross-table"></div>
+        <div id="cross-drawer"></div>
+      </div>
+    </div>
+    <div id="vd-wrap">
+      <div id="vd-filters">
+        <button id="vd-mode-mm" class="dt-chip on">Drop Mismatches</button>
+        <button id="vd-mode-unm" class="dt-chip">Unmatched Vanilla Drops</button>
+        <input id="vd-q" type="search" placeholder="Search location, area, drop, actor, hash...">
+        <select id="vd-area" aria-label="Filter by area"><option value="">All areas</option></select>
+        <select id="vd-file" aria-label="Filter by catalog file"><option value="">All catalog files</option></select>
+        <button id="vd-refresh" class="dt-linkbtn">Scan</button>
+        <button id="vd-clear">Clear</button>
+      </div>
+      <div id="vd-main">
+        <div id="vd-table"></div>
+        <div id="vd-drawer"></div>
       </div>
     </div>
     <div id="deps"><div id="depin">
@@ -366,6 +623,113 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     </div>
   </div>
 
+  <div id="panel-recolor">
+    <div class="rc-wrap">
+      <div class="rc-bar">
+        <div class="rc-row">
+          <span id="rc-dot" class="rc-dot"></span>
+          <strong>Actor Recolor</strong>
+          <span id="rc-conn" class="rc-msg">checking game...</span>
+          <span id="rc-actor-badge" class="rc-msg">no actor selected</span>
+        </div>
+        <span id="rc-status" class="rc-msg">idle</span>
+      </div>
+      <div class="rc-card">
+        <div class="rc-row">
+          <select id="rc-enemy-sel"></select>
+          <input id="rc-custom-kind" type="text" placeholder="or actor name (Enemy_...)..." style="width:200px;">
+          <label class="rc-kind">Dist <input id="rc-spawn-dist" type="number" min="1" max="20" step="0.5" value="4" style="width:60px;"></label>
+          <button id="rc-spawn-btn" class="warpbtn">Spawn &amp; Freeze</button>
+          <select id="rc-nearby-sel" style="min-width:200px;"><option value="">Pick nearby actor...</option></select>
+          <button id="rc-nearby-btn">Scan Nearby</button>
+          <button id="rc-target-btn">Use Z-Target</button>
+        </div>
+        <div class="rc-row">
+          <button id="rc-freeze-btn">Freeze: —</button>
+          <button id="rc-refresh-btn">Refresh</button>
+          <button id="rc-reset-btn">Reset to Vanilla</button>
+          <button id="rc-noon-btn">Daytime (12:00)</button>
+          <span style="flex:1;"></span>
+          <button id="rc-copy-json">Copy JSON Recipe</button>
+          <button id="rc-copy-rust">Copy Rust Snippet</button>
+        </div>
+      </div>
+      <div class="rc-card" id="rc-actor-card" style="display:none;">
+        <div class="rc-row" style="justify-content:space-between;">
+          <strong>Actor Controls</strong>
+          <span class="rc-msg">Scale &amp; ExtraColor update live (even while frozen)</span>
+        </div>
+        <div class="rc-grid">
+          <div class="rc-tile" id="rc-ec-box">
+            <div class="rc-phead"><span class="rc-pname">extra_color</span><span class="rc-kind">ModelController +0x30</span></div>
+            <div class="rc-ctrl">
+              <input id="rc-ec-pick" type="color" value="#ff0000">
+              <span class="rc-kind">A</span>
+              <input id="rc-ec-alpha" type="range" min="0" max="2" step="0.02" value="0">
+              <span id="rc-ec-alpha-val" class="rc-pval">0.00</span>
+              <button id="rc-ec-clear" class="rc-mini">Off</button>
+            </div>
+            <div class="rc-ctrl">
+              <span class="rc-kind">Boost</span>
+              <input id="rc-ec-boost" type="range" min="0" max="4" step="0.05" value="1">
+              <span id="rc-ec-boost-val" class="rc-pval">1.00x</span>
+            </div>
+            <div id="rc-ec-sub" class="rc-sub">rgba [0, 0, 0, 0]</div>
+          </div>
+          <div class="rc-tile" id="rc-scale-box">
+            <div class="rc-phead">
+              <span class="rc-pname">scale</span>
+              <span class="rc-row">
+                <label class="rc-kind" style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input id="rc-scale-uniform" type="checkbox" checked> Uniform</label>
+                <button id="rc-scale-reset" class="rc-mini">1x</button>
+              </span>
+            </div>
+            <div id="rc-scale-uni-row" class="rc-ctrl">
+              <input id="rc-scale-sl" type="range" min="0.25" max="3" step="0.05" value="1">
+              <span id="rc-scale-val" class="rc-pval">1.00x</span>
+            </div>
+            <div id="rc-scale-xyz-rows" style="display:none;">
+              <div class="rc-ctrl"><span class="rc-kind">X</span><input id="rc-scale-0" type="range" min="0.25" max="3" step="0.05" value="1"><span id="rc-scale-val-0" class="rc-pval">1.00x</span></div>
+              <div class="rc-ctrl"><span class="rc-kind">Y</span><input id="rc-scale-1" type="range" min="0.25" max="3" step="0.05" value="1"><span id="rc-scale-val-1" class="rc-pval">1.00x</span></div>
+              <div class="rc-ctrl"><span class="rc-kind">Z</span><input id="rc-scale-2" type="range" min="0.25" max="3" step="0.05" value="1"><span id="rc-scale-val-2" class="rc-pval">1.00x</span></div>
+            </div>
+            <div id="rc-scale-sub" class="rc-sub">xyz [1, 1, 1]</div>
+          </div>
+        </div>
+      </div>
+      <div class="rc-card" id="rc-mat-card" style="display:none;">
+        <div class="rc-row" style="justify-content:space-between;">
+          <div class="rc-row">
+            <strong>Materials</strong>
+            <label class="rc-msg" style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input id="rc-show-all" type="checkbox"> Show all params</label>
+            <input id="rc-search" type="text" placeholder="Filter params (color, petrif, dirt, emission)..." style="width:270px;">
+          </div>
+          <span id="rc-param-count" class="rc-msg"></span>
+        </div>
+        <div id="rc-mat-pills" class="rc-pills"></div>
+        <div id="rc-params-grid" class="rc-grid"></div>
+      </div>
+      <div class="rc-card" id="rc-diff-card" style="display:none;">
+        <div class="rc-row" style="justify-content:space-between;">
+          <div class="rc-row">
+            <strong>Live Diff &amp; Presets</strong>
+            <span id="rc-diff-status" class="rc-msg"></span>
+          </div>
+          <div class="rc-row">
+            <input id="rc-preset-name" type="text" placeholder="Preset name..." style="width:150px;">
+            <button id="rc-preset-save">Save Preset</button>
+            <select id="rc-preset-sel" style="min-width:160px;"><option value="">Saved presets...</option></select>
+            <button id="rc-preset-load">Load</button>
+            <button id="rc-preset-cmp">Compare</button>
+            <button id="rc-preset-del">Delete</button>
+          </div>
+        </div>
+        <pre id="rc-diff-pre">{}</pre>
+        <pre id="rc-compare-pre" style="display:none;"></pre>
+      </div>
+    </div>
+  </div>
+
   <div id="panel-settings">
     <div class="set-grid">
       <div class="set-card"><h3>Game</h3><div id="game"></div></div>
@@ -385,6 +749,14 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 <script src="data.js"></script>
 <script src="flags.js"></script>
 <script src="editor.js"></script>
+<script src="enemies.js"></script>
+<script src="gate-edit.js"></script>
+<script src="undo.js"></script>
+<script src="move.js"></script>
+<script src="copy.js"></script>
+<script src="gs.js"></script>
+<script src="silver.js"></script>
+<script src="recolor.js"></script>
 <script src="shell.js"></script>
 <script src="start.js"></script>
 </body>

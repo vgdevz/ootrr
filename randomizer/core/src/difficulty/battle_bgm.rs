@@ -1,5 +1,8 @@
 use crate::byml::{Byml, Node};
-use crate::error::Res;
+use crate::error::{Error, Res};
+use crate::pickup_pack::sizes;
+use crate::romfs::Romfs;
+use crate::rsizetable::Rst;
 use crate::sarc::{self, Entry};
 
 pub const DIR: &str = "Component/BattlePresentationParam/";
@@ -11,6 +14,15 @@ pub const PARENT: &str = "$parent";
 pub const BGM: &str = "BgmName";
 pub const THEME: &str = "BGM_EnemyBattle";
 pub const MAX_DEPTH: usize = 8;
+pub const OWN: &str = "Ootrr";
+pub const SIZE_FROM: &str = "Pack/Actor/Enemy_Leever.pack.zs";
+
+pub fn own(name: &str) -> String {
+    match name.strip_prefix(DIR) {
+        Some(s) => format!("{DIR}{OWN}{s}"),
+        None => format!("{OWN}{name}"),
+    }
+}
 
 pub fn linked(es: &[Entry]) -> Res<Vec<String>> {
     let mut out: Vec<String> = Vec::new();
@@ -54,6 +66,7 @@ pub fn silent(es: &[Entry], name: &str, depth: usize) -> Res<bool> {
 
 pub fn edit(es: &[Entry]) -> Res<Vec<(String, Vec<u8>)>> {
     let mut out: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut quiet: Vec<String> = Vec::new();
     for name in linked(es)? {
         if !silent(es, &name, 0)? {
             continue;
@@ -61,11 +74,42 @@ pub fn edit(es: &[Entry]) -> Res<Vec<(String, Vec<u8>)>> {
         let Some(e) = sarc::get(es, &name) else {
             continue;
         };
+        if sarc::get(es, &own(&name)).is_some() {
+            return Err(Error::Msg(format!("battle music: the pack already holds {}", own(&name))));
+        }
         let mut y: Byml = Byml::parse(&e.data)?;
         y.root.set(BGM, Node::Str(THEME.to_string()));
-        out.push((name, y.write()?));
+        out.push((own(&name), y.write()?));
+        quiet.push(name);
+    }
+    for a in es.iter().filter(|e| e.name.starts_with(ACTOR_DIR) && e.name.ends_with(ACTOR_EXT)) {
+        let mut y: Byml = Byml::parse(&a.data)?;
+        let Some(r) = y.root.get(COMPONENTS).and_then(|c| c.get(REF)).and_then(|v| v.as_str()).map(|r| r.trim_start_matches('?').to_string()) else {
+            continue;
+        };
+        if !quiet.contains(&r) {
+            continue;
+        }
+        let c: &mut Node = y.root.get_mut(COMPONENTS).ok_or(Error::Format("battle music: an actor lost its components"))?;
+        c.set(REF, Node::Str(format!("?{}", own(&r))));
+        out.push((a.name.clone(), y.write()?));
     }
     Ok(out)
+}
+
+pub fn size(rf: &mut Romfs, t: &mut Rst) -> Res<()> {
+    let es: Vec<Entry> = sarc::parse(&rf.read_zs(SIZE_FROM)?)?;
+    for (n, d) in edit(&es)? {
+        if !n.starts_with(&format!("{DIR}{OWN}")) {
+            continue;
+        }
+        let from: String = format!("{DIR}{}", n.trim_start_matches(&format!("{DIR}{OWN}")));
+        let e: &Entry = sarc::get(&es, &from).ok_or(Error::Format("battle music: the quiet file is missing"))?;
+        let peers: Vec<(String, usize)> = vec![(e.name.clone(), e.data.len())];
+        let s: u32 = sizes::file_size(t, &peers, &n, d.len())?;
+        t.set_size(&n, s)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -110,9 +154,13 @@ mod tests {
     fn a_quiet_root_gets_the_battle_theme() {
         let es: Vec<Entry> = vec![actor(&at("Quiet")), bpp("Quiet", None, None)];
         let r: Vec<(String, Vec<u8>)> = edit(&es).unwrap();
-        assert_eq!(r.len(), 1);
+        assert_eq!(r.len(), 2);
         let (n, b) = &r[0];
-        assert!(n.contains("Quiet"));
+        assert_eq!(n, &own(&es[1].name));
+        assert!(n.contains("OotrrQuiet"));
+        let a: Byml = Byml::parse(&r[1].1).unwrap();
+        assert_eq!(r[1].0, es[0].name);
+        assert_eq!(a.root.get(COMPONENTS).and_then(|c| c.get(REF)).and_then(|v| v.as_str()), Some(format!("?{}", own(&es[1].name)).as_str()));
         assert_eq!(bgm_of(b).as_deref(), Some(THEME));
         assert!(b.len() > es[1].data.len());
         let y: Byml = Byml::parse(b).unwrap();
@@ -158,7 +206,9 @@ mod tests {
     fn every_distinct_link_in_a_pack_is_followed() {
         let es: Vec<Entry> = vec![actor(&at("Quiet")), Entry { name: format!("{ACTOR_DIR}Enemy_Y{ACTOR_EXT}"), data: actor(&at("Quiet")).data }, bpp("Quiet", None, None)];
         assert_eq!(linked(&es).unwrap().len(), 1);
-        assert_eq!(edit(&es).unwrap().len(), 1);
+        let r: Vec<(String, Vec<u8>)> = edit(&es).unwrap();
+        assert_eq!(r.iter().filter(|x| x.0.starts_with(DIR)).count(), 1);
+        assert_eq!(r.iter().filter(|x| x.0.starts_with(ACTOR_DIR)).count(), 2);
     }
 
     #[test]
@@ -185,6 +235,6 @@ mod tests {
         let want: Vec<String> = ["Enemy_Leever", "Enemy_Leever_Big", "Enemy_Leever_Fixed", "Enemy_Moblin", "Enemy_Moblin_Club"].iter().map(|n| format!("{n}.pack.zs")).collect();
         assert_eq!(hit.iter().map(|h| h.0.clone()).collect::<Vec<String>>(), want);
         let file: String = format!("{DIR}EnemyNoBattleBgm.game__component__BattlePresentationParam.bgyml");
-        assert!(hit.iter().all(|h| h.1 == vec![file.clone()]), "{hit:?}");
+        assert!(hit.iter().all(|h| h.1.len() == 2 && h.1[0] == own(&file) && h.1[1].starts_with(ACTOR_DIR) && h.1[1].ends_with(ACTOR_EXT)), "{hit:?}");
     }
 }

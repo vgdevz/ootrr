@@ -16,7 +16,7 @@ pub struct Spot<'a> {
 pub type Rule = fn(&Spot) -> Option<bool>;
 
 /// The rules the settings ask for: they stay when every item may go everywhere.
-pub const SETTING_RULES: [(&str, Rule); 10] = [
+pub const SETTING_RULES: [(&str, Rule); 11] = [
     ("the child wallet off pickup spots", crate::child_wallet::spot),
     ("door items off saria's gift on an adult start", saria),
     ("ganon's boss key on the light arrows cutscene", lacs_key),
@@ -24,6 +24,7 @@ pub const SETTING_RULES: [(&str, Rule); 10] = [
     ("excluded locations", excluded),
     ("silver rupees", silver),
     ("boss souls", souls),
+    ("treasure chest game keys", crate::slice::tcg_keys::rule),
     ("adult trade items", adult_trade),
     ("skipped locations", skipped),
     ("song spots", songs),
@@ -340,7 +341,8 @@ mod tests {
 
     #[test]
     fn the_child_wallet_rule_comes_first_and_keeps_wallets_off_pots_crates_freestanding_and_skulltula_spots() {
-        assert_eq!(super::SETTING_RULES.len(), 10);
+        assert_eq!(super::SETTING_RULES.len(), 11);
+        assert_eq!(super::SETTING_RULES[0].0, "the child wallet off pickup spots");
         let on: Vec<(String, u8, Option<bool>, Option<bool>)> = wallet_verdicts(true);
         for k in 1..=4u8 {
             assert!(on.iter().any(|x| x.1 == k), "no spot of kind {k}");

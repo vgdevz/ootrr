@@ -140,13 +140,6 @@ pub fn load(s: &Settings) -> Res<Data> {
     Ok(with(Data::load()?, on(s)?))
 }
 
-pub fn refuse_ap(s: &Settings) -> Res<()> {
-    if on(s)? {
-        return Err(E::Msg(format!("Archipelago builds do not support {SETTING} yet. Turn Shuffle Child Wallet off")));
-    }
-    Ok(())
-}
-
 pub fn pool(d: &Data, w: &World, p: &Plan, free: &[LocId], base: &mut Placement) -> Res<Vec<String>> {
     if !p.child_wallet {
         return Ok(Vec::new());

@@ -51,6 +51,7 @@ pub struct Ground {
     pub flags: Vec<u16>,
     pub undecoded: Vec<String>,
     pub of: Vec<(usize, u64)>,
+    pub mats: Vec<Option<[u32; 2]>>,
 }
 
 pub fn add_places(doc: &Node, out: &mut Places) {
@@ -115,6 +116,16 @@ impl Tables<'_> {
         (s..e).map(|i| self.row::<4>(5, i).map(is_void)).collect()
     }
 
+    fn mats(&self, rec: &[u32; 5]) -> Res<Vec<[u32; 2]>> {
+        let n: usize = self.rows(6, 16);
+        if self.size[5] % 16 != 0 || self.rows(5, 16) != n {
+            return Ok(Vec::new());
+        }
+        let s: usize = (rec[3] as usize).min(n);
+        let e: usize = (rec[3] as usize).saturating_add(rec[4] as usize).min(n);
+        (s..e).map(|i| self.row::<4>(5, i).map(|r| [r[0], r[1]])).collect()
+    }
+
     fn frame(&self, link: &[u32; 8]) -> Res<(M3, V3)> {
         let g: usize = link[6] as usize;
         let hash: u64 = (link[3] as u64) << 32 | link[2] as u64;
@@ -176,6 +187,7 @@ struct Put<'a> {
     kinds: &'a Map<usize, &'a str>,
     solid: &'a [u16],
     voids: &'a [bool],
+    mats: &'a [[u32; 2]],
     marks: u16,
 }
 
@@ -206,12 +218,15 @@ impl Put<'_> {
                 out.tris.push(self.place(t.map(|v| v.map(|x| x as f64)), m, at, flip));
                 let v: u16 = if self.voids.get(*k as usize) == Some(&true) { VOID } else { 0 };
                 out.flags.push(s | self.marks | v);
+                out.mats.push(self.mats.get(*k as usize).copied());
             }
         } else if CONVEX.contains(&kind) {
             let s: u16 = self.solid.iter().copied().max().unwrap_or(NO) | if self.voids.contains(&true) { VOID } else { 0 };
+            let one: Option<[u32; 2]> = self.mats.first().copied().filter(|f| self.mats.iter().all(|x| x == f));
             for t in shape::convex(self.b, o, kind, stretch(m))? {
                 out.tris.push(self.place(t, m, at, flip));
                 out.flags.push(s | self.marks);
+                out.mats.push(one);
             }
         } else {
             out.undecoded.push(format!("shape kind {kind}"));
@@ -256,12 +271,12 @@ impl World<'_> {
             return Err(Error::Msg(format!("{} {hash:#018x}: its collision is not where the map file puts it", act.map(|a| a.actor.as_str()).unwrap_or("?"))));
         }
         let moves: bool = excused || act.map(|a| self.actors.may_move(self.fs, &a.actor)).transpose()?.unwrap_or(false);
-        let (solid, voids): (Vec<u16>, Vec<bool>) = (t.solid(&rec)?, t.voids(&rec)?);
+        let (solid, voids, mats): (Vec<u16>, Vec<bool>, Vec<[u32; 2]>) = (t.solid(&rec)?, t.voids(&rec)?, t.mats(&rec)?);
         let before: usize = out.tris.len();
         out.of.push((before, hash));
         let hidden: bool = act.map(|a| self.actors.air_wall(self.fs, &a.actor)).transpose()?.unwrap_or(false);
         let marks: u16 = if moves { MOVES } else { 0 } | if hidden { HIDDEN } else { 0 };
-        let put: Put = Put { b: t.b, kinds, solid: &solid, voids: &voids, marks };
+        let put: Put = Put { b: t.b, kinds, solid: &solid, voids: &voids, mats: &mats, marks };
         put.shape(shape_at(t.b, e)?, &m, at, 0, out)?;
         if moved && out.tris.len() == before {
             return Err(Error::Msg(format!("{hash:#018x}: it is not where the map file puts it and no shape of it was read")));
@@ -296,6 +311,7 @@ impl World<'_> {
                     for tri in shape::mesh(b, root)?.tris {
                         out.tris.push(tri.map(|v| [0, 1, 2].map(|i| (v[i] as f64 + at[i]) as f32)));
                         out.flags.push(YES | TERRAIN);
+                        out.mats.push(None);
                     }
                 }
                 Some(COMPOUND) => {

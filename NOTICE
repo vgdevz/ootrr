@@ -10,6 +10,11 @@ the child sword fix and Sheik's new spot in every seed, Navi's lesson flags for 
 Parts of the logic engine (randomizer/logic/src: rules.rs, world.rs, search.rs, fill.rs, spoiler.rs and their helper modules)
 are ported from the design of the OoT Randomizer.
 
+The music pack player (randomizer/cosmetics/src/music_pack/otr: rom.rs, seq.rs, voice.rs and render.rs, with archive.rs and
+inflate.rs) is ported from ootrando/ootrr pull request #151 by Dean Rather. It follows the behaviour of the Ocarina of Time
+audio engine as documented by the zeldaret/oot decompilation and Ship of Harkinian (HarbourMasters). No game data and no code
+of theirs is included.
+
 Credits to all of you for the amazing work on OoTR! 💗
 
 MIT LICENSE

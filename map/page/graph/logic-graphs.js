@@ -317,7 +317,7 @@
     return loadGates().then(function () {
       if (my !== token) return;
       var rec = (isMap ? GMAPS : GATES)[id];
-      if (!rec) { REC = null; GVIEW = null; document.body.classList.remove('gview'); NG.show(null, {}); drawHead(); drawChips(); side(); updateDiffBtn(); refreshOverlays(); fail('gates.json has no ' + (isMap ? 'whole map ' : 'gate ') + id + '. Make it with python -I -u tools/data/logic_graphs.py.'); return; }
+      if (!rec) { REC = null; GVIEW = null; document.body.classList.remove('gview'); NG.show(null, {}); drawHead(); drawChips(); side(); updateDiffBtn(); refreshOverlays(); fail('gates.json has no ' + (isMap ? 'whole map ' : 'gate ') + id + ' (ootrr-devtools does not serve gate facts yet).'); return; }
       REC = rec; GVIEW = { kind: isMap ? 'map' : 'gate', id: id, stats: null, shown: [], drawn: null };
       nodeById = {}; frameById = {};
       (REC.nodes || []).forEach(function (n) { nodeById[n.id] = n; });
@@ -799,7 +799,7 @@
     box.appendChild(h('div', { class: 'sec', text: ids.length === 1 ? 'Gate' : 'Gates (' + ids.length + ')' }));
     var body = h('div', { class: 'gbody' }, h('div', { class: 'pad', text: 'connecting...' }));
     box.appendChild(body);
-    box.appendChild(h('div', { class: 'pad gdata', text: 'Gate facts: ' + BASE + 'gates.json, made by tools/data/logic_graphs.py (the gate rules are in tools/data/graph_rules.py, run by tools/data/logic_graphs.py).' }));
+    box.appendChild(h('div', { class: 'pad gdata', text: 'Gate facts: ' + BASE + 'gates.json, served by ootrr-devtools (empty until gate facts are ported).' }));
     b.appendChild(box);
     loadGates().then(function (all) {
       if (!body.isConnected) return;
@@ -1330,7 +1330,7 @@
   $('cnt').textContent = 'connecting...';
   Promise.all([getJson(BASE + 'index.json'), status()]).then(function (res) {
     IDX = res[0]; MAPBASE = res[1];
-    if (!IDX || !Array.isArray(IDX.groups) || !IDX.maps) throw new Error('index.json has no groups and maps. Make it with python -I -u tools/data/logic_graphs.py.');
+    if (!IDX || !Array.isArray(IDX.groups) || !IDX.maps) throw new Error('index.json has no groups and maps: ootrr-devtools could not read the game (check its romfs argument and its log).');
     // gate entries also give GINFO (room, module and own map of a gate for the drawer's rows); gate and gatemap entries are in GROUPS too (the palette's Gates and Whole maps, the routes), the drawer's lists read map, kind and ai ones
     IDX.groups.forEach(function (g) {
       if (g.type !== 'gate' || !/^gate:/.test(g.key || '')) return;

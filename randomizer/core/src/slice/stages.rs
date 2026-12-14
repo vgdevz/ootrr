@@ -27,7 +27,7 @@ pub struct Ctx<'a> {
 
 pub type Stage = fn(&mut Romfs, &Ctx, &mut Vec<Out>) -> Res<()>;
 
-pub const STAGES: [(&str, Stage); 45] = [
+pub const STAGES: [(&str, Stage); 47] = [
     ("boss heart chests", boss_hearts),
     ("trap chests", trap_chests),
     ("songs", songs),
@@ -42,6 +42,7 @@ pub const STAGES: [(&str, Stage); 45] = [
     ("potion bug replay", potion_replay),
     ("silver rupee text", silver_text),
     ("boss souls", boss_souls),
+    ("treasure chest game keys", crate::slice::tcg_keys::stage),
     ("bean seller text", bean_seller_text),
     ("silver rupee rooms", silver_rooms),
     ("pouch", pouch),
@@ -73,6 +74,7 @@ pub const STAGES: [(&str, Stage); 45] = [
     ("scrub rows", scrub_rows),
     ("debug location names", debug_names),
     ("threads of time keys", key_log),
+    ("winter hyrule", winter),
 ];
 
 fn triforce(rf: &mut Romfs, c: &Ctx, more: &mut Vec<Out>) -> Res<()> {
@@ -82,9 +84,17 @@ fn triforce(rf: &mut Romfs, c: &Ctx, more: &mut Vec<Out>) -> Res<()> {
     }
 }
 
+fn winter(rf: &mut Romfs, c: &Ctx, more: &mut Vec<Out>) -> Res<()> {
+    if c.p.winter {
+        crate::winter::stage(rf, more, c.work)?;
+    }
+    Ok(())
+}
+
 fn key_log(rf: &mut Romfs, c: &Ctx, more: &mut Vec<Out>) -> Res<()> {
     let mut kp: crate::key_log::Plan = crate::key_log::plan(c.d, c.seed, c.p.souls)?;
     kp.events = crate::quest_events::plan(c.p);
+    kp.tcg = c.p.tcg_keys;
     kp.triforce = c.p.triforce.as_ref().map(|h| (h.goal, h.ganon));
     crate::key_log::stage(rf, more, &kp)
 }
@@ -130,7 +140,11 @@ fn hints(rf: &mut Romfs, c: &Ctx, more: &mut Vec<Out>) -> Res<()> {
 
 fn dungeon_text(rf: &mut Romfs, c: &Ctx, more: &mut Vec<Out>) -> Res<()> {
     crate::dungeon_grant::stage_text(rf, more, c.marked)?;
-    crate::dungeon_packs::stage_text(rf, more, &crate::dungeon_packs::placed(c.d, c.seed))
+    crate::dungeon_packs::stage_text(rf, more, &crate::dungeon_packs::placed(c.d, c.seed))?;
+    if c.p.tcg_keys {
+        crate::slice::tcg_keys::stage_key_text(rf, more)?;
+    }
+    Ok(())
 }
 
 fn scrub_hints(rf: &mut Romfs, c: &Ctx, more: &mut Vec<Out>) -> Res<()> {

@@ -10,8 +10,8 @@ Map controls live in a single top ribbon directly under the main tabs so switchi
 - **Search input (`#q`):** Live filter matching actor name, game `Gyaml`, OOTRR check name, placed seed item, or hash (updates both pins and filter counts).
 - **Checks ▾:** Global check finder across all maps (jumps straight to the right map and age).
 - **Show ▾:** Toggle actor categories (17 sub-types grouped under Interesting, Land, Markers/Triggers, Effects/Walls, Props, with Interesting on by default) plus OOTRR data overlays (checks, reachable, collected, catalog filters).
-- **Display ▾:** Toggle collision mesh, enemy bounding boxes (`/api/boxes` from `RSDB/ActorInfo`), `*Area` trigger boxes, and X-ray pins.
-- **Collision ▾:** Filter collision surface types (walkable, steep, water, void, climbable, invisible/air walls, moving).
+- **View ▾:** Toggle enemy bounding boxes (`/api/boxes` from `RSDB/ActorInfo`), `*Area` trigger boxes, names and X-ray pins; then a "Collision" tick box (the collision mesh) with the surface classes under it (floor, steep slope, wall, ceiling, moves or switches, climbing, invisible wall, not known to stop Link, doesn't stop Link), greyed while Collision is off.
+- Enemies are filtered only by the four origin boxes (vanilla, special, hand, generated) of the Enemies panel; they drive the map's enemy actors and the data dots alike.
 - **Mods ▾:** Appears when one or more `--mod` folders are loaded, letting you toggle each mod diff (`+added`, `moved`, `renamed`, `edited`, `-removed`).
 - **Audit ▾:** Runs cross-map checks: *What doesn't match up* (data vs placement mismatches) and *Checks in one version of a map* (`/api/versions`).
 - **Notes:** Appears only when warnings or diagnostics exist for the loaded map.

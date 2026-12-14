@@ -4,6 +4,8 @@ use std::path::PathBuf as PB;
 use crate::ainb::{audit, Ainb};
 use crate::byml::{Byml, Node};
 use crate::cow_clone::rows::heap;
+pub use crate::custom_enemies::pack::{actor_file, current, pack_of, sized, work, Made};
+use crate::difficulty::extras::EXT;
 use crate::error::{Error, Res};
 use crate::flow_locations::dict_id;
 use crate::modpack::Pack;
@@ -14,14 +16,14 @@ use crate::pickup_pack::PACK_DICT;
 use crate::romfs::Romfs;
 use crate::rsizetable::{self, Rst};
 use crate::sarc::{self, Entry};
-use crate::staging::{Out, MARGIN};
+use crate::staging::Out;
 use crate::zs;
 
 pub const BOOL: usize = 1;
 pub const GLOBAL: &str = "Pack/AI.Global.Product.111.pack.zs";
 pub const BASE: &str = "Enemy_Leever_Fixed";
-pub const SMALL_CLASS: &str = "Enemy_Leever_Gate";
-pub const GIANT_CLASS: &str = "Enemy_Leever_Gate_Giant";
+pub const SMALL_CLASS: &str = "Enemy_C_Leever";
+pub const GIANT_CLASS: &str = "Enemy_C_LeeverGiant";
 pub const SET_VERB: &str = "ExecuteBSASetActionVerb";
 pub const DISAPPEAR_VERB: i32 = 96;
 pub const SAND_QUERY: &str = "QueryPhysicsIsMaterialContactToSphere";
@@ -35,12 +37,64 @@ pub const GIANT_LIFE: i32 = 16;
 pub const GIANT_ATTACK: i32 = 3;
 pub const NOTE: &str = "At Lon Lon Ranch the guards are Leevers: a giant one with eight times the life and five small ones, which come up out of the grass and fight until you beat them. They are two new kinds copied from the Wasteland's fixed Leever with the sand test and the dive away cut out; the game's own Leevers are not touched.";
 
-pub fn pack_of(name: &str) -> String {
-    format!("Pack/Actor/{name}.pack.zs")
+pub fn classes(giant: bool, placed: bool) -> Vec<&'static str> {
+    match (giant, placed) {
+        (true, _) => vec![SMALL_CLASS, GIANT_CLASS],
+        (false, true) => vec![SMALL_CLASS],
+        (false, false) => Vec::new(),
+    }
 }
 
-pub fn actor_file(name: &str) -> String {
-    format!("Actor/{name}.engine__actor__ActorParam.bgyml")
+pub fn is_custom(kind: &str) -> bool {
+    kind == SMALL_CLASS || kind == GIANT_CLASS
+}
+
+fn matches_class(gy: &str, class: &str) -> bool {
+    gy == class || gy.strip_prefix(class).is_some_and(|r: &str| r.starts_with("_Size"))
+}
+
+pub fn placed(rf: &mut Romfs, outs: &[Out]) -> Res<Vec<&'static str>> {
+    let mut small: bool = false;
+    let mut giant: bool = false;
+    for o in outs.iter().filter(|o: &&Out| o.path.starts_with("Banc/") && o.path.ends_with(EXT)) {
+        let raw: Vec<u8> = rf.zs.decompress(&o.z)?;
+        let y: Byml = Byml::parse(&raw)?;
+        let acts: &[Node] = y.root.get("Actors").and_then(|l: &Node| l.as_arr()).unwrap_or(&[]);
+        for a in acts {
+            let Some(gy) = a.get("Gyaml").and_then(|v: &Node| v.as_str()) else {
+                continue;
+            };
+            if matches_class(gy, SMALL_CLASS) {
+                small = true;
+            }
+            if matches_class(gy, GIANT_CLASS) {
+                giant = true;
+            }
+        }
+        if small && giant {
+            break;
+        }
+    }
+    let mut out: Vec<&'static str> = Vec::new();
+    if small {
+        out.push(SMALL_CLASS);
+    }
+    if giant {
+        out.push(GIANT_CLASS);
+    }
+    Ok(out)
+}
+
+pub fn classes_placed(rf: &mut Romfs, outs: &[Out], giant: bool, swapped: bool) -> Res<Vec<&'static str>> {
+    let mut out: Vec<&'static str> = if giant {
+        vec![SMALL_CLASS, GIANT_CLASS]
+    } else {
+        placed(rf, outs)?
+    };
+    if swapped && out.is_empty() {
+        out.push(SMALL_CLASS);
+    }
+    Ok(out)
 }
 
 pub fn life_file(name: &str) -> String {
@@ -64,13 +118,6 @@ pub fn own(class: &str) -> Vec<String> {
         vec![actor_file(class), life_file(class), life_params_file(class), attack_file(class), table_file(class)]
     } else {
         vec![actor_file(class)]
-    }
-}
-
-fn work(p: &str) -> String {
-    match p.strip_suffix(".bgyml") {
-        Some(s) => format!("Work/{s}.gyml"),
-        None => format!("Work/{p}"),
     }
 }
 
@@ -252,25 +299,6 @@ pub fn tags(t: &mut Table, class: &str) -> Res<()> {
     Ok(())
 }
 
-#[derive(Clone, Debug, Default)]
-pub struct Made {
-    pub outs: Vec<Out>,
-    pub sizes: Vec<(String, u32)>,
-    pub grown: Vec<(String, usize, usize)>,
-}
-
-pub fn current(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, p: &str) -> Res<(Vec<u8>, u32)> {
-    let z: Vec<u8> = match have(p) {
-        Some(z) => z,
-        None => rf.read(p)?,
-    };
-    let id: u32 = match dict_id(&z) {
-        Some(i) => i,
-        None => rf.read_opt(p)?.and_then(|b| dict_id(&b)).unwrap_or(crate::staging::BANC_DICT),
-    };
-    Ok((rf.zs.decompress(&z)?, id))
-}
-
 pub fn stage(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, classes: &[&str]) -> Res<Made> {
     let mut m: Made = Made::default();
     let bz: Vec<u8> = match have(&pack_of(BASE)) {
@@ -315,23 +343,6 @@ pub fn stage(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, 
     let tout: Vec<u8> = tag.write()?;
     m.outs.push(Out { path: TAG.to_string(), z: zs::compress_raw(&tout, Some(tid))?, old: traw.len(), new: tout.len() });
     Ok(m)
-}
-
-pub fn sized(rf: &mut Romfs, t: &mut Rst, m: &Made) -> Res<usize> {
-    let mut n: usize = 0;
-    for (p, sz) in &m.sizes {
-        t.set_size(p, *sz)?;
-        n += 1;
-    }
-    for (p, was, now) in &m.grown {
-        if t.grow(p, *was as u64, *now as u64, MARGIN)?.is_some() {
-            n += 1;
-        }
-    }
-    for o in m.outs.iter().filter(|o| !m.sizes.iter().any(|s| s.0 == o.path) && o.old > 0) {
-        n += crate::staging::grow_out(rf, t, o)?;
-    }
-    Ok(n)
 }
 
 pub fn write(rf: &mut Romfs, pk: &Pack, rst: &mut Option<Rst>, classes: &[&str]) -> Res<usize> {

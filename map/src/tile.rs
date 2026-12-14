@@ -2,6 +2,7 @@ use ootrr_core::json::Json;
 
 use crate::body::{Ground, VOID};
 use crate::shape::Tri;
+use crate::surf::Labels;
 
 const CELL: f32 = 62.5;
 pub const MAGIC: &[u8; 4] = b"MVT1";
@@ -42,7 +43,12 @@ fn span(tris: &[Tri], order: &[u32]) -> ([f32; 3], [f32; 3]) {
     (lo, hi)
 }
 
-pub fn pack(g: &Ground) -> Vec<u8> {
+fn surfs(l: &Labels) -> Json {
+    let one = |v: &Option<String>| v.as_deref().map_or(Json::Null, Json::from);
+    Json::Arr(l.rows.iter().map(|r| Json::Arr(r.iter().map(one).collect())).collect())
+}
+
+pub fn pack(g: &Ground, l: &Labels) -> Vec<u8> {
     let n: usize = g.tris.len();
     if n == 0 {
         let j: Json = Json::obj()
@@ -84,19 +90,31 @@ pub fn pack(g: &Ground) -> Vec<u8> {
         chunks.push(Json::Arr(c));
         a += run.len();
     }
-    let j: Json = Json::obj()
+    let with: bool = l.of.len() == n;
+    let mut j: Json = Json::obj()
         .with("tris", Json::Int(n as i64))
         .with("verts", Json::Int(verts.len() as i64))
         .with("lo", nums(lo))
         .with("step", nums(step))
         .with("chunks", Json::Arr(chunks));
+    if with {
+        j.put("surfs", surfs(l));
+    }
+    if let Some(e) = &l.note {
+        j.put("surfnote", e.as_str().into());
+    }
     let mut out: Vec<u8> = head(&j, true);
-    out.reserve_exact(8 * verts.len() + 4 * idx.len());
+    out.reserve_exact(8 * verts.len() + 4 * idx.len() + 2 * n);
     for v in verts {
         out.extend_from_slice(&v.to_le_bytes());
     }
     for i in idx {
         out.extend_from_slice(&i.to_le_bytes());
+    }
+    if with {
+        for k in &order {
+            out.extend_from_slice(&l.of[*k as usize].to_le_bytes());
+        }
     }
     out
 }
@@ -118,8 +136,9 @@ mod tests {
         let b: Tri = [[10.0, 0.0, 0.0], [10.0, 0.0, 10.0], [0.0, 0.0, 10.0]];
         let far: Tri = [[-100.0, 5.0, 0.0], [-90.0, 5.0, 0.0], [-100.0, 5.0, 9.0]];
         let g: Ground = Ground { tris: vec![a, far, b], flags: vec![1, 5, 1 | VOID], ..Ground::default() };
-        let out: Vec<u8> = pack(&g);
+        let out: Vec<u8> = pack(&g, &Labels::default());
         let (h, rest): (Json, &[u8]) = parts(&out);
+        assert!(h.get("surfs").is_none());
         assert_eq!(h.get("tris").and_then(Json::as_i64), Some(3));
         assert_eq!(h.get("verts").and_then(Json::as_i64), Some(7));
         assert_eq!(rest.len(), 7 * 8 + 9 * 4);
@@ -133,9 +152,27 @@ mod tests {
 
     #[test]
     fn no_triangles_is_a_head_and_nothing_else() {
-        let out: Vec<u8> = pack(&Ground::default());
+        let out: Vec<u8> = pack(&Ground::default(), &Labels::default());
         let (h, rest): (Json, &[u8]) = parts(&out);
         assert_eq!(h.get("tris").and_then(Json::as_i64), Some(0));
         assert!(rest.is_empty());
+    }
+
+    #[test]
+    fn surface_rows_follow_the_packed_order_of_the_triangles() {
+        let a: Tri = [[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [0.0, 0.0, 10.0]];
+        let far: Tri = [[-100.0, 5.0, 0.0], [-90.0, 5.0, 0.0], [-100.0, 5.0, 9.0]];
+        let g: Ground = Ground { tris: vec![a, far], flags: vec![1, 1], ..Ground::default() };
+        let s = |m: &str| Some(m.to_string());
+        let l: Labels = Labels { rows: vec![[s("Stone"), None], [s("Wood"), s("Obj_Lift")]], of: vec![0, 1], note: Some("x".into()) };
+        let out: Vec<u8> = pack(&g, &l);
+        let (h, rest): (Json, &[u8]) = parts(&out);
+        let rows: &[Json] = h.get("surfs").and_then(Json::as_arr).unwrap();
+        assert_eq!(rows[1].as_arr().unwrap()[1].as_str(), Some("Obj_Lift"));
+        assert!(matches!(rows[0].as_arr().unwrap()[1], Json::Null));
+        assert_eq!(h.get("surfnote").and_then(Json::as_str), Some("x"));
+        let v: usize = h.get("verts").and_then(Json::as_i64).unwrap() as usize;
+        let tail: &[u8] = &rest[8 * v + 4 * 6..];
+        assert_eq!(tail, &[1, 0, 0, 0]);
     }
 }

@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Enemy kinds",
+  "description": "One entry per enemy kind, keyed by kind id: what the kind is and what it needs from a spot. Kill rules and souls stay in logic/LogicHelpers.json and are named here, never repeated.",
+  "type": "object",
+  "propertyNames": { "pattern": "^[A-Za-z0-9_]+$" },
+  "additionalProperties": { "$ref": "#/$defs/kind" },
+  "$defs": {
+    "dies": { "type": ["boolean", "null"], "description": "True: this weapon kills the kind (the flying pots and the floor tile destroy themselves, so every weapon is true for them and none ever blocks them; the false doors die to the hammer only, as seen). False: seen to survive it. Null: not known." },
+    "anchor": { "enum": ["floor", "ceiling", "wall", "air", "water_surface", "underwater", "sand"] },
+    "kind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "source", "type", "base", "family", "soul", "can_kill", "dies_by_sword", "dies_by_bomb", "dies_by_boomerang", "dies_by_stick", "dies_by_slingshot", "dies_by_hammer", "dies_by_dins_fire", "dies_by_hookshot", "dies_by_shield", "dies_by_bow", "movement", "anchors", "body", "scale", "needs", "enters_voids", "spawns_alone", "companions", "max_per_room", "drops", "outputs", "can_be_placed"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "rank": { "type": "integer", "minimum": 1, "maximum": 10, "description": "How hard the kind is to fight, 1 (easiest) to 10. The Enemy mix settings weigh kinds by it. A kind with no rank counts as rank 5." },
+        "source": { "enum": ["vanilla", "custom"] },
+        "type": { "enum": ["ordinary", "miniboss", "boss", "mimic", "other"], "description": "What sort of actor the kind is: ordinary enemy; miniboss (its battle music is the miniboss one); boss (dungeon boss or its battle manager); mimic (false door, crazy floor tile, flying pot: placed by hand only); other (not an enemy as the Enemy Rando Goal means it: NPC scrub, painting ghost, prop, structural part, Gold Skulltula, helper part of a miniboss). Informational; the loader ignores it." },
+        "base": { "type": ["string", "null"] },
+        "family": { "type": "string", "minLength": 1 },
+        "soul": { "type": ["string", "null"] },
+        "can_kill": { "type": ["string", "null"], "pattern": "^can_kill_[a-z0-9_]+$" },
+        "dies_by_sword": { "$ref": "#/$defs/dies", "description": "Any of the three swords." },
+        "dies_by_bomb": { "$ref": "#/$defs/dies", "description": "Bombs and Bombchus." },
+        "dies_by_boomerang": { "$ref": "#/$defs/dies" },
+        "dies_by_stick": { "$ref": "#/$defs/dies" },
+        "dies_by_slingshot": { "$ref": "#/$defs/dies" },
+        "dies_by_hammer": { "$ref": "#/$defs/dies" },
+        "dies_by_dins_fire": { "$ref": "#/$defs/dies" },
+        "dies_by_hookshot": { "$ref": "#/$defs/dies" },
+        "dies_by_shield": { "$ref": "#/$defs/dies" },
+        "dies_by_bow": { "$ref": "#/$defs/dies" },
+        "dies_by_combo": { "type": "array", "description": "Optional. Pairs of weapons that kill the kind only when used together (each pair needs both). The kill helper gets one term per pair beside the single-weapon terms.", "items": { "type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true, "items": { "enum": ["sword", "bomb", "boomerang", "stick", "slingshot", "hammer", "dins_fire", "hookshot", "shield", "bow"] } } },
+        "movement": { "enum": ["walks", "hops", "flies", "swims", "hangs", "burrows", "fixed", null], "description": "How the kind moves. A spot in the air (over 0.6 m above the floor, no water) takes only a kind that flies, hangs, swims, or walks or hops and so falls to the floor: set walks or hops only where the kind was seen landing from such a spot or the game itself places it in the air. Fixed (rooted), burrows and null are refused there." },
+        "anchors": { "type": "array", "items": { "$ref": "#/$defs/anchor" }, "uniqueItems": true },
+        "body": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["radius", "height"],
+          "properties": {
+            "radius": { "type": "number", "exclusiveMinimum": 0, "description": "The body capsule's horizontal half extent, read from the kind's pack." },
+            "height": { "type": "number", "exclusiveMinimum": 0, "description": "The body capsule's vertical span, read from the kind's pack." },
+            "rise": { "type": "number", "minimum": 0, "description": "How far the kind goes above its body's height: its hover lift or jump, Link's height (1.6) for a kind that hangs over him, twice its height for a Peahat (how it flies). Missing: 0. needs may never be below the body: clear_radius at least radius, headroom at least height plus rise." }
+          }
+        },
+        "scale": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": { "min": { "type": "number", "exclusiveMinimum": 0 }, "max": { "type": "number", "exclusiveMinimum": 0 } }
+        },
+        "needs": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["clear_radius", "headroom"],
+          "properties": { "clear_radius": { "type": ["number", "null"], "minimum": 0 }, "headroom": { "type": ["number", "null"], "minimum": 0 } }
+        },
+        "enters_voids": { "type": ["boolean", "null"], "description": "True: seen to walk, jump or fall into a void (a hole with no floor under it). False: seen to stop at a void's edge. Null: not seen." },
+        "enters_voids_note": { "type": "string", "minLength": 1, "description": "Required when enters_voids is true or false: where and when it was seen." },
+        "enters_water": { "type": ["boolean", "null"], "description": "True: seen to walk into deep water and get stuck or stop fighting there. The kind is refused where water_near. Missing or null: not seen." },
+        "enters_water_note": { "type": "string", "minLength": 1, "description": "Required when enters_water is true or false: where and when it was seen." },
+        "spawns_alone": { "type": ["boolean", "null"] },
+        "companions": { "type": "array", "items": { "type": "string" } },
+        "max_per_room": { "type": ["integer", "null"], "minimum": 1 },
+        "drops": { "type": ["string", "null"] },
+        "outputs": {
+          "description": "The logic outputs the node class in the kind's own actor file declares (Dead, Logic_Alive, IsBattle and so on). A room module that reads only these from a placement's node still reads them after the placement turns into this kind. Null: not read from the files.",
+          "type": ["array", "null"],
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "can_be_placed": {
+          "description": "May the randomizer draw this kind as a swapped-in enemy. True only for a kind seen standing in a game where the randomizer put it. Everything else is false: switched off until seen.",
+          "type": "boolean"
+        },
+        "cannot_be_placed_reason": {
+          "description": "Required when can_be_placed is false: what was seen, or \"untested\", or \"still in development\".",
+          "type": "string",
+          "minLength": 1
+        },
+        "ground_lift": {
+          "description": "Present when the kind was seen stuck in or under the floor where the randomizer put it at another kind's spot: how far above the floor under that spot it is placed instead (metres). A spot higher than that keeps its own height. Missing: the spot's own height.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "links_not_needed": {
+          "description": "Present when every placement of the kind in the game files is linked, but those links only matter at the game's own spot: the randomizer may copy the kind's parameters from a linked placement without its links. The text says why, from the kind's own files.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "can_be_placed": { "const": false } } }, "then": { "required": ["cannot_be_placed_reason"] } },
+        { "if": { "properties": { "enters_voids": { "type": "boolean" } } }, "then": { "required": ["enters_voids_note"] } },
+        { "if": { "properties": { "enters_water": { "type": "boolean" } }, "required": ["enters_water"] }, "then": { "required": ["enters_water_note"] } },
+        { "if": { "properties": { "source": { "const": "custom" } } }, "then": { "properties": { "base": { "type": "string", "minLength": 1 } } } },
+        { "if": { "properties": { "source": { "const": "vanilla" } } }, "then": { "properties": { "base": { "type": "null" } } } }
+      ]
+    }
+  }
+}

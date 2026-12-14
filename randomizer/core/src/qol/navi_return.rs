@@ -188,7 +188,7 @@ fn cont(items: Vec<(&str, Val)>) -> Cont {
     Cont { items: items.into_iter().map(|(k, v)| (k.to_string(), v)).collect() }
 }
 
-fn talk(label: &str) -> Cont {
+pub fn talk(label: &str) -> Cont {
     let no: Val = Val::Bool(0);
     cont(vec![
         ("IsWaitEnd", Val::Bool(1)),
@@ -263,7 +263,7 @@ fn is_map(f: &mut Flow, s: &Slots, map: &str, yes: u16, no: u16) -> Res<u16> {
     push(f, Kind::Switch { actor: s.map.0, query: s.map.1, cases: two(yes, no), params: Some(c) })
 }
 
-fn is_nothing(f: &Flow, i: usize) -> bool {
+pub fn is_nothing(f: &Flow, i: usize) -> bool {
     let Some(Kind::Action { next, actor, act, .. }) = f.events.get(i).map(|e| &e.kind) else {
         return false;
     };

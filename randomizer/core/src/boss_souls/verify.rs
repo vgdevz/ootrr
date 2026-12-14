@@ -82,7 +82,7 @@ mod tests {
         let f: Flow = Flow { name: "X".to_string(), actors: vec![a], events: vec![set("Ootrr_BossSoul_Gohma"), set("Other")], entries: vec![Entry { name: "E".to_string(), subs: Vec::new(), vars: Vec::new(), main: 0, pad: 0 }] };
         let have: BS<String> = sets(&f);
         assert_eq!(have, BS::from(["Ootrr_BossSoul_Gohma".to_string()]));
-        let mut seed: SeedFile = SeedFile { seed: String::new(), settings_string: String::new(), game: String::new(), generator: String::new(), placements: Default::default(), shops: Default::default(), entrances: Default::default(), spawns: Default::default(), copies: Default::default(), named: Default::default(), tiers: Default::default(), drops: Default::default(), kits: Default::default(), cold: Default::default(), giver_test: None };
+        let mut seed: SeedFile = SeedFile { seed: String::new(), settings_string: String::new(), game: String::new(), generator: String::new(), placements: Default::default(), shops: Default::default(), entrances: Default::default(), spawns: Default::default(), copies: Default::default(), named: Default::default(), tiers: Default::default(), drops: Default::default(), kits: Default::default(), cold: Default::default(), giver_test: None, enemies: Vec::new() };
         seed.placements.insert("A".to_string(), "Queen Gohma Soul".to_string());
         seed.placements.insert("B".to_string(), "Morpha Soul".to_string());
         assert_eq!(missing(&seed, &have), vec!["Morpha Soul".to_string()]);

@@ -66,9 +66,13 @@ pub fn generate(a: &[String]) -> Res<()> {
             "--plando-file" => {
                 i += 1;
                 let t: String = fs::read_to_string(arg(a, i, "--plando-file needs a file")?)?;
-                for line in t.lines().map(|l| l.trim()).filter(|l| !l.is_empty() && !l.starts_with('#')) {
-                    o.plando.push(plando::parse(line)?);
-                }
+                let (items, foes): (Vec<plando::Entry>, Vec<ootrr_core::enemy_rando::swap_plando::Entry>) = plando::read_file(&t)?;
+                o.plando.extend(items);
+                o.enemies.extend(foes);
+            }
+            x if x == ootrr_core::enemy_rando::swap_plando::FLAG => {
+                i += 1;
+                o.enemies.push(ootrr_core::enemy_rando::swap_plando::parse(arg(a, i, "--plando-enemy needs Map:hash=Kind")?)?);
             }
             x if x == ootrr_core::giver_test::FLAG => return Err(ootrr_core::giver_test::bare_flag()),
             x if x.starts_with(&format!("{}=", ootrr_core::giver_test::FLAG)) => o.giver = Some(x[ootrr_core::giver_test::FLAG.len() + 1..].to_string()),
@@ -129,6 +133,16 @@ pub fn build(a: &[String]) -> Res<()> {
         if a[i] == "--music" {
             let v: &str = a.get(i + 1).map(|s| s.as_str()).ok_or(Error::Format("missing mode after --music"))?;
             cos.music = Music::parse(v).ok_or(Error::Format("--music is off, grouped, anywhere or none"))?;
+            i += 2;
+            continue;
+        }
+        if a[i] == "--n64-rom" {
+            cos.n64_rom = Some(a.get(i + 1).map(std::path::PathBuf::from).ok_or(Error::Format("missing file after --n64-rom"))?);
+            i += 2;
+            continue;
+        }
+        if a[i] == "--custom-music" {
+            cos.custom_music = Some(a.get(i + 1).map(std::path::PathBuf::from).ok_or(Error::Format("missing folder after --custom-music"))?);
             i += 2;
             continue;
         }

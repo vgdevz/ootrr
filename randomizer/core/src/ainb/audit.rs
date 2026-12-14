@@ -18,7 +18,13 @@ fn gaps(v: &mut Vec<String>, tag: &str, k: usize, want: &[(usize, usize)], total
 pub fn audit(a: &Ainb) -> Vec<String> {
     let mut v: Vec<String> = Vec::new();
     for k in 0..6 {
-        let pr: Vec<(usize, usize)> = a.params.iter().map(|p| (p.pe[k][0] as usize, p.pe[k][1] as usize)).collect();
+        let mut pr: Vec<(usize, usize)> = a.params.iter().map(|p| (p.pe[k][0] as usize, p.pe[k][1] as usize)).collect();
+        for att in &a.atts {
+            let o: usize = 4 + 8 * k;
+            let b: usize = u32::from_le_bytes([att.blk[o], att.blk[o + 1], att.blk[o + 2], att.blk[o + 3]]) as usize;
+            let n: usize = u32::from_le_bytes([att.blk[o + 4], att.blk[o + 5], att.blk[o + 6], att.blk[o + 7]]) as usize;
+            pr.push((b, n));
+        }
         gaps(&mut v, "property array", k, &pr, a.props[k].len() / PSZ[k]);
         let ir: Vec<(usize, usize)> = a.params.iter().map(|p| (p.ioe[k][0] as usize, p.ioe[k][1] as usize)).collect();
         gaps(&mut v, "input array", k, &ir, a.ins[k].len() / INSZ[k]);

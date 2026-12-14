@@ -33,6 +33,7 @@ Blueprint-style viewer for the game's AINB logic graphs (`v0x408`) and EventFlow
 | `GET /api/graph/index` | Lists all maps, `AiGroups`, actor packs, `Sequence`/`AI` graphs, and `EventFlows` |
 | `GET /api/graph/map?name=<map>[&mod=none]` | Parses and returns all `AiGroup` graphs for one map (with sub-module frames) |
 | `GET /api/graph/pack?kind=<actor>` | Returns one actor pack's members and vanilla-vs-mod member diffs |
+| `GET /api/graph/check-actor?kind=<actor>[&mod=none]` | Validates an actor pack's components, BFRES skeleton/materials/shapes, anims, bone refs, and RSDB rows |
 | `GET /api/graph/ai?kind=<actor>[&mod=none]` | Parses all `.ainb` graphs inside an actor pack |
 | `GET /api/graph/ainb?path=<rel>[&mod=none]` | Parses a standalone `Sequence/*.ainb` or `AI/*.ainb` graph |
 | `GET /api/graph/eventflow?name=<name>[&mod=none]` | Parses an `EventFlow` (resolving `EventSetting` IDs automatically) |

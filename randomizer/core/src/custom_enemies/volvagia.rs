@@ -20,7 +20,7 @@ use crate::staging::{grow_out, Out, BANC_DICT};
 use crate::zs;
 
 pub const BASE: &str = "Enemy_DungeonBoss_Volvagia";
-pub const CLASS: &str = "Enemy_Volvagia_Roam";
+pub const CLASS: &str = "Enemy_C_Volvagia";
 pub const STAGE: &str = "Banc/DreamWorld/VolvagiaStage_Static.bcett.byml.zs";
 pub const ANCHOR: &str = "DestinationAnchor";
 pub const CENTRE: &str = "RoomCenter";
@@ -43,13 +43,14 @@ pub const BOSS_SHOW: &str = "?Component/BattlePresentationParam/EnemyCommon.game
 pub const DEATH_KEY: &str = "DeathRef";
 pub const DEATH_OWN: &str = "Component/DeathParam/Enemy_DungeonBoss_Volvagia.game__component__DeathParam.bgyml";
 pub const DEATH_PLAIN: &str = "Component/DeathParam/DungeonBossCommon.game__component__DeathParam.bgyml";
-pub const DEATH_CLONE: &str = "Component/DeathParam/Enemy_Volvagia_Roam.game__component__DeathParam.bgyml";
+pub const DEATH_CLONE: &str = "Component/DeathParam/Enemy_C_Volvagia.game__component__DeathParam.bgyml";
 pub const DEATH_TABLE_BASE: &str = "DungeonBossVolvagia";
 pub const DESTROY: &str = "IsRequestDestruction";
 pub const PROCEDURES: &str = "DeathProcedures";
+pub const WAIT: &str = "IsWaitForSignal";
 pub const BEATEN: &str = "HavePlayedEvent.Dm_FireTemple_BossOut";
 pub const PRESENCE: &str = "Presence";
-pub const NOTE: &str = "Volvagia roams Hyrule Field: as an adult, a copy of Volvagia under its own actor name flies over the open middle of Hyrule Field, coming out of the ground and diving back in at eight spots around one point, and breathes fire at you. It has no boss music, no intro scene and no death scene: beating it gives nothing and changes no story flag, a beaten one is never written down, so it is back the next time the field loads, and it stops appearing once you have beaten the real Volvagia in the Fire Temple (the flag that the Fire Temple victory scene has played). The Fire Temple fight is unchanged. Functional WIP: when beaten in the field she freezes before her death animation; she should drop a red rupee and flee (planned).";
+pub const NOTE: &str = "Volvagia roams Hyrule Field: as an adult, a copy of Volvagia under its own actor name flies over the open middle of Hyrule Field, coming out of the ground and diving back in at eight spots around one point, and breathes fire at you. It has no boss music, no intro scene and no death scene: beating it gives nothing and changes no story flag, a beaten one is never written down, so it is back the next time the field loads, and it stops appearing once you have beaten the real Volvagia in the Fire Temple (the flag that the Fire Temple victory scene has played). The Fire Temple fight is unchanged. Functional WIP: when beaten in the field she no longer waits for a signal from the Fire Temple death scene, which never comes there and used to freeze her before her death animation. She should still drop a red rupee and flee (planned).";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Arena {
@@ -160,7 +161,10 @@ pub fn procedures(raw: &[u8]) -> Res<Vec<u8>> {
     if c.get(DESTROY) != Some(&Node::Bool(false)) {
         return Err(E::Msg(format!("volvagia roams: the Volvagia death table does not keep the body ({DESTROY}), the game files differ")));
     }
-    if !c.set(DESTROY, Node::Bool(true)) {
+    if c.get(WAIT) != Some(&Node::Bool(true)) {
+        return Err(E::Msg(format!("volvagia roams: the Volvagia death table does not wait for the death scene ({WAIT}), the game files differ")));
+    }
+    if !c.set(DESTROY, Node::Bool(true)) || !c.set(WAIT, Node::Bool(false)) {
         return Err(E::Format("volvagia roams: the cell for a beaten Volvagia is not a map"));
     }
     y.write()
@@ -724,6 +728,7 @@ mod tests {
         assert_eq!(cell.get(respawn::KEPT), Some(&Node::Bool(false)));
         assert_eq!(cell.get(respawn::SAVED), Some(&Node::Bool(false)));
         assert_eq!(cell.get(DESTROY), Some(&Node::Bool(true)));
+        assert_eq!(cell.get(WAIT), Some(&Node::Bool(false)));
         let game: Byml = Byml::parse(&plain_table).unwrap();
         assert_eq!(s(&made.root, &["$parent"]), s(&game.root, &["$parent"]));
         let (Some(Node::Map(want)), Some(Node::Map(got))) = (game.root.get(respawn::CELLS), made.root.get(respawn::CELLS)) else { panic!() };
@@ -732,8 +737,8 @@ mod tests {
             let mine: &Node = made.root.get(respawn::CELLS).and_then(|c| c.get(k)).unwrap();
             if k == respawn::CELL {
                 let (Node::Map(a), Node::Map(b)) = (v, mine) else { panic!() };
-                let rest: Vec<&(String, Node)> = b.iter().filter(|(n, _)| n != DESTROY && n != respawn::KEPT && n != respawn::SAVED).collect();
-                assert_eq!(rest, a.iter().filter(|(n, _)| n != DESTROY && n != respawn::KEPT && n != respawn::SAVED).collect::<Vec<_>>());
+                let rest: Vec<&(String, Node)> = b.iter().filter(|(n, _)| n != DESTROY && n != WAIT && n != respawn::KEPT && n != respawn::SAVED).collect();
+                assert_eq!(rest, a.iter().filter(|(n, _)| n != DESTROY && n != WAIT && n != respawn::KEPT && n != respawn::SAVED).collect::<Vec<_>>());
             } else {
                 assert_eq!(mine, v, "{k}");
             }

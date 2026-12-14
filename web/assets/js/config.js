@@ -2,6 +2,7 @@ import { h, fill, debounce } from "./dom.js";
 import { get, q } from "./api.js";
 import { state, touch } from "./store.js";
 import { colour_editor } from "./cosmetics.js";
+import { music_editor, music_changed } from "./music.js";
 import { pick_folder, pick_package } from "./picker.js";
 import { tip_button } from "./tooltip.js";
 import { marked } from "./controls.js";
@@ -79,6 +80,10 @@ export const FIELDS = [
     tip: "A seed nobody can see the items of. Share its Seed.ootrr: everyone builds the same seed and sees the same five icons on the title screen. Everyone needs the same app version." },
   { id: "music", page: COSMETICS, section: "Music and sound", label: "Music shuffle", choices: [...SHUFFLE("music"), { id: "none", label: "No Music" }],
     tip: "Shuffle the music. Fanfares only swap with fanfares. No Music turns it all off, including the Lost Woods music that guides you." },
+  { id: "custom_music", page: COSMETICS, section: "Music and sound", label: "Custom music folder",
+    tip: "Optional. A folder of .wav songs, and of Ship of Harkinian .otr or .o2r music packs, that join the music shuffle. A song or pack tune whose name ends in _fanfare plays at fanfare places. Each song is encoded once, when a seed first uses it, and kept in the app's data folder; a seed carries only the songs it plays, as links to those files when it is on the same drive, so they take no extra disk space. With a music shuffle, every song gets a place while places last; you can also pick songs for places in Music by place. Untested in game." },
+  { id: "n64_rom", page: COSMETICS, section: "Music and sound", label: "N64 ROM for music packs",
+    tip: "Only for .otr and .o2r music packs: they hold the notes of each tune, and the instruments come from your own Ocarina of Time N64 ROM (NTSC 1.0, .z64, .n64 or .v64). Leave it empty if the ROM is in the custom music folder." },
   { id: "sfx", page: COSMETICS, section: "Music and sound", label: "Sound effect shuffle", choices: SHUFFLE("sounds"), tip: "Shuffle the sound effects." },
   { id: "title_logo", page: COSMETICS, section: "Title screen", label: "Randomizer line under the logo",
     tip: "Show a Randomizer line under the title logo. Turn it off if another mod changes the title screen." },
@@ -87,6 +92,8 @@ export const FIELDS = [
   { id: "colors", page: COSMETICS, section: "Colors", label: "Part colors",
     tip: "Recolor the tunics, swords, shields, Navi, hair and more. Pick a color or roll one, and lock the parts you want to keep." },
   { id: "cosseed", page: COSMETICS, section: "Colors", label: "Cosmetic seed", tip: "Leave it empty for new random music, sounds and colors each build. Type a cosmetic seed from the build notes to repeat them." },
+  { id: "music_places", page: COSMETICS, section: "Music by place", label: "Tracks",
+    tip: "See and pick the track each place plays: its own, another game track of its kind, or one of your songs. Lock the places you want to keep, and shuffle the rest. Places with no pick are left to the Music shuffle." },
 ].map((f) => ({ ...f, page_label: f.page.label, heading: f.page.heading, page: f.page.id }));
 
 function set_status(el, kind, title) {
@@ -205,6 +212,8 @@ function found_text(r) {
   if (r.update === r.romfs) return `${what} found at ${r.romfs}, with its v1.1.1 update inside`;
   return `v1.0.0 game at ${r.romfs}, with the v1.1.1 update at ${r.update}`;
 }
+
+let recheck_songs = null;
 
 export function field_el(f, terms = []) {
   const p = state.paths;
@@ -325,6 +334,80 @@ export function field_el(f, terms = []) {
     check();
     return row(f, terms, h("div", { class: "pathrow" }, inp, browse), [out], stat);
   }
+  if (f.id === "custom_music") {
+    const out = h("div", { class: "why", "aria-live": "polite" });
+    const stat = h("span", { class: "stat", role: "img", hidden: true });
+    const inp = h("input", { type: "text", id: "f_custom_music", value: cos.custom_music || "", spellcheck: "false", autocomplete: "off", placeholder: "Leave empty for the game's music only" });
+    const check = async () => {
+      const v = (cos.custom_music || "").trim();
+      out.textContent = "";
+      out.classList.remove("err");
+      if (!v) {
+        music_changed();
+        return set_status(stat, "none", "");
+      }
+      set_status(stat, "wait", "Checking the folder");
+      try {
+        const r = await get(`/api/fs?path=${q(v)}`);
+        if (v !== (cos.custom_music || "").trim()) return;
+        const files = (r.entries || []).filter((e) => e.kind === "file");
+        const songs = files.filter((e) => /\.wav$/i.test(e.name)).length;
+        const packs = files.filter((e) => /\.(otr|o2r)$/i.test(e.name)).length;
+        const rom = files.some((e) => /\.(z64|n64|v64)$/i.test(e.name));
+        if (!songs && !packs) {
+          set_status(stat, "bad", "No songs");
+          out.classList.add("err");
+          out.textContent = "This folder has no songs. Put .wav songs, or .otr/.o2r music packs, in it.";
+          return;
+        }
+        set_status(stat, "ok", "Folder found");
+        const shuffled = ["grouped", "anywhere"].includes(cos.music);
+        const parts = [];
+        if (songs) parts.push(`${songs} song${songs === 1 ? "" : "s"}`);
+        if (packs) parts.push(`${packs} music pack${packs === 1 ? "" : "s"}${rom ? " and an N64 ROM" : ""}`);
+        const need = packs && !rom && !(cos.n64_rom || "").trim() ? " Music packs need your N64 ROM: set it below, or put it in this folder." : "";
+        out.textContent = `${parts.join(" and ")} found.${need}${shuffled ? "" : " Set Music shuffle to a shuffle, or pick them in Music by place, to use them."}`;
+        music_changed();
+      } catch (e) {
+        set_status(stat, "bad", e.message);
+        out.classList.add("err");
+        out.textContent = e.message;
+      }
+    };
+    const later = debounce(check, 350);
+    inp.addEventListener("input", () => {
+      cos.custom_music = inp.value;
+      touch();
+      later();
+    });
+    const set = (v) => {
+      inp.value = v;
+      cos.custom_music = v;
+      touch();
+      check();
+    };
+    recheck_songs = check;
+    const browse = pick_button("Browse", "Browse for the folder your songs are in", pick_folder, () => inp.value.trim(), "Pick the folder of songs", set);
+    check();
+    return row(f, terms, h("div", { class: "pathrow" }, inp, browse), [out], stat);
+  }
+  if (f.id === "n64_rom") {
+    const inp = h("input", { type: "text", id: "f_n64_rom", value: cos.n64_rom || "", spellcheck: "false", autocomplete: "off", placeholder: "Only for .otr/.o2r packs; empty uses a ROM in the song folder" });
+    const set = (v) => {
+      inp.value = v;
+      cos.n64_rom = v;
+      touch();
+      if (recheck_songs) recheck_songs();
+    };
+    inp.addEventListener("input", () => {
+      cos.n64_rom = inp.value;
+      touch();
+    });
+    const browse = pick_button("Browse", "Browse for your Ocarina of Time N64 ROM", pick_package, () => inp.value.trim(), "Pick your Ocarina of Time N64 ROM", set);
+    const el = row(f, terms, h("div", { class: "pathrow" }, inp, browse));
+    el.classList.add("sub");
+    return el;
+  }
   if (f.id === "name") {
     const out = h("div", { class: "hint", "aria-live": "polite" });
     const inp = h("input", { type: "text", id: "f_name", value: p.name, spellcheck: "false", autocomplete: "off", maxlength: "64" });
@@ -393,10 +476,13 @@ export function field_el(f, terms = []) {
     return row(f, terms, box);
   }
   if (f.id === "colors") return row(f, terms, colour_editor());
+  if (f.id === "music_places") return row(f, terms, music_editor());
   if (f.id === "music" || f.id === "sfx") {
     return row(f, terms, select(f.id, f.choices, cos[f.id], (v) => {
       cos[f.id] = v;
       touch();
+      if (f.id === "music" && recheck_songs) recheck_songs();
+      if (f.id === "music") music_changed();
     }));
   }
   const inp = h("input", { type: "text", id: "f_cosseed", value: cos.seed, spellcheck: "false", autocomplete: "off", maxlength: "64", placeholder: "Leave empty for new music and colors each build" });
