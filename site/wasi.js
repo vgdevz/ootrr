@@ -435,6 +435,12 @@ export class Wasi {
           self.stat_to(ptr, f.node);
           return E.OK;
         }),
+        fd_filestat_set_times: now((n) => {
+          const f = this.fd(n);
+          if (f.std !== undefined) return E.INVAL;
+          if (f.node.ro) return E.ROFS;
+          return E.OK;
+        }),
         fd_prestat_get: now((n, ptr) => {
           const f = this.fd(n);
           if (!f.pre) return E.BADF;
