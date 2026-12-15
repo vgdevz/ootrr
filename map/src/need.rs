@@ -99,6 +99,7 @@ fn rule_text(v: &Lj) -> String {
 }
 
 impl Logic {
+    #[cfg(test)]
     pub fn load() -> Res<Logic> {
         Self::load_from(None)
     }

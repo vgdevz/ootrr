@@ -260,7 +260,14 @@ mod tests {
         assert!(crowd(&rows, "M", "adult", "New").is_ok());
         assert!(crowd(&rows, "M", "child", "Z").is_ok());
         let e: Fail = crowd(&rows, "M", "child", "New").unwrap_err();
-        assert!(e.status == 409 && e.msg.contains("at most 16") && e.msg.contains("M (child)") && e.msg.contains("17 kinds"), "{}", e.msg);
+        assert!(
+            e.status == 409
+                && e.msg.contains(&format!("at most {MK}"))
+                && e.msg.contains(&format!("{} kinds", MK + 1))
+                && e.msg.contains("M (child)"),
+            "{}",
+            e.msg
+        );
         let mut over: Vec<Json> = many(MK + 2, "adult");
         over.push(row("Enemy_Keese", "adult"));
         assert!(crowd(&over, "M", "adult", "Enemy_Keese").is_ok());

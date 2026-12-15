@@ -884,4 +884,26 @@ mod tests {
         assert_eq!(idx.default_region_for_area("Kokiri Forest", "KokiriForest").as_deref(), Some("Kokiri Forest"));
         assert_eq!(idx.default_region_for_area("Deku Tree", "DekuTree").as_deref(), Some("Deku Tree Lobby"));
     }
+
+    #[test]
+    fn edit_location_rejects_duplicate_names() {
+        let dir: PB = temp_dir("duplicate-name");
+        let f: PB = dir.join("logic/World/Overworld/Kokiri Forest.json");
+
+        fs::write(
+            &f,
+            "[\n    {\n        \"region_name\": \"Kokiri Forest\",\n        \"locations\": {\n            \"KF Existing 1\": \"is_child\",\n            \"KF Existing 2\": \"is_adult\"\n        }\n    }\n]\n",
+        )
+        .unwrap();
+
+        let mut we: WorldEdits = WorldEdits::load(&dir).unwrap();
+
+        assert!(we
+            .edit_location("KF Existing 1", "KF Existing 2", None, None)
+            .is_err());
+
+        assert!(we.prepared().is_empty());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

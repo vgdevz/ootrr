@@ -55,7 +55,6 @@ struct Tok {
 struct LocEntry {
     key: String,
     key_start: usize,
-    key_end: usize,
     val_start: usize,
     val_end: usize,
     comma_pos: Option<usize>,
@@ -244,7 +243,7 @@ fn parse_loc_block(toks: &[Tok], key_start: usize, mut idx: usize) -> Res<(LocBl
             let close_brace: usize = toks[idx].start;
             return Ok((LocBlock { key_start, open_brace, close_brace, entries }, idx + 1));
         }
-        let (key, k_start, k_end): (String, usize, usize) = match &toks[idx].kind {
+        let (key, k_start, _k_end): (String, usize, usize) = match &toks[idx].kind {
             TokKind::Str(s) => (s.clone(), toks[idx].start, toks[idx].end),
             _ => return Err(Error::Msg("expected location name string".into())),
         };
@@ -271,7 +270,6 @@ fn parse_loc_block(toks: &[Tok], key_start: usize, mut idx: usize) -> Res<(LocBl
         entries.push(LocEntry {
             key,
             key_start: k_start,
-            key_end: k_end,
             val_start: v_start,
             val_end: v_end,
             comma_pos,
@@ -398,14 +396,6 @@ fn replace_entry_val(src: &str, entry: &LocEntry, new_rule: &str) -> String {
     out.push_str(&src[..entry.val_start]);
     out.push_str(&encode_str(new_rule));
     out.push_str(&src[entry.val_end..]);
-    out
-}
-
-fn replace_entry_key(src: &str, entry: &LocEntry, new_name: &str) -> String {
-    let mut out: String = String::with_capacity(src.len() + new_name.len());
-    out.push_str(&src[..entry.key_start]);
-    out.push_str(&encode_str(new_name));
-    out.push_str(&src[entry.key_end..]);
     out
 }
 
@@ -797,60 +787,6 @@ pub fn set_rule(override_dir: Option<&P>, body: &Json) -> Res<Json> {
     prepare_set_rule(&dir, body)?.commit()
 }
 
-pub fn rename_unlocked(dir: &P, old: &str, new: &str) -> Res<bool> {
-    if old == new || old.is_empty() || new.is_empty() {
-        return Ok(false);
-    }
-    let files: Vec<&'static str> = discover_files(dir);
-    let mut writes: Vec<(PB, String)> = Vec::new();
-    for rel in &files {
-        let orig: String = fs::read_to_string(dir.join(rel))?;
-        let spans: Vec<RegionSpan> = scan_regions(&orig)?;
-        for r in &spans {
-            if let Some(blk) = &r.locs {
-                if blk.entries.iter().any(|e| e.key == new) {
-                    return Err(Error::Msg(format!("world logic already contains '{new}' in '{rel}'")));
-                }
-            }
-        }
-    }
-    for rel in &files {
-        let orig: String = fs::read_to_string(dir.join(rel))?;
-        let mut cur: String = orig.clone();
-        let mut allow: BS<(String, String)> = BS::new();
-        let mut changed: bool = false;
-        loop {
-            let spans: Vec<RegionSpan> = scan_regions(&cur)?;
-            let mut hit: Option<(usize, usize, String)> = None;
-            for (ri, r) in spans.iter().enumerate() {
-                if let Some(blk) = &r.locs {
-                    if let Some(ei) = blk.entries.iter().position(|e| e.key == old) {
-                        hit = Some((ri, ei, r.region_name.clone()));
-                        break;
-                    }
-                }
-            }
-            let Some((ri, ei, rname)) = hit else {
-                break;
-            };
-            let entry: &LocEntry = &spans[ri].locs.as_ref().unwrap().entries[ei];
-            cur = replace_entry_key(&cur, entry, new);
-            allow.insert((rname.clone(), old.to_string()));
-            allow.insert((rname, new.to_string()));
-            changed = true;
-        }
-        if changed {
-            verify_edit(&orig, &cur, &allow)?;
-            writes.push((dir.join(rel), cur));
-        }
-    }
-    let any: bool = !writes.is_empty();
-    for (p, text) in writes {
-        fs::write(&p, text)?;
-    }
-    Ok(any)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -943,19 +879,6 @@ mod tests {
 
         let after: String = fs::read_to_string(dir.join("logic/World/Overworld/Kokiri Forest.json")).unwrap();
         assert_eq!(after, SAMPLE_KF);
-        let _ = fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn rename_updates_key_and_refuses_duplicates() {
-        let dir: PB = setup("rename");
-        assert!(rename_unlocked(&dir, "KF Existing 1", "KF Multiline").is_err());
-        assert!(rename_unlocked(&dir, "KF Existing 1", "KF Renamed 1").unwrap());
-        let f_old: Json = find(Some(&dir), "KF Existing 1").unwrap();
-        let f_new: Json = find(Some(&dir), "KF Renamed 1").unwrap();
-        assert_eq!(f_old.get("found").and_then(Json::as_bool), Some(false));
-        assert_eq!(f_new.get("found").and_then(Json::as_bool), Some(true));
-        assert_eq!(f_new.get("rule").and_then(Json::as_str), Some("is_child"));
         let _ = fs::remove_dir_all(&dir);
     }
 }
