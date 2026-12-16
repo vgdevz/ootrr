@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="slate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Race lobbies · OOTRR</title>
+  <script>
+    // The theme picked on the generator page (same site, same storage), before anything paints.
+    try {
+      var t = localStorage.getItem("ootrr.theme");
+      document.documentElement.dataset.theme = t === "hyrule" || t === "system" ? t : "slate";
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#">OOTRR <span>Race lobbies</span></a>
+    <nav>
+      <a href="../">Seed generator</a>
+      <a href="https://racetime.gg" target="_blank" rel="noopener">racetime.gg</a>
+      <select id="theme" aria-label="Theme">
+        <option value="slate">Slate</option>
+        <option value="hyrule">Hyrule</option>
+        <option value="system">System</option>
+      </select>
+    </nav>
+  </header>
+  <main id="app">
+    <p class="muted">Loading…</p>
+  </main>
+  <noscript><p class="notice">This page needs JavaScript.</p></noscript>
+</body>
+</html>
