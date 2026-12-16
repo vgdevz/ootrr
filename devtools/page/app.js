@@ -876,8 +876,8 @@ function select(i) {
       bd.addEventListener("click", () => window.DevTools.openData("placements", r.h || r.n));
       nav.append(bd);
     } else if (r.h && (r.groups || []).length) {
-      const bd = el("button", { className: "dt-linkbtn", textContent: "Data: AiGroups" });
-      bd.addEventListener("click", () => window.DevTools.openData("groups", S.map ? S.map.name : ""));
+      const bd = el("button", { className: "dt-linkbtn", textContent: "RomFS: AiGroups" });
+      bd.addEventListener("click", () => window.DevTools.openRomfs("groups", S.map ? S.map.name : ""));
       nav.append(bd);
     }
     if (nav.childNodes.length) $("card").querySelector(".row").after(nav);

@@ -8,10 +8,12 @@ pub const SCHEMA_VERSION: u32 = 1;
 /// ins gave one extra item, the trade items stayed) turns 171 on instead
 /// (crate::open_world::trade_shuffle::merge_old). 52 (Gold Skulltulas with confident or pooled
 /// matches) became 220 (crate::slice::skulls::merge_old). 153 (More owl rides) is gone and always off.
-pub const RETIRED: [(u16, &str); 16] = [
+pub const RETIRED: [(u16, &str); 18] = [
     (crate::difficulty::ENCOUNTERS_NUM, crate::difficulty::ENCOUNTERS),
     (crate::difficulty::ZORA_AMBUSH_NUM, crate::difficulty::ZORA_AMBUSH),
     (crate::difficulty::BEAN_PITCH_NUM, crate::difficulty::BEAN_PITCH),
+    (crate::difficulty::SIZES_NUM, crate::difficulty::SIZES),
+    (crate::difficulty::SIZES_HEALTH_NUM, crate::difficulty::SIZES_HEALTH),
     crate::open_world::trade_shuffle::OLD,
     crate::slice::skulls::OLD,
     (crate::qol::owl::NUM, crate::qol::owl::SETTING),
@@ -213,78 +215,78 @@ fn starting_songs() -> Setting {
 fn difficulty() -> Vec<Setting> {
     use crate::difficulty as d;
     vec![
-        Setting::number(d::HEALTH_NUM, d::HEALTH, "difficulty", "Enemy health", d::NORMAL, d::HEALTH_RANGE.0, d::HEALTH_RANGE.1)
+        Setting::number(d::HEALTH_NUM, d::HEALTH, "difficulty", "Enemy Health", d::NORMAL, d::HEALTH_RANGE.0, d::HEALTH_RANGE.1)
             .multiplier(d::STAT_STEP, d::NORMAL)
-            .min_label("Insta-kill")
-            .tip("Enemy and boss health, from 0.5x to 5x. The lowest stop, Insta-kill, sets every enemy and boss to 1 health."),
-        Setting::number(d::DAMAGE_NUM, d::DAMAGE, "difficulty", "Enemy damage", d::NORMAL, d::STAT_RANGE.0, d::STAT_RANGE.1)
+            .min_label("Insta-Kill")
+            .tip("Enemy and boss health, from 0.5x to 5x. Insta-Kill sets every enemy and boss to 1 health."),
+        Setting::number(d::DAMAGE_NUM, d::DAMAGE, "difficulty", "Enemy Damage", d::NORMAL, d::STAT_RANGE.0, d::STAT_RANGE.1)
             .multiplier(d::STAT_STEP, d::NORMAL)
-            .tip("How hard enemies hit, from 0.5x to 5x."),
-        Setting::choice(d::HURT_NUM, d::HURT, "difficulty", "Damage Link takes", "normal")
+            .tip("How hard enemies hit, including grabs, from 0.5x to 5x. Untested in game."),
+        Setting::choice(d::HURT_NUM, d::HURT, "difficulty", "Damage Link Takes", "normal")
             .opt("normal", "Normal", "Usual damage.")
             .opt("double", "Double", "Twice the damage.")
             .opt("quadruple", "Quadruple", "Four times the damage.")
-            .opt("one_hit", "One hit kills", "Any hit kills. A bottled fairy still saves you.")
-            .opt("god", "God mode", "No damage and no knockback from enemy hits, grabs and falls.")
-            .tip("How much damage Link takes. God mode takes none and doesn't knock Link back. Stacks with Enemy damage."),
-        Setting::number(d::SPEED_NUM, d::SPEED, "difficulty", "Enemy speed", d::NORMAL, d::SPEED_RANGE.0, d::SPEED_RANGE.1)
+            .opt("one_hit", "One-Hit Kills", "Any hit kills. A bottled fairy still saves you.")
+            .opt("god", "God Mode", "No damage or knockback from hits, grabs or falls.")
+            .tip("How much damage Link takes. God Mode prevents all damage and knockback. Stacks with Enemy Damage."),
+        Setting::number(d::SPEED_NUM, d::SPEED, "difficulty", "Enemy Speed", d::NORMAL, d::SPEED_RANGE.0, d::SPEED_RANGE.1)
             .multiplier(d::SPEED_STEP, d::NORMAL)
-            .tip("How fast enemies move, from 0.75x to 2x. Most enemies ignore it so far."),
-        Setting::toggle(d::REGEN_NUM, d::REGEN, "difficulty", "Enemies regen health", false)
+            .tip("How fast most enemies move and attack, from 0.75x to 2x. Bosses and minibosses keep their usual speed. Untested in game."),
+        Setting::toggle(d::REGEN_NUM, d::REGEN, "difficulty", "Enemy Health Regen", false)
             .tip("Enemies heal if you stop hitting them."),
-        Setting::toggle(d::BACKUP_NUM, d::BACKUP, "difficulty", "Enemies call for backup", false)
+        Setting::toggle(d::BACKUP_NUM, d::BACKUP, "difficulty", "Enemy Backup", false)
             .tip("An enemy you fight too long calls in one weaker helper."),
-        Setting::toggle(d::NO_HEARTS_NUM, d::NO_HEARTS, "difficulty", "No heart drops", false)
+        Setting::toggle(d::NO_HEARTS_NUM, d::NO_HEARTS, "difficulty", "No Heart Drops", false)
             .tip("Enemies, pots and grass never drop hearts."),
-        Setting::toggle(d::NO_FAIRIES_NUM, d::NO_FAIRIES, "difficulty", "No gossip fairies", false)
+        Setting::toggle(d::NO_FAIRIES_NUM, d::NO_FAIRIES, "difficulty", "No Gossip Fairies", false)
             .tip("Gossip stones don't give fairies."),
-        Setting::toggle(d::NO_AMMO_NUM, d::NO_AMMO, "difficulty", "Limited ammo", false)
-            .tip("Enemies, pots and grass never drop ammo, except in some boss fights."),
-        Setting::toggle(d::LOSE_HEART_NUM, d::LOSE_HEART, "difficulty", "Lose heart on death", false)
+        Setting::toggle(d::NO_AMMO_NUM, d::NO_AMMO, "difficulty", "Limited Ammo", false)
+            .tip("Enemies, pots and grass never drop ammo, including Deku Sticks, Deku Nuts and Bombchus. Boss fights still drop ammo. Untested in game."),
+        Setting::toggle(d::LOSE_HEART_NUM, d::LOSE_HEART, "difficulty", "Lose Heart on Death", false)
             .tip("Each game over costs a heart container, down to three."),
-        Setting::toggle(d::NO_BOTTLES_NUM, d::NO_BOTTLES, "difficulty", "No bottles during combat", false)
-            .tip("No bottles during battles or boss fights. A bottled fairy still revives you."),
-        Setting::toggle(d::NO_TARGET_NUM, d::NO_TARGET, "difficulty", "No Z-targeting", false)
+        Setting::toggle(d::NO_BOTTLES_NUM, d::NO_BOTTLES, "difficulty", "No Bottles in Combat", false)
+            .tip("Bottles stay shut during battles and boss fights: potions, milk, fish, bugs, Blue Fire, Poes, Ruto's Letter and fairies you let out by hand. Catching things and bottled fairies that revive you still work. Needs Battle Music on."),
+        Setting::toggle(d::NO_TARGET_NUM, d::NO_TARGET, "difficulty", "No Z-Targeting", false)
             .tip("You can't lock on to enemies."),
-        Setting::toggle(d::NO_DUPES_NUM, d::NO_DUPES, "difficulty", "No dupe items", false)
+        Setting::toggle(d::NO_DUPES_NUM, d::NO_DUPES, "difficulty", "No Duplicate Bottle Items", false)
             .tip("Two bottles can't hold the same thing."),
-        Setting::number(d::MORE_NUM, d::MORE, "difficulty", "More enemies", d::NORMAL, d::MORE_RANGE.0, d::MORE_RANGE.1)
+        Setting::number(d::MORE_NUM, d::MORE, "difficulty", "More Enemies", d::NORMAL, d::MORE_RANGE.0, d::MORE_RANGE.1)
             .multiplier(d::MORE_STEP, d::NORMAL)
-            .tip("More enemies in each area, up to 10x, adding extra enemy spots (all at 10x). With Random enemies on, extra enemies can be any kind that fits. Towns and boss rooms get none. Above 1x, about 1 in 4 broken pots and grass tufts holds one."),
-        Setting::toggle(d::RESPAWN_NUM, d::RESPAWN, "difficulty", "Enemies respawn sooner", false)
+            .tip("More enemies in each area, up to 10x, including special encounters and enemies hiding in pots and grass. Towns and boss rooms stay unchanged. With Random Enemies, extras are also randomized. Untested in game."),
+        Setting::toggle(d::RESPAWN_NUM, d::RESPAWN, "difficulty", "Fast Enemy Respawn", false)
             .tip("Beaten enemies come back when you leave a room and return."),
-        Setting::toggle(d::MINIBOSSES_NUM, d::MINIBOSSES, "difficulty", "Bosses spawn minibosses", false)
+        Setting::toggle(d::MINIBOSSES_NUM, d::MINIBOSSES, "difficulty", "Minibosses in Boss Fights", false)
             .tip("A Stalfos or Dinolfos joins some boss fights. Only tested with Gohma and Phantom Ganon."),
-        Setting::toggle(d::MINIONS_NUM, d::MINIONS, "difficulty", "Bosses spawn minions", false)
-            .tip("Bosses bring Keese, Biri or Baby Dodongos. Only tested with Gohma and Phantom Ganon."),
-        Setting::toggle(d::GATES_NUM, d::GATES, "difficulty", "Enemies block the way", false)
+        Setting::toggle(d::MINIONS_NUM, d::MINIONS, "difficulty", "Minions in Boss Fights", false)
+            .tip("Bosses bring Keese, Biris or Baby Dodongos into the fight. Untested in game."),
+        Setting::toggle(d::GATES_NUM, d::GATES, "difficulty", "Enemy Gates", false)
             .tip("Barriers block narrow paths until you beat their guards. Off with shuffled entrances."),
         Setting::toggle(d::CUCCO_NUM, d::CUCCO, "difficulty", "Short-Tempered Cuccos", false)
             .tip("Hit any Cucco once and the whole flock attacks."),
-        Setting::toggle(d::BOWLING_NUM, d::BOWLING, "difficulty", "Unbreakable Bombchu Bowling grass", false)
+        Setting::toggle(d::BOWLING_NUM, d::BOWLING, "difficulty", "Unbreakable Bombchu Bowling Grass", false)
             .tip("Bombchu Bowling grass can't be broken."),
-        Setting::toggle(d::TALON_NUM, d::TALON, "difficulty", "Harder cucco game at Lon Lon Ranch", false)
+        Setting::toggle(d::TALON_NUM, d::TALON, "difficulty", "Harder Talon's Cucco Game", false)
             .tip("Talon's cucco game has more cuccos and only 20 seconds."),
-        Setting::toggle(d::FIREBALLS_NUM, d::FIREBALLS, "difficulty", "Fireball storms", false)
+        Setting::toggle(d::FIREBALLS_NUM, d::FIREBALLS, "difficulty", "Fireball Storms", false)
             .tip("Fireballs rain down in parts of Hyrule Field, the desert, Death Mountain Trail and the castle garden."),
-        Setting::toggle(d::SPAWN_COMBO_NUM, d::SPAWN_COMBO, "difficulty", "Spawn enemies (sticks + D-pad)", false)
+        Setting::toggle(d::SPAWN_COMBO_NUM, d::SPAWN_COMBO, "difficulty", "Enemy Spawn Combo", false)
             .tip("Hold both sticks in and press D-pad Down to spawn a random enemy, or Up for the same kind again."),
-        Setting::toggle(d::VOLVAGIA_NUM, d::VOLVAGIA, "difficulty", "Volvagia roams Hyrule Field (Functional WIP)", false)
-            .tip("As an adult, Volvagia roams Hyrule Field, dives away when beaten, and drops a purple rupee. She returns each time you come back. Experimental."),
-        Setting::toggle(d::MEGA_LIKE_NUM, d::MEGA_LIKE, "difficulty", "Shield-eating mega Like Likes", false)
-            .tip("Three giant Like Likes in Kokiri Forest eat your shield. A swallow deals no damage."),
-        Setting::toggle(d::FUSES_NUM, d::FUSES, "difficulty", "Random fuses", false)
+        Setting::toggle(d::VOLVAGIA_NUM, d::VOLVAGIA, "difficulty", "Volvagia Roams Hyrule Field", false)
+            .tip("As an adult, Volvagia roams Hyrule Field and drops a Purple Rupee when beaten. She returns each visit until defeated in the Fire Temple. Untested in game."),
+        Setting::toggle(d::MEGA_LIKE_NUM, d::MEGA_LIKE, "difficulty", "Shield-Storage Like Likes", false)
+            .tip("Friendly Like Likes near the Deku Tree store your shield for a shieldless run. Beat one to get your shield back. Untested in game."),
+        Setting::toggle(d::FUSES_NUM, d::FUSES, "difficulty", "Random Fuses", false)
             .tip("Bombs, Bombchus and lit Deku Sticks get random fuse times."),
-        Setting::choice(d::timers::NUM, d::timers::SETTING, "difficulty", "Shorter timers", "off")
-            .tip("Timed switches and torches give you less time, but enough to finish each puzzle. The Gerudo Training Ground eye switch is left alone.")
+        Setting::choice(d::timers::NUM, d::timers::SETTING, "difficulty", "Shorter Timers", "off")
+            .tip("Timed switches and torches give you less time.")
             .opt("off", "Off", "Usual time.")
-            .opt("three_quarters", "75%", "Three quarters of the time, or the puzzle's minimum if more.")
-            .opt("half", "50%", "Half for torches; switches get the puzzle's minimum."),
-        Setting::choice(d::RANDOMIZER_NUM, d::RANDOMIZER, "difficulty", "Random enemies", "off")
-            .tip("Foes across Hyrule trade places with other kinds, chosen as you wish. Experimental.")
-            .opt("off", "Off", "Every foe stays where it belongs.")
+            .opt("three_quarters", "75%", "Three quarters of the usual time.")
+            .opt("half", "50%", "Half the usual time."),
+        Setting::choice(d::RANDOMIZER_NUM, d::RANDOMIZER, "difficulty", "Random Enemies", "off")
+            .tip("Enemies across Hyrule are swapped for other enemies. The logic counts on items that can beat them in rooms that require a kill. Untested in game.")
+            .opt("off", "Off", "Usual enemies.")
             .wire_code(0)
-            .old_opt("ground", "Pure Random", "Every kind of foe is just as likely to cross your path.")
+            .old_opt("ground", "Pure Random", "Every enemy is equally likely to appear.")
             .wire_code(1)
             .old_opt("any", "Any kind", "Walkers can also become fliers, and fliers walkers where there is floor below. Rooms that lock their doors or count their enemies, and places the logic needs, keep their enemies.")
             .wire_code(2)
@@ -296,35 +298,30 @@ fn difficulty() -> Vec<Setting> {
             .wire_code(5)
             .old_opt("even", "Even", "The same as Pure Random.")
             .wire_code(6)
-            .opt("very_easy", "Very Easy", "Weak foes fill Hyrule, and fearsome ones are rarest of all.")
+            .opt("very_easy", "Very Easy", "Mostly weak enemies, with tough ones very rare.")
             .wire_code(12)
-            .opt("easy", "Easy", "Weaker foes appear more often, and fearsome ones are rare.")
+            .opt("easy", "Easy", "Weak enemies appear more often and tough ones are rare.")
             .wire_code(8)
-            .opt("shuffle", "Shuffle", "Foes across Hyrule trade places, keeping the same count of each kind.")
+            .opt("shuffle", "Shuffle", "Enemies trade places while keeping the same count of each enemy.")
             .wire_code(7)
-            .opt("hard", "Hard", "Tougher foes appear more often than in Easy.")
+            .opt("hard", "Hard", "Tough enemies appear more often than usual.")
             .wire_code(10)
-            .opt("very_hard", "Very Hard", "Hyrule is filled with the fiercest foes.")
+            .opt("very_hard", "Very Hard", "Mostly tough enemies, with weak ones very rare.")
             .wire_code(11)
-            .opt("random", "Pure Random", "Every kind of foe is just as likely to cross your path.")
+            .opt("random", "Pure Random", "Every enemy is equally likely to appear.")
             .wire_code(9),
         crate::enemy_rando::data::SOULS.iter().fold(
-            Setting::multi(d::GROUPS_NUM, d::GROUPS, "difficulty", "Enemy kinds")
-                .tip("Choose which enemy families can appear when Random enemies, Extra enemies, or Enemy gates is on."),
+            Setting::multi(d::GROUPS_NUM, d::GROUPS, "difficulty", "Allowed Enemies")
+                .tip("Which enemies can appear with Random Enemies, More Enemies or Enemy Gates."),
             |s: Setting, &(id, label, tip): &(&str, &str, &str)| s.opt(id, label, tip),
         )
         .all_ticked(),
-        Setting::toggle(d::MINIBOSSES_ANYWHERE_NUM, d::MINIBOSSES_ANYWHERE, "difficulty", "Minibosses anywhere", false)
-            .tip("Minibosses and ordinary foes can trade places. When off, miniboss fights only swap with other minibosses. Untested in game.")
+        Setting::toggle(d::MINIBOSSES_ANYWHERE_NUM, d::MINIBOSSES_ANYWHERE, "difficulty", "Minibosses Anywhere", false)
+            .tip("Minibosses can trade places with regular enemies. When off, minibosses only swap with other minibosses. Untested in game.")
             .when_not(d::RANDOMIZER, "off"),
-        Setting::choice(d::SIZES_NUM, d::SIZES, "difficulty", "Random enemy sizes (not working yet)", "off")
-            .opt("off", "Off", "Usual size.")
-            .opt("mild", "Mild", "0.75x to 1.5x.")
-            .opt("wild", "Wild", "0.5x to 2.5x.")
-            .tip("Enemies get random sizes. Not working yet."),
-        Setting::toggle(d::SIZES_HEALTH_NUM, d::SIZES_HEALTH, "difficulty", "Health follows size (not working yet)", false)
-            .tip("Bigger enemies get more health. Not working yet."),
-        Setting::toggle(d::FAIRY_HELPS_NUM, d::FAIRY_HELPS, "difficulty", "Fairies help enemies too", false)
+        Setting::toggle(d::RANDOM_SIZES_NUM, d::RANDOM_SIZES, "difficulty", "Random Enemy Sizes", false)
+            .tip("Enemies appear in five sizes from tiny to giant. Smaller enemies are faster and bigger ones are tougher. Untested in game."),
+        Setting::toggle(d::FAIRY_HELPS_NUM, d::FAIRY_HELPS, "difficulty", "Fairies Heal Enemies", false)
             .tip("Using a fairy heals every awake enemy and boss too."),
         Setting::toggle(d::ONE_HIT_NUM, d::ONE_HIT, "difficulty", "One-hit bosses", false)
             .tip("For testing. Every boss has 1 health, so one hit wins the fight."),
@@ -596,7 +593,7 @@ pub fn build() -> Schema {
     );
     s.push(
         Setting::number(33, "triforce_count_per_world", "goal", "Triforce pieces in the pool", 30, 1, crate::triforce::MAX_SETTING)
-            .tip("How many Triforce pieces are placed in the world.")
+            .tip("How many Triforce pieces are placed in the world, spread evenly from early to late.")
             .when_on("triforce_hunt")
             .needs_text("Win Condition as Triforce Hunt"),
     );
@@ -691,8 +688,8 @@ pub fn build() -> Schema {
     s.push(
         Setting::choice(crate::enemy_souls::MODE_NUM, crate::enemy_souls::MODE_SETTING, "shuffle", "Enemy Soul Grouping", crate::enemy_souls::MODE_ENEMIES)
             .tip(crate::enemy_souls::MODE_TIP)
-            .opt(crate::enemy_souls::MODE_ENEMIES, "By Enemy (39)", "Each of the 39 enemy families has its own soul.")
-            .opt(crate::enemy_souls::MODE_REGIONAL, "By Region (32)", "Each dungeon and overworld area has one soul for all enemies there.")
+            .opt(crate::enemy_souls::MODE_ENEMIES, "By Enemy (39)", "One soul for each of the 39 enemy groups.")
+            .opt(crate::enemy_souls::MODE_REGIONAL, "By Region (32)", "One soul for all enemies in each dungeon or overworld area.")
             .dep(crate::enemy_souls::SETTING, super::model::Cond::Is(Value::Bool(true))),
     );
     s.push(
@@ -959,6 +956,8 @@ pub fn build() -> Schema {
     s.push(Setting::toggle(crate::full_wallet::NUM, crate::full_wallet::SETTING, "world", "Full Wallets", false).tip("Wallets start full, and every wallet upgrade comes full."));
     s.push(Setting::toggle(crate::arrow_gimmicks::BLUE_NUM, crate::arrow_gimmicks::BLUE, "world", "Blue Fire Arrows", false).tip("Ice Arrows melt red ice like Blue Fire, in the Ice Cavern, on King Zora and in the Ganon's Castle water trial. The logic counts on it, so Ice Arrows may be needed to progress. Experimental."));
     s.push(Setting::toggle(crate::arrow_gimmicks::SUN_NUM, crate::arrow_gimmicks::SUN, "world", "Sunlight Arrows", false).tip("A Light Arrow lights a sun switch like sunlight from the Mirror Shield, in the Spirit Temple and the Ganon's Castle spirit trial. The logic counts on it, so Light Arrows may be needed to progress. Experimental."));
+    s.push(Setting::toggle(crate::enhanced_camera::NUM, crate::enhanced_camera::SETTING, "world", "Enhanced Camera", false).tip(crate::enhanced_camera::TIP));
+    s.push(where_checks(Setting::choice(crate::enemy_insanity::plan::NUM, crate::enemy_insanity::plan::SETTING, "shuffle", "Shuffle Enemy Items", "off").tip(crate::enemy_insanity::plan::TIP)));
     s.sort_by_key(|x| x.num);
     Schema {
         version: SCHEMA_VERSION,
@@ -968,7 +967,7 @@ pub fn build() -> Schema {
             group("keys", "Keys", "Where dungeon keys and maps can appear."),
             group("goal", "Goals", "What you need to do to finish the game."),
             group("starting", "Starting items", "What you begin the game with."),
-            group("difficulty", "Difficulty", "How hard enemies hit and how much help the game hands out."),
+            group("difficulty", "Difficulty", "How hard enemies are and how much help you get."),
         ],
         settings: s,
     }
@@ -1055,5 +1054,40 @@ mod tests {
         let s: &Setting = schema().get("shuffle_scrubs_b").unwrap();
         assert!(!s.tip.contains("Lost Woods") && !s.tip.contains("Jabu"), "{}", s.tip);
         assert!(!s.tip.contains("rupees") && !s.tip.contains("20") && !s.tip.contains("30"), "{}", s.tip);
+    }
+
+    #[test]
+    fn no_bottles_in_combat_tip_notes_catching_fairy_revives_and_battle_music() {
+        let s: &Setting = schema().get(crate::difficulty::NO_BOTTLES).unwrap();
+        let t: &str = s.tip.as_str();
+        for w in ["potions", "milk", "fish", "bugs", "Blue Fire", "Poes", "Ruto's Letter", "let out by hand"] {
+            assert!(t.contains(w), "{w}: {t}");
+        }
+        assert!(t.contains("Catching things"), "{t}");
+        assert!(t.contains("bottled fairies that revive you still work"), "{t}");
+        assert!(t.contains("Needs Battle Music on."), "{t}");
+        assert!(!t.contains("Untested in game."), "{t}");
+        assert!(!t.contains(';') && !t.contains('\u{2014}'), "{t}");
+    }
+
+    #[test]
+    fn no_ammo_drops_tip_notes_baba_bombchus_and_puzzle_supplies() {
+        let s: &Setting = schema().get(crate::difficulty::NO_AMMO).unwrap();
+        let t: &str = s.tip.as_str();
+        assert!(t.contains("Deku Sticks"), "{t}");
+        assert!(t.contains("Bombchus"), "{t}");
+        assert!(t.contains("Boss fights"), "{t}");
+        assert!(t.contains("Untested in game."), "{t}");
+        assert!(!t.contains(';') && !t.contains('\u{2014}'), "{t}");
+    }
+
+    #[test]
+    fn more_enemies_tip_notes_special_encounters_and_has_no_banned_punctuation() {
+        let s: &Setting = schema().get(crate::difficulty::MORE).unwrap();
+        let t: &str = s.tip.as_str();
+        assert!(t.contains("special encounters"), "{t}");
+        assert!(t.contains("10x"), "{t}");
+        assert!(t.contains("Untested in game."), "{t}");
+        assert!(!t.contains(';') && !t.contains('\u{2014}'), "{t}");
     }
 }

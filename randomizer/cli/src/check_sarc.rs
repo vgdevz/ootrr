@@ -77,5 +77,5 @@ pub fn run(a: &[String]) -> Res<()> {
         println!("  {m}");
     }
     println!("elapsed: {:.1}s", t0.elapsed().as_secs_f32());
-    Ok(())
+    crate::failures::none(bad.len(), "files failed the sarc check")
 }

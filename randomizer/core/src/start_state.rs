@@ -5,6 +5,7 @@
 //! the skipped story, and these actions are spliced into the opening event flow right after the
 //! game's own first quest step. They use the same flow actions the game's cutscenes use.
 
+use crate::bfevfl::idx;
 use crate::bfevfl::{Actor, Cont, Event, Flow, Kind, Val};
 use crate::error::{Error, Res};
 
@@ -394,13 +395,6 @@ fn flag(v: bool) -> Val {
 
 fn item(k: &str, v: Val) -> (String, Val) {
     (k.to_string(), v)
-}
-
-fn idx(n: usize) -> Res<u16> {
-    if n >= NONE as usize {
-        return Err(Error::Format("start state: too many entries in the flow"));
-    }
-    Ok(n as u16)
 }
 
 /// The actor and action indexes for `action` on `actor`, adding either when the flow lacks it.

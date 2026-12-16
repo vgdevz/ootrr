@@ -55,10 +55,7 @@ pub fn patch(b: &mut Bf, step: &str) -> Res<usize> {
 fn edit_raw(raw: &[u8], step: &str) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     patch(&mut b, step)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("opening: the patched flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 

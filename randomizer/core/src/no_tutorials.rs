@@ -91,10 +91,7 @@ pub fn stage(rf: &mut Romfs) -> Res<Out> {
     staging::rewrite(rf, FILE, |raw| {
         let mut b: Bf = Bf::parse(raw)?;
         patch(&mut b)?;
-        let out: Vec<u8> = b.write()?;
-        if Bf::parse(&out)? != b {
-            return Err(Error::Format("no tutorials: the patched flow does not parse back"));
-        }
+        let out: Vec<u8> = b.write_checked()?;
         Ok(out)
     })
 }

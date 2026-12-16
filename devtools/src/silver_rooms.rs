@@ -1102,6 +1102,7 @@ pub fn edit(p: &P, gates_path: &P, j: &Json) -> Hr<Json> {
     let op: &str = body::text(j, "op")?;
     let version: &str = body::text(j, "version")?;
     let given: Option<&str> = body::opt_text(j, "rev")?;
+    let _g: std::sync::MutexGuard<'static, ()> = crate::data_lock::hold();
     let d: Doc = read(p)?;
     note_doc(p, &d);
     let stale: bool = version != version_of(&d);
@@ -1507,6 +1508,15 @@ mod tests {
         assert_eq!(st_ru, 400, "{ru_j}");
         assert!(ru_j.get("errors").and_then(Json::as_arr).is_some_and(|e| !e.is_empty()), "{ru_j}");
 
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_room_edit_waits_for_the_data_lock() {
+        let d: PB = tmp_dir("lock", None, "{}");
+        let e: PB = d.clone();
+        let f: Fail = crate::data_lock::waits(move || ask(&e, r#"{"op":"delete","version":"x","key":"M/none"}"#)).unwrap_err();
+        assert_eq!(f.status, 409, "{}", f.msg);
         fs::remove_dir_all(&d).unwrap();
     }
 }

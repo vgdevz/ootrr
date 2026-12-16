@@ -124,7 +124,7 @@ mod tests {
             (1, "Fire Temple Big Lava Room Lower Left Jail Chest"),
             (3, "Fire Temple Elevator Room"),
             (4, "Fire Temple Eye Switch Door Chest"),
-            (5, "Fire Temple Fire and Boulder Maze Outside Jail Chest"),
+            (5, "Fire Temple Fire and Boulder Maze Outter Jail Chest"),
             (6, "Fire Temple Flame Maze Far Side"),
             (7, "Fire Temple Megaton Hammer Chest"),
             (8, "Fire Temple Boss Key Chest"),
@@ -147,7 +147,7 @@ mod tests {
         ("Fire Temple Big Lava Room Lower Left Jail Chest", "Small Key (Fire Temple)"),
         ("Fire Temple Boulder Maze Lower Right Jail Chest", "Small Key (Fire Temple)"),
         ("Fire Temple Boulder Maze Lower Left Jail Chest", "Map (Fire Temple)"),
-        ("Fire Temple Fire and Boulder Maze Outside Jail Chest", "Small Key (Fire Temple)"),
+        ("Fire Temple Fire and Boulder Maze Outter Jail Chest", "Small Key (Fire Temple)"),
     ];
 
     #[test]

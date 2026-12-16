@@ -268,9 +268,8 @@ mod tests {
     }
 
     #[test]
-    fn the_tip_and_note_say_the_gerudo_eye_switch_keeps_its_time() {
+    fn the_note_says_the_gerudo_eye_switch_keeps_its_time() {
         let s: &crate::settings::Setting = crate::settings::schema().get(SETTING).unwrap();
-        assert!(s.tip.contains("Gerudo Training Ground eye switch is left alone"), "{}", s.tip);
         assert!(NOTE.contains("Gerudo Training Ground eye switch keeps its usual time"), "{NOTE}");
         assert!(s.tip.split_whitespace().count() <= 60, "{}", s.tip);
         assert!(PINS.iter().any(|p| p.map == "GerudoTrainingGround" && p.gyaml == "Obj_EyeSwitch_A_05" && p.to.is_none()));

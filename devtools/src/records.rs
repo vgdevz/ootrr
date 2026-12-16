@@ -392,6 +392,7 @@ pub fn batch(p: &P, k: Kind, j: &Json) -> Hr<Json> {
     }
     let version: &str = body::text(j, "version")?;
     let ops: &[Json] = j.get("ops").and_then(Json::as_arr).ok_or_else(|| Fail::bad("ops must be a list of add and delete edits"))?;
+    let _g: std::sync::MutexGuard<'static, ()> = crate::data_lock::hold();
     let d: Doc = read(p, k)?;
     if !canonical(&d) {
         return Err(Fail::new(422, &format!("the {} file is not laid out the way this program writes it, so a batch edit would rewrite all of it; nothing was changed", k.plural)));
@@ -478,6 +479,7 @@ pub fn edit(p: &P, k: Kind, j: &Json) -> Hr<Json> {
     }
     let version: &str = body::text(j, "version")?;
     let given: Option<&str> = body::opt_text(j, "rev")?;
+    let _g: std::sync::MutexGuard<'static, ()> = crate::data_lock::hold();
     let d: Doc = read(p, k)?;
     let stale: bool = version != hash(d.text.as_bytes());
     let noun: &str = k.noun;

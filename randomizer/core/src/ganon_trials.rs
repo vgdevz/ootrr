@@ -129,8 +129,7 @@ impl Trials {
         if !self.some() {
             return Ok(());
         }
-        let have = |p: &str| -> Option<Vec<u8>> { std::fs::read(p.split('/').fold(work.to_path_buf(), |a, s| a.join(s))).ok() };
-        more.push(crate::qol::edit_zs(rf, &have, FLOW_FILE, flow_bytes)?);
+        more.push(crate::staging::with_staged(work, |have| crate::qol::edit_zs(rf, have, FLOW_FILE, flow_bytes))?);
         Ok(())
     }
 }
@@ -154,10 +153,7 @@ pub fn patch_flow(b: &mut Bf) -> Res<()> {
 pub fn flow_bytes(raw: &[u8]) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     patch_flow(&mut b)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("ganon trials: the patched flow does not parse back"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 

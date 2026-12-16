@@ -75,7 +75,10 @@
             "Jabu Jabus Belly Barinade Pot 3": "True",
             "Jabu Jabus Belly Barinade Pot 4": "True",
             "Jabu Jabus Belly Barinade Pot 5": "True",
-            "Jabu Jabus Belly Barinade Pot 6": "True"
+            "Jabu Jabus Belly Barinade Pot 6": "True",
+            "Jabu Jabus Belly Before Barinade Pot 1": "True",
+            "Jabu Jabus Belly Before Barinade Pot 2": "True",
+            "Jabu Jabus Belly Before Barinade Pot 3": "True"
         },
         "exits": {
             "Jabu Jabus Belly Before Boss": "False",
@@ -189,7 +192,10 @@
         },
         "locations": {
             "Shadow Temple Bongo Bongo Heart": "'Defeat Bongo Bongo'",
-            "Bongo Bongo": "'Defeat Bongo Bongo'"
+            "Bongo Bongo": "'Defeat Bongo Bongo'",
+            "Shadow Temple Boss Room Pot 1": "True",
+            "Shadow Temple Boss Room Pot 2": "True",
+            "Shadow Temple Boss Room Pot 3": "True"
         },
         "exits": {
             "Shadow Temple Before Boss": "False",

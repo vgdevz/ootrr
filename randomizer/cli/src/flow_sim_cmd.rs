@@ -310,9 +310,10 @@ pub fn run(a: &[String]) -> Res<()> {
     }
     if !c.expect.is_empty() {
         println!("expectations: {} checked, {} violated", c.expect.len(), bad.len());
-        for b in bad.drain(..) {
+        for b in &bad {
             println!("  VIOLATED {b}");
         }
+        return crate::failures::none(bad.len(), "expectations violated");
     }
     Ok(())
 }

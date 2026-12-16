@@ -1,9 +1,10 @@
+use crate::bfevfl::idx16;
 use std::collections::{BTreeMap as BM, BTreeSet as BS};
 
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Bf, Cont, Entry, Flow, Kind as Ev, Val};
 use crate::byml::{Byml, Node};
-use crate::dungeon_credit::{action_slot, dungeon, flag, idx, key_dungeon, push, set_bool, skip_native_of, sound, talk, DROP, DUNGEONS, HOLDER, SET, TALK, TALKER};
+use crate::dungeon_credit::{action_slot, dungeon, flag, key_dungeon, push, set_bool, skip_native_of, sound, talk, DROP, DUNGEONS, HOLDER, SET, TALK, TALKER};
 use crate::dungeon_text::{compose, is_english, name, place_label, FILE, FILE_ID, NAMES, PLACES};
 use crate::error::{Error as E, Res};
 use crate::flow_locations::dict_id;
@@ -127,7 +128,7 @@ pub struct Grants {
     pub sweep: Vec<Kind>,
     pub credits: BM<u64, (Kind, &'static str)>,
     /// Chests whose dungeon item is credited after their story event instead
-    /// (crate::debug_names::stage_credit_chests): the sweep leaves them alone.
+    /// (crate::dungeon_credit::gets::stage_credit_chests): the sweep leaves them alone.
     pub wrapped: std::collections::BTreeSet<u64>,
 }
 
@@ -238,7 +239,7 @@ pub fn credit(f: &mut Flow, k: Kind, d: &str) -> Res<()> {
         .ok_or(E::Format("dungeon grant: the chest flow has no Success_ entry"))?;
     let (a, set): (u16, u16) = action_slot(f, HOLDER, SET)?;
     let (t, say): (u16, u16) = action_slot(f, TALKER, TALK)?;
-    let at: u16 = idx(f.events.len())?;
+    let at: u16 = idx16(f.events.len())?;
     push(f, Ev::Action { next: at + 1, actor: a, act: set, params: Some(set_bool(flag(d, k.member()))) })?;
     push(f, give(at + 2, k.actor()))?;
     push(f, Ev::Action { next: NONE, actor: t, act: say, params: Some(talk(message_id(k, d))) })?;
@@ -276,10 +277,7 @@ fn flow_file(raw: &[u8], skip: &[Kind], used: &BS<(Kind, &'static str)>) -> Res<
     let mut b: Bf = Bf::parse(raw)?;
     let f: &mut Flow = b.flows.first_mut().ok_or(E::Format("dungeon grant: the flow file has no flow"))?;
     edit_flow(f, skip, used)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(E::Format("dungeon grant: the written flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 

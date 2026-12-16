@@ -331,7 +331,46 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 #sheet { display: none; position: absolute; inset: 40px 44px 30px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow: auto; z-index: 5; }
 #sheet a { color: var(--hot); cursor: pointer; }
 
-#panel-graph { display: none; flex: 1; min-height: 0; flex-direction: column; }
+#panel-romfs, #panel-actor-mod { display: none; flex: 1; min-height: 0; flex-direction: column; background: var(--bg); }
+.sub-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 7px 12px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
+.sub-tabs { display: flex; gap: 4px; }
+#panel-graph { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+#panel-groups { display: none; flex: 1; min-height: 0; flex-direction: column; }
+#rg-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 7px 12px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
+#rg-q { width: 260px; max-width: 100%; }
+#rg-src-wrap { margin-left: auto; }
+#rg-sources { display: flex; gap: 5px; align-items: center; }
+#rg-status { color: var(--soft); font-size: 12px; }
+#rg-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 5px 12px; background: #181c24; border-bottom: 1px solid var(--line); flex: none; }
+#rg-table { flex: 1; min-height: 0; overflow: auto; }
+#sc-panel { display: none; flex: 1; min-height: 0; overflow: auto; padding: 14px; flex-direction: column; gap: 12px; }
+#actor-mod-live { margin-left: auto; }
+.sz-wrap { width: 100%; max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.sz-banner { background: #2a2113; border: 1px solid var(--warn); border-left: 3px solid var(--warn); border-radius: 6px; padding: 9px 12px; font-size: 13px; }
+.sz-banner[hidden] { display: none; }
+.sz-cols { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.sz-pick #sc-q { flex: 1; min-width: 120px; }
+.sz-list { display: flex; flex-direction: column; gap: 3px; max-height: calc(100vh - 260px); min-height: 160px; overflow: auto; }
+.sz-item { border: 1px solid transparent; border-radius: 6px; padding: 5px 8px; cursor: pointer; }
+.sz-item:hover { border-color: var(--line); background: #1c222d; }
+.sz-item.on { border-color: var(--hot); background: #6aa0ff22; }
+.sz-item-head { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.sz-item-name { font-weight: 600; overflow-wrap: anywhere; }
+.sz-item-size { margin-left: auto; font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #cfe6ff; white-space: nowrap; }
+.sz-pill { font-size: 10.5px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--ok); color: var(--ok); white-space: nowrap; }
+.sz-editor { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sz-tier-name { width: 62px; display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.sz-num { width: 84px; }
+.sz-check { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.sz-table { border-collapse: collapse; font-size: 12px; width: 100%; }
+.sz-table th, .sz-table td { border: 1px solid var(--line); padding: 3px 8px; text-align: right; font-family: ui-monospace, Consolas, monospace; }
+.sz-table th:first-child, .sz-table td:first-child { text-align: left; font-family: inherit; color: var(--soft); }
+.sz-table th { color: var(--soft); font-weight: 600; background: #181c24; }
+.sz-notice { font-size: 12px; color: var(--soft); overflow-wrap: anywhere; }
+.sz-notice[hidden] { display: none; }
+.sz-notice.ok { color: var(--ok); }
+.sz-notice.bad { color: var(--warn); }
+@media (max-width: 860px) { .sz-cols { grid-template-columns: 1fr; } .sz-list { max-height: 260px; } }
 #graph-frame { width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
 
 #panel-data { display: none; flex: 1; min-height: 0; flex-direction: column; background: var(--bg); }
@@ -341,6 +380,15 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 #dt-src-wrap { margin-left: auto; }
 #dt-sources { display: flex; gap: 5px; align-items: center; }
 #dt-status { color: var(--soft); font-size: 12px; }
+#dt-goal-progress { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 7px 12px; background: #141820; border-bottom: 1px solid var(--line); flex: none; font-size: 12px; }
+#dt-goal-progress[hidden] { display: none; }
+.dt-gp-title { font-weight: 700; color: var(--text); white-space: nowrap; }
+.dt-gp-track { width: 150px; height: 8px; border-radius: 99px; background: #262c38; overflow: hidden; flex: none; }
+.dt-gp-fill { height: 100%; background: var(--ok); border-radius: 99px; }
+.dt-gp-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--soft); }
+.dt-gp-stat { white-space: nowrap; }
+.dt-gp-cli { margin-left: auto; font-size: 11px; color: var(--soft); white-space: nowrap; }
+.dt-gp-cli code { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--text); background: #202531; padding: 1px 5px; border-radius: 4px; }
 #dt-goalbar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 5px 12px; background: #181c24; border-bottom: 1px solid var(--line); flex: none; }
 .dt-chip { font-size: 11.5px; padding: 2px 9px; border-radius: 12px; background: #222834; border: 1px solid var(--line); color: var(--soft); }
 .dt-chip:hover { color: var(--text); border-color: var(--hot); }
@@ -383,7 +431,8 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .le-dhead button { margin-left: auto; }
 .le-dbody { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }
 .le-field { display: flex; flex-direction: column; gap: 3px; }
-.le-field input, .le-field select { width: 100%; }
+.le-field input, .le-field select, .le-field textarea, .cross-assoc textarea { width: 100%; }
+.le-reg-pick { display: flex; flex-direction: column; gap: 4px; }
 .le-chk { padding: 4px 0; font-weight: 600; color: var(--ok); }
 
 #cross-wrap { display: none; flex: 1; min-height: 0; flex-direction: column; }
@@ -445,7 +494,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 #fl-detail h3 { margin-top: 8px; }
 .fl-ref { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
 
-#panel-recolor { display: none; flex: 1; min-height: 0; overflow: auto; padding: 14px; background: var(--bg); flex-direction: column; gap: 12px; }
+#panel-recolor { display: flex; flex: 1; min-height: 0; overflow: auto; padding: 14px; background: var(--bg); flex-direction: column; gap: 12px; }
 .rc-wrap { width: 100%; max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 .rc-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .rc-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
@@ -1138,11 +1187,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
   <div id="tabs">
     <span class="brand">OOTRR DevTools</span>
     <button id="tab-map" class="on">Map</button>
-    <button id="tab-graph">Graph</button>
     <button id="tab-data">Data</button>
-    <button id="tab-flags">Flags</button>
     <button id="tab-logic">Logic</button>
-    <button id="tab-recolor" style="display:none">Recolor</button>
+    <button id="tab-actor-mod">Actor Modifier</button>
+    <button id="tab-romfs">RomFS</button>
     <button id="tab-settings">Settings</button>
   </div>
 
@@ -1246,17 +1294,16 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     </div>
   </div>
 
-  <div id="panel-graph"><iframe id="graph-frame" title="Logic Graphs"></iframe></div>
-
   <div id="panel-data">
     <div id="dt-bar">
-      <div id="dt-subtabs"><button class="on" data-sub="kinds">Enemy Kinds</button><button data-sub="placements">Enemy Placements</button><button data-sub="gates">Gates</button><button data-sub="groups">AiGroups</button><button data-sub="enemy_rando_difficulty">Enemy Rando Difficulty</button><button data-sub="ui_manager">UI Manager</button></div>
+      <div id="dt-subtabs"><button class="on" data-sub="kinds">Enemy Kinds</button><button data-sub="placements">Enemy Placements</button><button data-sub="gates">Gates</button><button data-sub="enemy_rando_difficulty">Enemy Rando Difficulty</button><button data-sub="score_manager">Score Manager</button></div>
       <input id="dt-q" type="search" placeholder="Filter rows (kind, map, hash, module...)">
       <select id="dt-map" aria-label="Filter by map"><option value="">All maps</option></select>
       <button id="dt-clear">Clear</button>
       <span id="dt-status"></span>
       <div class="src-help-wrap" id="dt-src-wrap"><span id="dt-sources"></span><button id="dt-help-btn" class="src-help-btn" type="button" title="Sources">?</button><div id="dt-help" class="src-help-pop" hidden></div></div>
     </div>
+    <div id="dt-goal-progress" hidden></div>
     <div id="dt-goalbar"></div>
     <div id="dt-table"></div>
     <div id="panel-scores"></div>
@@ -1367,6 +1414,22 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
     <div id="dc-wrap"><div id="dc-filters"><input id="dc-q" type="search" placeholder="Filter checks, areas, maps..."><button id="dc-clear">Clear</button><span id="dc-status" class="soft"></span></div><div id="dc-table"></div></div>
   </div>
 
+  <div id="panel-romfs">
+    <div id="romfs-bar" class="sub-bar">
+      <div id="romfs-subtabs" class="sub-tabs"><button class="on" data-sub="graph">Graph</button><button data-sub="groups">AiGroups</button><button data-sub="flags">Flags</button></div>
+    </div>
+    <div id="panel-graph"><iframe id="graph-frame" title="Logic Graphs"></iframe></div>
+    <div id="panel-groups">
+      <div id="rg-bar">
+        <input id="rg-q" type="search" placeholder="Filter AiGroups (map, module, enemy, key...)">
+        <select id="rg-map" aria-label="Filter by map"><option value="">All maps</option></select>
+        <button id="rg-clear">Clear</button>
+        <span id="rg-status"></span>
+        <div class="src-help-wrap" id="rg-src-wrap"><span id="rg-sources"></span><button id="rg-help-btn" class="src-help-btn" type="button" title="Sources">?</button><div id="rg-help" class="src-help-pop" hidden></div></div>
+      </div>
+      <div id="rg-chips"></div>
+      <div id="rg-table"></div>
+    </div>
   <div id="panel-flags">
     <div id="fl-bar">
       <input type="text" id="fl-q" placeholder="Search flags by name, hex hash, or decimal hash" autocomplete="off">
@@ -1380,16 +1443,24 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       <div id="fl-detail"><div class="soft">Click any flag to see its Murmur3 hash, BoolExp formula, and every writer &amp; reader across Banc, Logic, EventFlows, and Challenges.</div></div>
     </div>
   </div>
+  </div>
 
+  <div id="panel-actor-mod">
+    <div id="actor-mod-bar" class="sub-bar">
+      <div id="actor-mod-subtabs" class="sub-tabs"><button class="on" data-sub="color">Color</button><button data-sub="scale">Scale</button></div>
+      <div id="actor-mod-live" class="rc-row">
+        <span id="rc-dot" class="rc-dot"></span>
+        <span id="rc-conn" class="rc-msg">checking game...</span>
+        <select id="rc-pid-select" class="rc-mini" title="Select Longshot PID"><option value="">Auto</option></select>
+        <button id="rc-control-btn" class="rc-mini" style="display:none;" title="Allow DevTools to control this attached game session">Control this game</button>
+      </div>
+    </div>
+    <div id="sc-panel"></div>
   <div id="panel-recolor">
     <div class="rc-wrap">
       <div class="rc-bar">
         <div class="rc-row">
-          <span id="rc-dot" class="rc-dot"></span>
           <strong>Actor Recolor</strong>
-          <span id="rc-conn" class="rc-msg">checking game...</span>
-          <select id="rc-pid-select" class="rc-mini" title="Select Longshot PID"><option value="">Auto</option></select>
-          <button id="rc-control-btn" class="rc-mini" style="display:none;" title="Allow DevTools to control this attached game session">Control this game</button>
           <span id="rc-actor-badge" class="rc-msg">no actor selected</span>
         </div>
         <span id="rc-status" class="rc-msg">idle</span>
@@ -1489,6 +1560,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
       </div>
     </div>
   </div>
+  </div>
 
   <div id="panel-settings">
     <div class="set-grid">
@@ -1508,6 +1580,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 <script src="deps.js"></script>
 <script src="difficulty.js"></script>
 <script src="data.js"></script>
+<script src="groups.js"></script>
 <script src="flags.js"></script>
 <script src="editor.js"></script>
 <script src="editor_modes.js"></script>
@@ -1520,6 +1593,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 <script src="logic-win.js"></script>
 <script src="silver.js"></script>
 <script src="recolor.js"></script>
+<script src="scale.js"></script>
 <script src="score_weights.js"></script>
 <script src="shell.js"></script>
 <script src="start.js"></script>

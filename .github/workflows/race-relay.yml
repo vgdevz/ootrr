@@ -34,6 +34,7 @@ jobs:
         with:
           node-version: 24
       - run: node race/relay/test.mjs
+      - run: node --test race/page/test/relay.test.mjs
 
   deploy:
     # One relay serves every copy of the page: it deploys on pushes to main or

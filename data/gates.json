@@ -3068,8 +3068,8 @@
     "requires": null,
     "is_gate": true,
     "not_a_gate_reason": null,
-    "guards_can_be_swapped": false,
-    "guards_cannot_be_swapped_reason": "needs fixing: every guard is kept for its own reason: A Gibdo in a coffin stays as it is"
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
   },
   "ShadowTemple/ShadowTemple_Level_Room_B3FB4F_D_Prefab_3462": {
     "map": "ShadowTemple",
@@ -3169,8 +3169,8 @@
     "requires": null,
     "is_gate": true,
     "not_a_gate_reason": null,
-    "guards_can_be_swapped": false,
-    "guards_cannot_be_swapped_reason": "needs fixing: the room's place behind the key door is not proven"
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
   },
   "ShadowTemple/ShadowTemple_Level_Room_B3FB4F_H_Prefab_2671": {
     "map": "ShadowTemple",
@@ -3216,7 +3216,7 @@
     "opens": {
       "locations": [
         "Shadow Temple After Wind Enemy Chest",
-        "Shadow Temple After Wind Hidden Chest"
+        "Shadow Temple After Wind Bombable Wall Hidden Chest"
       ],
       "exits": [],
       "entries": []
@@ -3242,8 +3242,8 @@
     "requires": null,
     "is_gate": true,
     "not_a_gate_reason": null,
-    "guards_can_be_swapped": false,
-    "guards_cannot_be_swapped_reason": "needs fixing: every guard is kept for its own reason: A Gibdo in a coffin stays as it is"
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null
   },
   "ShadowTemple/ShadowTemple_Level_Room_B3FB4F_J_Prefab_0d87": {
     "map": "ShadowTemple",
@@ -3953,7 +3953,7 @@
     "timed": false,
     "opens": {
       "locations": [
-        "Water Temple Torches Chest"
+        "Water Temple East Basement Torches Chest"
       ],
       "exits": [],
       "entries": []
@@ -5423,8 +5423,8 @@
     "requires": null,
     "is_gate": true,
     "not_a_gate_reason": null,
-    "guards_can_be_swapped": false,
-    "guards_cannot_be_swapped_reason": "needs fixing: opens not traced yet",
+    "guards_can_be_swapped": true,
+    "guards_cannot_be_swapped_reason": null,
     "barrier": {
       "name": "Lake Hylia, the bridge by the laboratory",
       "map": "HyruleField_Child",
@@ -5470,7 +5470,7 @@
       ],
       "scale": 1.0,
       "closed_forest_only": false,
-      "held": false,
+      "held": true,
       "zone": {
         "center": [
           -161.0,
@@ -5512,7 +5512,7 @@
     "is_gate": true,
     "not_a_gate_reason": null,
     "guards_can_be_swapped": false,
-    "guards_cannot_be_swapped_reason": "needs fixing: opens not traced yet",
+    "guards_cannot_be_swapped_reason": "live FAIL (s128-34): swapped guard Enemy_TorchSlug (a260e26375392dfb) fell ydrop ~51u to y=86.58 under Lake Hylia bridge (y=137.39), keeping barrier locked",
     "barrier": {
       "name": "Lake Hylia, the bridge by the laboratory",
       "map": "HyruleField_Adult",
@@ -5558,7 +5558,7 @@
       ],
       "scale": 1.0,
       "closed_forest_only": false,
-      "held": false,
+      "held": true,
       "zone": {
         "center": [
           -161.0,

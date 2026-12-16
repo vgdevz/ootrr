@@ -210,8 +210,8 @@ mod tests {
         !matches!(f.end, End::Loop(_) | End::Fail(_) | End::Limit)
     }
 
-    fn credit_of(loc: &str) -> crate::debug_names::LocCredit {
-        crate::debug_names::LocCredit { loc: loc.to_string(), item: crate::gift_keys::Item::Small, dungeon: "ShadowTemple" }
+    fn credit_of(loc: &str) -> crate::dungeon_credit::gets::LocCredit {
+        crate::dungeon_credit::gets::LocCredit { loc: loc.to_string(), item: crate::gift_keys::Item::Small, dungeon: "ShadowTemple" }
     }
 
     fn credited(r: &P, locs: &[usize], done: &[usize]) -> Vec<Fin> {
@@ -219,10 +219,10 @@ mod tests {
         let mut rf: Romfs = Romfs::open(r).unwrap();
         let mut fl: HM<String, Flow> = edited_many(&mut rf, &all_songs()).unwrap();
         for i in locs {
-            let c: crate::debug_names::LocCredit = credit_of(SONGS[*i]);
-            for (stem, spot) in crate::debug_names::spots_of(&d, &c).unwrap() {
+            let c: crate::dungeon_credit::gets::LocCredit = credit_of(SONGS[*i]);
+            for (stem, spot) in crate::dungeon_credit::gets::spots_of(&d, &c).unwrap() {
                 let f: &mut Flow = fl.get_mut(&stem).unwrap();
-                assert!(crate::debug_names::credit_flow(f, &spot, &c).unwrap(), "{} has no credit hook", SONGS[*i]);
+                assert!(crate::dungeon_credit::gets::credit_flow(f, &spot, &c).unwrap(), "{} has no credit hook", SONGS[*i]);
             }
         }
         let mut s: Sim = sim(r, fl).unwrap();
@@ -444,7 +444,7 @@ mod tests {
         let off: Generated = generate_data(&d, &with(false, false), "frogs", &GenOpts::default()).unwrap();
         assert!(SONGS.iter().chain([&BUG]).all(|l| !off.seed_file.placements.contains_key(*l)));
         // Every item may go to a frog: its grant is the generic pouch get and a dungeon item there
-        // credits its dungeon (crate::debug_names), so only crate::slice::generate::allowed judges it.
+        // credits its dungeon (crate::dungeon_credit::gets), so only crate::slice::generate::allowed judges it.
         let p: Plan = plan_of(&with(true, true)).unwrap();
         let w: World = crate::slice::logic::world_with(&d, &p.logic()).unwrap();
         for n in 0..2 {

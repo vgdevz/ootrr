@@ -309,10 +309,7 @@ pub fn retake(raw: &[u8], name: &str) -> Res<Vec<u8>> {
     if n != 1 {
         return Err(E::Msg(format!("prize display: {n} scenes take the bottle off the potion shop's counter instead of 1")));
     }
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(E::Format("prize display: the potion shop flow does not read back"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 

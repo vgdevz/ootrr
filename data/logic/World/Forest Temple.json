@@ -54,10 +54,10 @@
             "Forest Temple GS East Courtyard Upper Wall": "
                 can_use(Longshot) or
                 at('Forest Temple Outside Upper Ledge', can_use(Hookshot) or can_use(Boomerang))",
-            "Deku Baba Sticks": "adult_sword or child_only(Kokiri_Sword) or child_only(Boomerang)",
+            "Deku Baba Sticks": "not limited_ammo and (adult_sword or child_only(Kokiri_Sword) or child_only(Boomerang))",
             "Deku Baba Nuts": "
-                adult_attack or child_only(Slingshot) or child_only(Sticks) or
-                Bombs or child_only(Kokiri_Sword) or can_use(Dins_Fire)"
+                not limited_ammo and (adult_attack or child_only(Slingshot) or child_only(Sticks) or
+                Bombs or child_only(Kokiri_Sword) or can_use(Dins_Fire))"
         },
         "exits": {
             # Climb the vines, then Hookshot across the gap to the target over the arch.
@@ -97,10 +97,10 @@
             "Forest Temple Map Chest": "can_use(Hookshot)",
             # No remake chest matches this N64 location. It keeps the Map Chest rule.
             "Forest Temple Raised Island Courtyard Chest": "can_use(Hookshot)",
-            "Deku Baba Sticks": "adult_sword or child_only(Kokiri_Sword) or child_only(Boomerang)",
+            "Deku Baba Sticks": "not limited_ammo and (adult_sword or child_only(Kokiri_Sword) or child_only(Boomerang))",
             "Deku Baba Nuts": "
-                adult_attack or child_only(Slingshot) or child_only(Sticks) or
-                Bombs or child_only(Kokiri_Sword) or can_use(Dins_Fire)"
+                not limited_ammo and (adult_attack or child_only(Slingshot) or child_only(Sticks) or
+                Bombs or child_only(Kokiri_Sword) or can_use(Dins_Fire))"
         },
         "exits": {
             # The floor switch in front of the east gate opens it from this side.
@@ -212,7 +212,11 @@
         "dungeon": "Forest Temple",
         "locations": {
             "Forest Temple Basement Chest": "True",
-            "Forest Temple GS Basement": "can_use(Hookshot) or can_use(Boomerang)"
+            "Forest Temple GS Basement": "can_use(Hookshot) or can_use(Boomerang)",
+            "Forest Temple Basement Pot 1": "True",
+            "Forest Temple Basement Pot 2": "True",
+            "Forest Temple Basement Pot 3": "True",
+            "Forest Temple Basement Pot 4": "True"
         },
         "exits": {
             "Forest Temple Central Area": "forest_temple_shortcuts",

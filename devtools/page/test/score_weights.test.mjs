@@ -819,7 +819,7 @@ test("DOM compact table & drawer render, live edits preserve focus, popover upda
 
   await win.ScoreWeights.open();
   assert.ok(elCalls.length > 0);
-  assert.equal(dom.panel.querySelector(".sw-title").textContent, "UI Manager");
+  assert.equal(dom.panel.querySelector(".sw-title").textContent, "Score Manager");
   assert.equal(dom.byId("sw-banner").hidden, true);
   assert.equal(dom.byId("sw-drawer").hidden, true);
   assert.ok(dom.byId("sw-table"));
@@ -1153,10 +1153,10 @@ test("column sorting, Hidden/Unsupported/Unmapped chips, Sources popover, Arrow 
   assert.equal(win.ScoreWeights.state.selectedId, "");
 });
 
-test("shell.js routes #tab=scores -> #tab=data&sub=ui_manager, openScores(), and #tab=data&sub=checks -> #tab=logic&sub=data_checks", async () => {
+test("shell.js routes #tab=scores -> #tab=data&sub=score_manager, openScores(), and #tab=data&sub=checks -> #tab=logic&sub=data_checks", async () => {
   const dom = makeDom();
   dom.doc.body.dataset.tab = "map";
-  const tabNames = ["map", "graph", "data", "flags", "logic", "recolor", "settings"];
+  const tabNames = ["map", "data", "logic", "actor-mod", "romfs", "settings"];
   for (const t of tabNames) {
     const btn = dom.doc.createElement("button");
     btn.id = "tab-" + t;
@@ -1258,7 +1258,7 @@ test("shell.js routes #tab=scores -> #tab=data&sub=ui_manager, openScores(), and
   assert.equal(dom.byId("dt-table").style.display, "none");
   assert.equal(dom.byId("dt-goalbar").style.display, "none");
   assert.equal(dom.byId("panel-map").style.display, "none");
-  assert.equal(loc.hash, "#tab=data&sub=ui_manager");
+  assert.equal(loc.hash, "#tab=data&sub=score_manager");
   assert.equal(openCalls.length, 1);
   await lastOpenPromise;
   assert.match(dom.byId("sw-default-pill").allText(), /Default: 0 \/ 0/);
@@ -1273,17 +1273,19 @@ test("shell.js routes #tab=scores -> #tab=data&sub=ui_manager, openScores(), and
   assert.equal(win.DevTools.currentTab(), "data");
   assert.equal(dom.byId("panel-data").style.display, "flex");
   assert.equal(dom.byId("panel-scores").style.display, "flex");
-  assert.deepEqual(historyCalls.at(-1), { op: "push", url: "#tab=data&sub=ui_manager" });
+  assert.deepEqual(historyCalls.at(-1), { op: "push", url: "#tab=data&sub=score_manager" });
   assert.equal(openCalls.length, 2);
   await lastOpenPromise;
 
-  win.DevTools.switchTab("flags");
+  win.DevTools.switchTab("romfs", { sub: "flags" });
+  assert.equal(win.DevTools.currentTab(), "romfs");
+  assert.equal(dom.byId("panel-scores").style.display, "none");
   loc.hash = "#tab=scores";
   win.dispatch("hashchange", {});
   assert.equal(win.DevTools.currentTab(), "data");
   assert.equal(dom.byId("panel-data").style.display, "flex");
   assert.equal(dom.byId("panel-scores").style.display, "flex");
-  assert.equal(loc.hash, "#tab=data&sub=ui_manager");
+  assert.equal(loc.hash, "#tab=data&sub=score_manager");
   assert.equal(openCalls.length, 3);
   await lastOpenPromise;
 
@@ -1510,7 +1512,7 @@ test("editor.js Data Checks subtab renders pure-DOM table, Sources popover, hash
 
   const dom = makeDom();
   dom.doc.body.dataset.tab = "map";
-  for (const t of ["map", "graph", "data", "flags", "logic", "recolor", "settings"]) {
+  for (const t of ["map", "data", "logic", "actor-mod", "romfs", "settings"]) {
     const b = dom.doc.createElement("button");
     b.id = "tab-" + t;
     dom.doc.registerRoot(b);

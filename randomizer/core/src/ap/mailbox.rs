@@ -172,16 +172,6 @@ pub fn flags(recs: &[Record]) -> Vec<String> {
     v
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).ok().filter(|&i| i != NONE).ok_or(Error::Format("mailbox: the give flow is full"))
-}
-
-fn push(f: &mut Flow, name: String, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
-    f.events.push(Event { name, kind });
-    Ok(i)
-}
-
 fn ask(f: &mut Flow, flag: &str, yes: u16, no: u16) -> Res<Kind> {
     let (a, q): (u16, u16) = crate::start_state::query_slot(f, HOLDER, ASK_BOOL)?;
     Ok(Kind::Switch {
@@ -203,12 +193,12 @@ fn give_params(actor: &str) -> Cont {
 fn set_to(f: &mut Flow, name: String, flag: String, on: bool, next: u16) -> Res<u16> {
     let (a, set): (u16, u16) = action_slot(f, HOLDER, SET)?;
     let params: Cont = if on { set_bool(flag) } else { clear_bool(flag) };
-    push(f, name, Kind::Action { next, actor: a, act: set, params: Some(params) })
+    f.push(name, Kind::Action { next, actor: a, act: set, params: Some(params) })
 }
 
 fn show(f: &mut Flow, name: String, actor: &str, next: u16) -> Res<u16> {
     let p: Cont = Cont { items: vec![("ActorName".to_string(), Val::Str(actor.to_string()))] };
-    push(f, name, Kind::Sub { next, params: Some(p), flow: WINDOW_FLOW.to_string(), entry: WINDOW_ENTRY.to_string() })
+    f.push(name, Kind::Sub { next, params: Some(p), flow: WINDOW_FLOW.to_string(), entry: WINDOW_ENTRY.to_string() })
 }
 
 /// The entry that hands over one record.
@@ -236,11 +226,11 @@ fn add_one(f: &mut Flow, r: &Record, bag: crate::bombchu_bag::Bag) -> Res<()> {
     let early: bool = !r.windowed();
     let (give, subs): (u16, Vec<u16>) = match &r.style {
         Style::Get(actor) => {
-            let give: u16 = push(f, give_name.clone(), Kind::Sub { next: got, params: Some(give_params(actor)), flow: String::new(), entry: GIVE_ENTRY.to_string() })?;
+            let give: u16 = f.push(give_name.clone(), Kind::Sub { next: got, params: Some(give_params(actor)), flow: String::new(), entry: GIVE_ENTRY.to_string() })?;
             (give, vec![give])
         }
         Style::Tiers(_, first) if early => {
-            let give: u16 = push(f, give_name.clone(), Kind::Sub { next: got, params: Some(give_params(first)), flow: String::new(), entry: GIVE_ENTRY.to_string() })?;
+            let give: u16 = f.push(give_name.clone(), Kind::Sub { next: got, params: Some(give_params(first)), flow: String::new(), entry: GIVE_ENTRY.to_string() })?;
             (give, vec![give])
         }
         Style::Tiers(fam, _) => {
@@ -252,7 +242,7 @@ fn add_one(f: &mut Flow, r: &Record, bag: crate::bombchu_bag::Bag) -> Res<()> {
                 subs.push(window);
             }
             let k: Kind = crate::progressive::chain_to(f, fam, &gives)?;
-            (push(f, format!("{name}_Tier"), k)?, subs)
+            (f.push(format!("{name}_Tier"), k)?, subs)
         }
         Style::Dungeon(actor, k, dg) => {
             let first: u16 = crate::gift_keys::credit(f, *k, dg, got)?;
@@ -305,10 +295,10 @@ pub fn patch_window(b: &mut Bf) -> Res<()> {
 fn add_asked(f: &mut Flow, r: &Record, give: u16, held: u16, next: u16) -> Res<u16> {
     let name: String = r.event();
     let k: Kind = ask(f, &r.got(), held, give)?;
-    let has: u16 = push(f, format!("{name}_Held"), k)?;
+    let has: u16 = f.push(format!("{name}_Held"), k)?;
     let clear: u16 = set_to(f, format!("{name}_Clear"), r.recv(), false, has)?;
     let k: Kind = ask(f, &r.recv(), clear, next)?;
-    push(f, format!("{name}_Asked"), k)
+    f.push(format!("{name}_Asked"), k)
 }
 
 /// The entry the watcher starts. It gives every quiet record it is asked for, then the first of
@@ -321,7 +311,7 @@ fn add_dispatch(f: &mut Flow, recs: &[Record]) -> Res<()> {
     let mut calls: Vec<u16> = Vec::with_capacity(recs.len());
     for r in recs.iter().rev().filter(|r| !r.quiet()) {
         let name: String = r.event();
-        let call: u16 = push(f, format!("{name}_Call"), Kind::Sub { next: NONE, params: None, flow: String::new(), entry: name })?;
+        let call: u16 = f.push(format!("{name}_Call"), Kind::Sub { next: NONE, params: None, flow: String::new(), entry: name })?;
         calls.push(call);
         first = add_asked(f, r, call, NONE, first)?;
     }
@@ -331,7 +321,7 @@ fn add_dispatch(f: &mut Flow, recs: &[Record]) -> Res<()> {
         let got: u16 = set_to(f, format!("{name}_Got"), r.got(), true, first)?;
         let (a, x): (u16, u16) = action_slot(f, "PouchSystemActor", "EventTriggerIncreaseRupee")?;
         let c: Cont = Cont { items: vec![("Value".to_string(), Val::Int(n))] };
-        let add: u16 = push(f, format!("{name}_Add"), Kind::Action { next: got, actor: a, act: x, params: Some(c) })?;
+        let add: u16 = f.push(format!("{name}_Add"), Kind::Action { next: got, actor: a, act: x, params: Some(c) })?;
         first = add_asked(f, r, add, first, first)?;
     }
     calls.reverse();

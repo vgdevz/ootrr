@@ -3,11 +3,13 @@ pub mod cont;
 mod dic;
 pub mod edit;
 pub mod flow;
+mod grow;
 pub mod pace;
 mod rd;
 pub mod rewards;
 pub mod show;
 pub mod tl;
+mod walk;
 mod wr;
 
 use crate::error::{Error, Res};
@@ -18,6 +20,7 @@ pub use actor::Actor;
 pub use cont::{Cont, Val};
 pub use edit::{replace_bytes, replace_str, Replaced};
 pub use flow::{Case, Entry, Event, Flow, Kind, VarDef};
+pub use grow::{idx, idx16};
 pub use pace::{scale_waits, Paced};
 pub use tl::{Clip, Cut, Shot, Timeline, Trig};
 
@@ -126,6 +129,14 @@ impl Bf {
         let n: usize = w.pos();
         w.set32(0x1C, n32(n)?);
         Ok(w.b)
+    }
+
+    pub fn write_checked(&self) -> Res<Vec<u8>> {
+        let out: Vec<u8> = self.write()?;
+        if Bf::parse(&out)? != *self {
+            return Err(Error::Format("bfevfl: the written file does not parse back to the edited model"));
+        }
+        Ok(out)
     }
 }
 
@@ -237,6 +248,20 @@ mod tests {
         let c: Bf = Bf::parse(&raw).unwrap();
         assert_eq!(b, c);
         assert_eq!(c.write().unwrap(), raw);
+    }
+
+    #[test]
+    fn write_checked_gives_the_bytes_of_write() {
+        let b: Bf = sample();
+        assert_eq!(b.write_checked().unwrap(), b.write().unwrap());
+    }
+
+    #[test]
+    fn write_checked_refuses_a_model_that_does_not_read_back_equal() {
+        let mut b: Bf = sample();
+        b.tls[0].dur = f32::NAN;
+        assert!(b.write().is_ok());
+        assert!(b.write_checked().is_err());
     }
 
     #[test]

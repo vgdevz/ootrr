@@ -31,17 +31,17 @@ fn cut() -> Error {
     Error::Format("difficulty: the drop lottery file is truncated")
 }
 
-pub(super) struct Doc<'a> {
+pub(crate) struct Doc<'a> {
     b: &'a [u8],
     keys: Vec<String>,
     strs: Vec<String>,
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct Slot {
-    pub(super) ty: u8,
-    pub(super) val: u32,
-    pub(super) at: usize,
+pub(crate) struct Slot {
+    pub(crate) ty: u8,
+    pub(crate) val: u32,
+    pub(crate) at: usize,
 }
 
 impl<'a> Doc<'a> {
@@ -72,7 +72,7 @@ impl<'a> Doc<'a> {
         Ok(out)
     }
 
-    pub(super) fn open(b: &'a [u8]) -> Res<Doc<'a>> {
+    pub(crate) fn open(b: &'a [u8]) -> Res<Doc<'a>> {
         if b.get(..2) != Some(b"YB") {
             return Err(Error::Format("difficulty: the drop lottery file is not a little endian byml"));
         }
@@ -82,12 +82,12 @@ impl<'a> Doc<'a> {
         Ok(d)
     }
 
-    pub(super) fn root(&self) -> Res<Slot> {
+    pub(crate) fn root(&self) -> Res<Slot> {
         let o: usize = self.u32(12)? as usize;
         Ok(Slot { ty: self.u8(o)?, val: o as u32, at: 12 })
     }
 
-    pub(super) fn map(&self, s: Slot) -> Res<Vec<(String, Slot)>> {
+    pub(crate) fn map(&self, s: Slot) -> Res<Vec<(String, Slot)>> {
         let mut out: Vec<(String, Slot)> = Vec::new();
         if s.ty != MAP {
             return Ok(out);
@@ -102,7 +102,7 @@ impl<'a> Doc<'a> {
         Ok(out)
     }
 
-    pub(super) fn hash(&self, s: Slot) -> Res<Vec<(u32, Slot)>> {
+    pub(crate) fn hash(&self, s: Slot) -> Res<Vec<(u32, Slot)>> {
         let mut out: Vec<(u32, Slot)> = Vec::new();
         if s.ty != HASH {
             return Ok(out);
@@ -116,7 +116,7 @@ impl<'a> Doc<'a> {
         Ok(out)
     }
 
-    pub(super) fn arr(&self, s: Slot) -> Res<Vec<Slot>> {
+    pub(crate) fn arr(&self, s: Slot) -> Res<Vec<Slot>> {
         let mut out: Vec<Slot> = Vec::new();
         if s.ty != ARR {
             return Ok(out);
@@ -130,7 +130,7 @@ impl<'a> Doc<'a> {
         Ok(out)
     }
 
-    pub(super) fn text(&self, s: Slot) -> Option<&str> {
+    pub(crate) fn text(&self, s: Slot) -> Option<&str> {
         if s.ty != STR {
             return None;
         }
@@ -138,7 +138,7 @@ impl<'a> Doc<'a> {
     }
 }
 
-pub(super) fn find(m: &[(String, Slot)], k: &str) -> Option<Slot> {
+pub(crate) fn find(m: &[(String, Slot)], k: &str) -> Option<Slot> {
     m.iter().find(|e| e.0 == k).map(|e| e.1)
 }
 

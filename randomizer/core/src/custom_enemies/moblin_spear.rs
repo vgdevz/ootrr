@@ -1,7 +1,8 @@
 use std::collections::HashMap as Map;
 
 use super::floormaster_mini::{file, rename, repoint, stem};
-use crate::ainb::{audit, retitle, Ainb};
+use crate::custom_enemies::readback as rb;
+use crate::ainb::{retitle, Ainb};
 use crate::byml::{Byml, Node as Nd};
 use crate::custom_enemies::pack::{self as pk, Made};
 use crate::difficulty::ambush::vec3 as v3;
@@ -59,7 +60,7 @@ pub fn walks(k: &Kind) -> bool {
 }
 
 pub fn room_for(s: &Spot) -> bool {
-    s.has_voids == Some(false) && offered(s).iter().any(|o| o.anchor == Anchor::Floor && o.space.clear_radius.is_some_and(|c| c >= CLEAR))
+    s.has_voids == Some(false) && s.water_near != Some(true) && offered(s).iter().any(|o| o.anchor == Anchor::Floor && o.space.clear_radius.is_some_and(|c| c >= CLEAR))
 }
 
 pub fn yaw_of(a: &Nd) -> f32 {
@@ -193,16 +194,8 @@ pub fn patch_rush(raw: &[u8]) -> Res<Vec<u8>> {
     };
     a.force_f32(*cmp, BASE, STOP_DIST)?;
     retitle(&mut a, stem(RUSH_NEW));
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("moblin rail: RushAttack: {}", bad.join(", "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out {
-        return Err(E::Format("moblin rail: the patched RushAttack does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("moblin rail: RushAttack: "), ", ")?;
+    rb::graph(&a, rb::Keep::Bytes, E::Format("moblin rail: the patched RushAttack does not read back"))
 }
 
 fn patch_action_root(raw: &[u8]) -> Res<Vec<u8>> {
@@ -216,16 +209,8 @@ fn patch_action_root(raw: &[u8]) -> Res<Vec<u8>> {
     }
     repoint(&mut a, file(RUSH), file(RUSH_NEW))?;
     retitle(&mut a, stem(ACTION_ROOT_NEW));
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("moblin rail: action.root: {}", bad.join(", "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params {
-        return Err(E::Format("moblin rail: the patched action.root does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("moblin rail: action.root: "), ", ")?;
+    rb::graph(&a, rb::Keep::Params, E::Format("moblin rail: the patched action.root does not read back"))
 }
 
 fn patch_bsa(raw: &[u8]) -> Res<Vec<u8>> {
@@ -270,6 +255,7 @@ pub fn write(rf: &mut Romfs, pack: &Pack, rst: &mut Option<Rst>, classes: &[&str
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ainb::audit;
     use crate::byml::Byml as By;
     use crate::enemy_rando::data::{self as ed, Anchor, Placement as Pl, Scope, Source};
     use crate::enemy_rando::plan::{self as plan, Pick as Pk};
@@ -497,11 +483,11 @@ mod tests {
             let s: &Spot = p.spot.as_ref().unwrap_or_else(|| panic!("{}", p.id));
             let before: bool = ed::fit_why(k, Some(s), 1.0).is_ok() && plan::holds(d, k, p);
             let now: bool = fits.at[i].iter().any(|x| x.id == KIND);
-            assert_eq!(now, k.can_be_randomly_placed && before && room_for(s), "{}", p.id);
+            assert_eq!(now, before && room_for(s), "{}", p.id);
             assert_eq!(plan::rails(k, p), room_for(s), "{}", p.id);
             assert!(plan::rails(club, p), "{}", p.id);
             if before {
-                if room_for(s) {
+                if now {
                     open += 1;
                 } else {
                     shut += 1;
@@ -542,7 +528,7 @@ mod tests {
         };
         let d: &ed::Data = ed::data().unwrap();
         let k: &ed::Kind = d.kind(KIND).unwrap();
-        let fits: Tree<u64, Vec<&Pl>> = d.placements.iter().filter(|p| p.scope == Scope::Enemy && p.source == Source::Vanilla && p.can_be_swapped && p.hash.is_some() && p.spot.as_ref().is_some_and(|s| s.has_voids == Some(false)) && ed::why_at(&k.anchors, k.needs.as_ref(), k.enters_voids, k.enters_water, k.movement, p.spot.as_ref(), 1.0).is_ok()).fold(Tree::new(), |mut m, p| {
+        let fits: Tree<u64, Vec<&Pl>> = d.placements.iter().filter(|p| p.scope == Scope::Enemy && p.source == Source::Vanilla && p.can_be_swapped && p.hash.is_some() && p.spot.as_ref().is_some_and(|s| s.has_voids == Some(false) && s.water_near != Some(true)) && ed::why_at(&k.anchors, k.needs.as_ref(), k.enters_voids, k.enters_water, k.movement, p.spot.as_ref(), 1.0).is_ok()).fold(Tree::new(), |mut m, p| {
             m.entry(p.hash.unwrap()).or_default().push(p);
             m
         });

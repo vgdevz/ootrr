@@ -15,5 +15,8 @@ ootrr-core = { path = "../core" }
 ootrr-web = { path = "../../web" }
 ootrr-mem = { path = "../mem" }
 
+[dev-dependencies]
+ootrr-game = { path = "../game", features = ["fixtures"] }
+
 [lints]
 workspace = true

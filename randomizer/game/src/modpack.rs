@@ -59,6 +59,60 @@ fn root_of(load: &P, title: &str, name: &str, host: Host) -> PB {
 }
 
 pub const WORK: &str = ".new";
+pub const OLD: &str = ".old";
+const HALF: &str = ".old.part";
+const PARTS: [&str; 2] = ["romfs", "exefs"];
+
+fn back(root: &P, from: &P) -> Res<()> {
+    if !from.is_dir() {
+        return Ok(());
+    }
+    for d in PARTS {
+        let kept: PB = from.join(d);
+        let live: PB = root.join(d);
+        if kept.is_dir() && !live.exists() {
+            fs::rename(&kept, &live)?;
+        }
+    }
+    fs::remove_dir_all(from)?;
+    Ok(())
+}
+
+pub fn undo(root: &P) -> Res<()> {
+    back(root, &root.join(HALF))?;
+    let old: PB = root.join(OLD);
+    if !old.is_dir() {
+        return Ok(());
+    }
+    for d in PARTS {
+        let live: PB = root.join(d);
+        if live.is_dir() {
+            fs::remove_dir_all(&live)?;
+        }
+    }
+    back(root, &old)
+}
+
+pub fn settle(root: &P) -> Res<()> {
+    let old: PB = root.join(OLD);
+    if old.is_dir() {
+        fs::remove_dir_all(&old)?;
+    }
+    Ok(())
+}
+
+pub fn finish<T>(root: &P, r: Res<T>) -> Res<T> {
+    match r {
+        Ok(v) => {
+            settle(root)?;
+            Ok(v)
+        }
+        Err(e) => match undo(root) {
+            Ok(()) => Err(e),
+            Err(u) => Err(Error::Msg(format!("{e}. The mod folder {} could not be put back as it was: {u}", root.display()))),
+        },
+    }
+}
 
 fn is_title(s: &str) -> bool {
     s.len() == 16 && s.chars().all(|c| c.is_ascii_hexdigit())
@@ -124,7 +178,22 @@ impl Pack {
         Ok(Pack { root, work })
     }
 
+    pub fn root_for(load: &P, title: &str, name: &str, host: Host) -> Res<PB> {
+        if !is_title(title) {
+            return Err(Error::BadPath(title.to_string()));
+        }
+        if !is_name(name) {
+            return Err(Error::BadPath(name.to_string()));
+        }
+        Ok(root_of(load, title, name, host))
+    }
+
     pub fn commit(&self) -> Res<()> {
+        self.swap()?;
+        settle(&self.root)
+    }
+
+    pub fn swap(&self) -> Res<()> {
         if self.work == self.root {
             return Ok(());
         }
@@ -132,12 +201,26 @@ impl Pack {
             fs::remove_dir_all(&self.work)?;
             return Err(Error::Msg(long_paths::message(&l)));
         }
-        for d in ["romfs", "exefs"] {
-            let old: PB = self.root.join(d);
-            if old.is_dir() {
-                fs::remove_dir_all(&old)?;
+        undo(&self.root)?;
+        let r: Res<()> = self.trade();
+        if r.is_err() {
+            return finish(&self.root, r);
+        }
+        Ok(())
+    }
+
+    fn trade(&self) -> Res<()> {
+        let half: PB = self.root.join(HALF);
+        fs::create_dir_all(&half)?;
+        for d in PARTS {
+            let live: PB = self.root.join(d);
+            if live.is_dir() {
+                fs::rename(&live, half.join(d))?;
             }
-            fs::rename(self.work.join(d), &old)?;
+        }
+        fs::rename(&half, self.root.join(OLD))?;
+        for d in PARTS {
+            fs::rename(self.work.join(d), self.root.join(d))?;
         }
         fs::remove_dir_all(&self.work)?;
         Ok(())
@@ -219,6 +302,84 @@ mod tests {
         assert!(e.contains(&format!("Longest ({} characters)", long_paths::LIMIT)), "{e}");
         assert!(!old.root.join(WORK).exists());
         assert!(old.root.join("romfs").join("a".repeat(long_paths::LIMIT - base)).is_file());
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_commit_that_cannot_move_the_new_files_in_keeps_the_old_mod() {
+        let d: PB = tmp("commit_keep");
+        let old: Pack = Pack::create(&d, "0400486024DEC000", "Keep").unwrap();
+        old.write_romfs("Old/File.bin", b"old").unwrap();
+        old.write_exefs("main.bin", b"old").unwrap();
+        let new: Pack = Pack::begin(&d, "0400486024DEC000", "Keep").unwrap();
+        new.write_romfs("New/File.bin", b"new").unwrap();
+        fs::remove_dir_all(new.work.join("exefs")).unwrap();
+        assert!(new.commit().is_err());
+        let kept: Option<Vec<u8>> = fs::read(old.root.join("romfs").join("Old").join("File.bin")).ok();
+        let fresh: bool = old.root.join("romfs").join("New").exists();
+        let exe: Option<Vec<u8>> = fs::read(old.root.join("exefs").join("main.bin")).ok();
+        let _ = fs::remove_dir_all(&d);
+        assert_eq!(kept.as_deref(), Some(&b"old"[..]), "the old romfs is gone");
+        assert!(!fresh, "the new romfs was moved in by a commit that failed");
+        assert_eq!(exe.as_deref(), Some(&b"old"[..]), "the old exefs is gone");
+    }
+
+    fn top(p: &P) -> Vec<String> {
+        let mut out: Vec<String> = fs::read_dir(p).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().to_string()).collect();
+        out.sort();
+        out
+    }
+
+    #[test]
+    fn a_swapped_build_that_fails_later_gives_the_old_mod_back() {
+        let d: PB = tmp("swap_undo");
+        let old: Pack = Pack::create(&d, "0400486024DEC000", "Held").unwrap();
+        old.write_romfs("Old/File.bin", b"old").unwrap();
+        fs::remove_dir(old.root.join("exefs")).unwrap();
+        let new: Pack = Pack::begin(&d, "0400486024DEC000", "Held").unwrap();
+        new.write_romfs("New/File.bin", b"new").unwrap();
+        new.swap().unwrap();
+        assert_eq!(top(&new.root), vec![OLD, "exefs", "romfs"]);
+        assert!(new.root.join("romfs").join("New").join("File.bin").is_file());
+        let e: String = finish::<()>(&new.root, Err(Error::Msg("late".to_string()))).unwrap_err().to_string();
+        assert_eq!(e, "late");
+        assert_eq!(top(&new.root), vec!["romfs"]);
+        assert_eq!(top(&new.root.join("romfs")), vec!["Old"]);
+        assert_eq!(fs::read(new.root.join("romfs").join("Old").join("File.bin")).unwrap(), b"old");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_swapped_first_build_that_fails_later_leaves_no_mod_and_one_that_ends_well_leaves_only_the_mod() {
+        let d: PB = tmp("swap_first");
+        let bad: Pack = Pack::begin(&d, "0400486024DEC000", "First").unwrap();
+        bad.write_romfs("New/File.bin", b"new").unwrap();
+        bad.swap().unwrap();
+        assert!(finish::<()>(&bad.root, Err(Error::Msg("late".to_string()))).is_err());
+        assert!(top(&bad.root).is_empty(), "{:?}", top(&bad.root));
+        let good: Pack = Pack::begin(&d, "0400486024DEC000", "First").unwrap();
+        good.write_romfs("New/File.bin", b"new").unwrap();
+        good.swap().unwrap();
+        assert_eq!(finish(&good.root, Ok(7)).unwrap(), 7);
+        assert_eq!(top(&good.root), vec!["exefs", "romfs"]);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_build_over_one_that_was_never_finished_starts_from_the_mod_before_it() {
+        let d: PB = tmp("swap_stale");
+        let old: Pack = Pack::create(&d, "0400486024DEC000", "Stale").unwrap();
+        old.write_romfs("Old/File.bin", b"old").unwrap();
+        let cut: Pack = Pack::begin(&d, "0400486024DEC000", "Stale").unwrap();
+        cut.write_romfs("Half/File.bin", b"half").unwrap();
+        cut.swap().unwrap();
+        let next: Pack = Pack::begin(&d, "0400486024DEC000", "Stale").unwrap();
+        next.write_romfs("New/File.bin", b"new").unwrap();
+        next.swap().unwrap();
+        assert_eq!(top(&next.root.join(OLD).join("romfs")), vec!["Old"]);
+        assert!(finish::<()>(&next.root, Err(Error::Msg("late".to_string()))).is_err());
+        assert_eq!(top(&next.root), vec!["exefs", "romfs"]);
+        assert_eq!(top(&next.root.join("romfs")), vec!["Old"]);
         let _ = fs::remove_dir_all(&d);
     }
 

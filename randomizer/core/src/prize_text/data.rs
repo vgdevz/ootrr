@@ -351,7 +351,7 @@ pub const ENTRIES: &[Entry] = &[
     },
     Entry {
         file: GATE_GUARD,
-        locs: &["Gerudo Training Ground Maze Path Final Chest"],
+        locs: &["Gerudo Training Ground Maze Ice Arrows Chest"],
         ammo: AmmoMode::Flow(&["Npc_Gerudo_004"]),
         lines: &[
             after("Talk_15", "By that look in your eyes, I take it you still have business here.|Since you have claimed %1, you're free to use the proving grounds as you please."),
@@ -361,7 +361,7 @@ pub const ENTRIES: &[Entry] = &[
     },
     Entry {
         file: TRAINING,
-        locs: &["Gerudo Training Ground Maze Path Final Chest"],
+        locs: &["Gerudo Training Ground Maze Ice Arrows Chest"],
         ammo: AmmoMode::Flow(&["Npc_Gerudo_009"]),
         lines: &[
             after("Talk_09", "What do you want now?{5.1} Come to flaunt %1 in my face?|N-nice try, but I already have my own ice arrows!|I'll have you know that I hold the second-best time in Gerudo history!{5.1} Ha...ha..."),

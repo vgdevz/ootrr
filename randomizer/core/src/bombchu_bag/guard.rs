@@ -1,10 +1,11 @@
+use crate::bfevfl::idx;
 use std::collections::BTreeSet as BS;
 use std::path::Path;
 
-use crate::bfevfl::{Bf, Case, Cont, Event, Flow, Kind, Val};
+use crate::bfevfl::{Bf, Case, Cont, Flow, Kind, Val};
 use crate::bombchu_bag::CHU;
 use crate::error::{Error as E, Res};
-use crate::pickup_tiers::{action_is, idx, next_of, reach, with_next, GETS, NAME, SETTLE};
+use crate::pickup_tiers::{action_is, next_of, reach, with_next, GETS, NAME, SETTLE};
 use crate::progressive::NO_BAG;
 use crate::romfs::Romfs;
 use crate::staging::Out;
@@ -48,12 +49,6 @@ pub fn names(bundle: &str) -> Vec<String> {
     out.into_iter().collect()
 }
 
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
-    Ok(i)
-}
-
 fn pouch(f: &mut Flow, actor: &str, num: i32, named: bool, next: u16) -> Res<u16> {
     let (a, x): (u16, u16) = crate::start_state::slot(f, POUCH, ADD)?;
     let c: Cont = Cont {
@@ -65,19 +60,19 @@ fn pouch(f: &mut Flow, actor: &str, num: i32, named: bool, next: u16) -> Res<u16
             ("IsGetEvent".to_string(), Val::Bool(0)),
         ],
     };
-    push(f, Kind::Action { next, actor: a, act: x, params: Some(c) })
+    f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: Some(c) })
 }
 
 fn settle(f: &mut Flow, next: u16) -> Res<u16> {
     let (a, x): (u16, u16) = crate::start_state::slot(f, WAITER, WAIT)?;
     let c: Cont = Cont { items: vec![("IsWaitEnd".to_string(), Val::Bool(1)), ("Frames".to_string(), Val::Int(SETTLE))] };
-    push(f, Kind::Action { next, actor: a, act: x, params: Some(c) })
+    f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: Some(c) })
 }
 
 fn ask_name(f: &mut Flow, value: &str, hit: u16, miss: u16) -> Res<u16> {
     let (a, q): (u16, u16) = crate::progressive::ensure(f, DATA, ASK)?;
     let c: Cont = Cont { items: vec![("GameDataName".to_string(), Val::Str(NAME.to_string())), ("Index".to_string(), Val::Int(-1)), ("Value".to_string(), Val::Str(value.to_string()))] };
-    push(f, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: hit }, Case { val: 1, ev: miss }], params: Some(c) })
+    f.push_as(PREFIX, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: hit }, Case { val: 1, ev: miss }], params: Some(c) })
 }
 
 fn ask_bag(f: &mut Flow, bags: &[&str], owned: u16, none: u16) -> Res<u16> {
@@ -85,7 +80,7 @@ fn ask_bag(f: &mut Flow, bags: &[&str], owned: u16, none: u16) -> Res<u16> {
     let mut at: u16 = none;
     for b in bags.iter().rev() {
         let c: Cont = Cont { items: vec![("ActorName".to_string(), Val::Str(b.to_string()))] };
-        at = push(f, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: owned }, Case { val: 1, ev: at }], params: Some(c) })?;
+        at = f.push_as(PREFIX, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: owned }, Case { val: 1, ev: at }], params: Some(c) })?;
     }
     Ok(at)
 }
@@ -93,7 +88,7 @@ fn ask_bag(f: &mut Flow, bags: &[&str], owned: u16, none: u16) -> Res<u16> {
 fn forget(f: &mut Flow, next: u16) -> Res<u16> {
     let (a, x): (u16, u16) = crate::start_state::slot(f, DATA, SET)?;
     let c: Cont = Cont { items: vec![("Index".to_string(), Val::Int(-1)), ("Value".to_string(), Val::Bool(0)), ("GameDataName".to_string(), Val::Str(OWNED.to_string()))] };
-    push(f, Kind::Action { next, actor: a, act: x, params: Some(c) })
+    f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: Some(c) })
 }
 
 fn is_window(k: &Kind) -> bool {
@@ -125,8 +120,8 @@ fn refuse(f: &mut Flow, window: &Kind, own: &Kind, n: i32, then: u16) -> Res<u16
     next = settle(f, next)?;
     next = pouch(f, CHU, -n, false, next)?;
     next = settle(f, next)?;
-    next = push(f, with_next(own, next))?;
-    next = push(f, with_next(window, next))?;
+    next = f.push_as(PREFIX, with_next(own, next))?;
+    next = f.push_as(PREFIX, with_next(window, next))?;
     pouch(f, NO_BAG, 1, true, next)
 }
 
@@ -188,6 +183,7 @@ pub fn stage(rf: &mut Romfs, late: &mut Vec<Out>, work: &Path, bag: crate::bombc
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bfevfl::Event;
     use crate::bfevfl::flow::NONE;
 
     fn dump() -> Option<std::path::PathBuf> {

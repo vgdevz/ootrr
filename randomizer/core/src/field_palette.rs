@@ -1,3 +1,4 @@
+use crate::bfevfl::idx;
 use crate::bfevfl::{Bf, Case, Cont, Event, Flow, Kind, Val};
 use crate::error::{Error, Res};
 use crate::romfs::Romfs;
@@ -14,13 +15,6 @@ const ASK: &str = "EventQueryIsGameDataBool";
 const ASK_EXP: &str = "EventQueryIsGameDataBoolExp";
 const SET: &str = "EventTriggerSetGameDataBool";
 const NONE: u16 = 0xFFFF;
-
-fn idx(n: usize) -> Res<u16> {
-    if n >= NONE as usize {
-        return Err(Error::Format("field palette: too many events in the flow"));
-    }
-    Ok(n as u16)
-}
 
 fn name(n: &str) -> Cont {
     Cont { items: vec![("Index".to_string(), Val::Int(-1)), ("GameDataName".to_string(), Val::Str(n.to_string()))] }

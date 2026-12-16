@@ -50,8 +50,8 @@ mod tests {
             assert!(!reach(&d, &[], n - 1, at), "{at} opens with {}", n - 1);
             assert!(reach(&d, &[], n, at), "{at} stays shut with {n}");
         }
-        assert!(!reach(&d, &[], 2, "Shadow Temple GS Single Giant Pot"));
-        assert!(reach(&d, &[], 3, "Shadow Temple GS Single Giant Pot"));
+        assert!(!reach(&d, &[], 2, "Shadow Temple GS Pit Wall Wind Room"));
+        assert!(reach(&d, &[], 3, "Shadow Temple GS Pit Wall Wind Room"));
     }
 
     // Bombs replace Din's Fire at the spike trap and the Bow at the statue bridge.
@@ -71,8 +71,8 @@ mod tests {
     #[test]
     fn the_ship_skulltula_wants_pierre() {
         let d: Data = Data::load().unwrap();
-        assert!(!reach(&d, &["Scarecrow Song"], 4, "Shadow Temple GS Near Ship"));
-        assert!(reach(&d, &[], 4, "Shadow Temple GS Near Ship"));
+        assert!(!reach(&d, &["Scarecrow Song"], 4, "Shadow Temple GS Scarecrow Ledge Near Ship"));
+        assert!(reach(&d, &[], 4, "Shadow Temple GS Scarecrow Ledge Near Ship"));
     }
 }
 

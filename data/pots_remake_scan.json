@@ -35,22 +35,6 @@
   ],
   "locations": [
     {
-      "name": "Adult Spirit Temple Climb Remake Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Adult Spirit Temple Climb Remake Pot 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Adult Spirit Temple Climb Remake Pot 3",
-      "state": "eligible"
-    },
-    {
-      "name": "Adult Spirit Temple Climb Remake Pot 4",
-      "state": "eligible"
-    },
-    {
       "name": "Bottom of the Well Basement Beneath Fire Keese Room Pot 1",
       "state": "eligible"
     },
@@ -60,6 +44,14 @@
     },
     {
       "name": "Bottom of the Well Basement Exit Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Bottom of the Well Basement Exit Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Bottom of the Well Basement Exit Pot 3",
       "state": "eligible"
     },
     {
@@ -79,6 +71,10 @@
       "state": "eligible"
     },
     {
+      "name": "Bottom of the Well Deadhand Area First Floor Pot 2",
+      "state": "eligible"
+    },
+    {
       "name": "Bottom of the Well Deadhand Area Second Floor Pot 1",
       "state": "eligible"
     },
@@ -88,6 +84,10 @@
     },
     {
       "name": "Bottom of the Well Deadhand Area Second Floor Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Bottom of the Well Deadhand Area Second Floor Pot 4",
       "state": "eligible"
     },
     {
@@ -108,6 +108,10 @@
     },
     {
       "name": "Bottom of the Well Front Center Underwater Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Bottom of the Well Front Center Underwater Pot 2",
       "state": "eligible"
     },
     {
@@ -135,26 +139,6 @@
       "state": "eligible"
     },
     {
-      "name": "Child Spirit Temple Beyond Metal Bridges Remake Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Child Spirit Temple Beyond Metal Bridges Remake Pot 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Child Spirit Temple Climb Remake Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Child Spirit Temple Climb Remake Pot 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Child Spirit Temple Climb Remake Pot 3",
-      "state": "eligible"
-    },
-    {
       "name": "DMC Upper Child Crate",
       "state": "eligible"
     },
@@ -179,11 +163,31 @@
       "state": "eligible"
     },
     {
+      "name": "Dodongos Cavern Before Boss Upper Pot 2",
+      "state": "eligible"
+    },
+    {
       "name": "Dodongos Cavern Before Boss Upper Pot 3",
       "state": "eligible"
     },
     {
+      "name": "Dodongos Cavern Before Boss Upper Pot 4",
+      "state": "eligible"
+    },
+    {
       "name": "Dodongos Cavern Blade Room Behind Pushable Block Pot",
+      "state": "eligible"
+    },
+    {
+      "name": "Dodongos Cavern Boss Room Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Dodongos Cavern Boss Room Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Dodongos Cavern Boss Room Pot 3",
       "state": "eligible"
     },
     {
@@ -211,43 +215,55 @@
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Boulder Maze Upper Remake Pot 1",
+      "name": "Fire Temple Big Lava Room Upper Alcove Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Flame Maze Remake Crate 1",
+      "name": "Fire Temple Big Lava Room Upper Alcove Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Flame Maze Remake Pot 1",
+      "name": "Fire Temple Big Lava Room Upper Alcove Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Flame Maze Remake Pot 2",
+      "name": "Fire Temple Block Elevator Upper Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Narrow Path Room Remake Pot",
+      "name": "Fire Temple Block Elevator Upper Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Narrow Path Room Remake Pot 2",
+      "name": "Fire Temple Fire and Boulder Maze Before Flare Dancer Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Narrow Path Room Remake Pot 3",
+      "name": "Fire Temple Fire and Boulder Maze Before Flare Dancer Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Near Boss Remake Pot 1",
+      "name": "Fire Temple Fire and Boulder Maze Outside Jail Pot",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Near Boss Remake Pot 2",
+      "name": "Fire Temple Flame Maze (Not breakable) Crate",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Near Boss Remake Pot 3",
+      "name": "Fire Temple Moving Fire Wall Room Lower Step Pot",
+      "state": "eligible"
+    },
+    {
+      "name": "Fire Temple Narrow Path Room Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Fire Temple Narrow Path Room Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Fire Temple Narrow Path Room Pot 3",
       "state": "eligible"
     },
     {
@@ -283,103 +299,143 @@
       "state": "eligible"
     },
     {
-      "name": "GF Hideout Hole Adult Remake Flying Pot 1",
+      "name": "GF Hideout Basement Cell Crate 1",
       "state": "eligible"
     },
     {
-      "name": "GF Hideout Hole Adult Remake Flying Pot 2",
+      "name": "GF Hideout Basement Cell Crate 2",
       "state": "eligible"
     },
     {
-      "name": "GF Hideout Hole Adult Remake Flying Pot 3",
+      "name": "GF Hideout Basement Cell Pot",
       "state": "eligible"
     },
     {
-      "name": "GF Hideout Hole Entrance Adult Remake Pot 1",
+      "name": "GF Hideout Basement Outside Cell Pot 1",
       "state": "eligible"
     },
     {
-      "name": "GV Storms Grotto Adult Remake Pot 1",
+      "name": "GF Hideout Basement Outside Cell Pot 2",
       "state": "eligible"
     },
     {
-      "name": "GV Storms Grotto Adult Remake Pot 2",
+      "name": "GF Hideout Double Cell Pot 1",
       "state": "eligible"
     },
     {
-      "name": "GV Storms Grotto Adult Remake Pot 3",
+      "name": "GF Hideout Double Cell Pot 2",
       "state": "eligible"
     },
     {
-      "name": "GV Storms Grotto Adult Remake Pot 4",
+      "name": "GF Hideout Double Cell Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Ganons Castle Light Trial Boulder Room Remake Pot 1",
+      "name": "GF Hideout First Cell Crate",
       "state": "eligible"
     },
     {
-      "name": "Ganons Castle Light Trial Ending Remake Pot 1",
+      "name": "GF Hideout First Cell Pot",
       "state": "eligible"
     },
     {
-      "name": "Ganons Castle Shadow Trial Remake Pot 1",
+      "name": "GF Hideout Hole Flying Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Ganons Castle Shadow Trial Remake Pot 2",
+      "name": "GF Hideout Hole Flying Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Ganons Castle Spirit Trial Second Room Front Remake Pot 1",
+      "name": "GF Hideout Hole Flying Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Gerudo Fortress Adult Remake Crate 1",
+      "name": "GF Hideout Last Cell Pot",
       "state": "eligible"
     },
     {
-      "name": "Gerudo Fortress Adult Remake Crate 10",
+      "name": "GF Hideout Near Ganondorfs Chair Crate 1",
       "state": "eligible"
     },
     {
-      "name": "Gerudo Fortress Adult Remake Crate 11",
+      "name": "GF Hideout Near Ganondorfs Chair Crate 2",
       "state": "eligible"
     },
     {
-      "name": "Gerudo Fortress Adult Remake Crate 12",
+      "name": "GF Hideout Near Ganondorfs Chair Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Gerudo Fortress Adult Remake Crate 2",
+      "name": "GF Hideout Near Last Upper Cell Crate 1",
       "state": "eligible"
     },
     {
-      "name": "Gerudo Fortress Adult Remake Crate 3",
+      "name": "GF Hideout Near Last Upper Cell Crate 2",
       "state": "eligible"
     },
     {
-      "name": "Gerudo Fortress Adult Remake Crate 4",
+      "name": "GF Hideout Outside First Cell Pot",
       "state": "eligible"
     },
     {
-      "name": "Gerudo Fortress Adult Remake Crate 5",
+      "name": "GF Hideout Outside Hole Crate 1",
       "state": "eligible"
     },
     {
-      "name": "Gerudo Fortress Adult Remake Crate 6",
+      "name": "GF Hideout Outside Hole Crate 2",
       "state": "eligible"
     },
     {
-      "name": "Gerudo Fortress Adult Remake Crate 7",
+      "name": "GF Hideout Outside Hole Pot",
       "state": "eligible"
     },
     {
-      "name": "Gerudo Fortress Adult Remake Crate 8",
+      "name": "GF Hideout Upper Right Cell Crate",
       "state": "eligible"
     },
     {
-      "name": "Gerudo Fortress Adult Remake Crate 9",
+      "name": "GF Second Floor Ledge Crate 1",
+      "state": "eligible"
+    },
+    {
+      "name": "GF Second Floor Ledge Crate 2",
+      "state": "eligible"
+    },
+    {
+      "name": "GV Storms Grotto Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "GV Storms Grotto Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "GV Storms Grotto Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "GV Storms Grotto Pot 4",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Light Trial End Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Light Trial Fake End Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Shadow Trial Like Like Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Shadow Trial Like Like Pot 4",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Spirit Trial Pot 1",
       "state": "eligible"
     },
     {
@@ -411,83 +467,43 @@
       "state": "eligible"
     },
     {
-      "name": "Hideout 1 Torch Jail Adult Remake Pot 1",
+      "name": "Ice Cavern Behind Ice Walls Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Hideout 1 Torch Jail Adult Remake Pot 2",
+      "name": "Ice Cavern Behind Ice Walls Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Hideout 1 Torch Jail Adult Remake Pot 4",
+      "name": "Ice Cavern Exit Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Hideout 2 Torches Jail Adult Remake Pot 2",
+      "name": "Ice Cavern Exit Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Hideout 3 Torches Jail Adult Remake Pot 1",
+      "name": "Ice Cavern Freezard Room Red Ice Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Hideout 3 Torches Jail Adult Remake Pot 2",
+      "name": "Ice Cavern Map Room Upper Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Hideout 3 Torches Jail Adult Remake Pot 3",
+      "name": "Ice Cavern Spinning Scythe Room Flying Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Hideout 4 Torches Jail Adult Remake Pot 1",
+      "name": "Ice Cavern Spinning Scythe Room Flying Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Hideout 4 Torches Jail Adult Remake Pot 3",
+      "name": "Jabu Jabus Belly Before Boss (Not breakable) Crate 1",
       "state": "eligible"
     },
     {
-      "name": "Hideout Break Room Adult Remake Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Ice Cavern Behind Ice Walls Remake Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Ice Cavern Behind Ice Walls Remake Pot 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Ice Cavern End Remake Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Ice Cavern Map Room Remake Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Ice Cavern Spinning Scythe Room Remake Flying Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Ice Cavern Spinning Scythe Room Remake Flying Pot 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Ice Cavern Spinning Scythe Room Remake Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Ice Cavern Spinning Scythe Room Remake Pot 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Jabu Jabus Belly Before Boss Remake Crate 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Jabu Jabus Belly Main Remake Crate 1",
+      "name": "Jabu Jabus Belly Before Boss (Not breakable) Crate 2",
       "state": "eligible"
     },
     {
@@ -503,27 +519,27 @@
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Before Boss Remake Pot 1",
+      "name": "Shadow Temple After Torch Ring Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Before Boss Remake Pot 2",
+      "name": "Shadow Temple Before Invisible Blades Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Before Boss Remake Pot 3",
+      "name": "Shadow Temple Before Ship Upper Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Before Boss Remake Pot 4",
+      "name": "Shadow Temple Before Ship Upper Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Before Boss Remake Pot 5",
+      "name": "Shadow Temple Before Ship Upper Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Before Boss Remake Pot 6",
+      "name": "Shadow Temple Before Ship Upper Pot 4",
       "state": "eligible"
     },
     {
@@ -535,195 +551,259 @@
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Beginning Remake Pot 1",
+      "name": "Shadow Temple Invisible Spikes Upper Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Beginning Remake Pot 2",
+      "name": "Shadow Temple Invisible Torch Ring Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Beginning Remake Pot 3",
+      "name": "Shadow Temple Invisible Torch Ring Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Beyond Boat Remake Pot 1",
+      "name": "Shadow Temple Invisible Torch Ring Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Falling Spikes Remake Pot 1",
+      "name": "Shadow Temple Late Silver Rupees Area Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Falling Spikes Remake Pot 2",
+      "name": "Shadow Temple Left of Breakable Pillar Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Invisible Spikes Remake Pot 1",
+      "name": "Shadow Temple Left of Breakable Pillar Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Invisible Spikes Remake Pot 2",
+      "name": "Shadow Temple Left of Breakable Pillar Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Invisible Spikes Remake Pot 3",
+      "name": "Shadow Temple Scarecrow After Ship Ledge Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Wind Tunnel Remake Pot",
+      "name": "Shadow Temple Scarecrow Ledge Near Ship Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Anubis Room Remake Pot 1",
+      "name": "Shadow Temple Scarecrow Ledge Near Ship Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Beyond Anubis Room Remake Pot 1",
+      "name": "Shadow Temple Whispering Walls Entrance Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Beyond Anubis Room Remake Pot 2",
+      "name": "Shadow Temple Wind Redead Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Big Mirror Room Remake Pot 1",
+      "name": "Shadow Temple Wind Redead Room Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Lobby Remake Flying Pot 1",
+      "name": "Shadow Temple Wind Room Ledge Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Lobby Remake Flying Pot 2",
+      "name": "Shadow Temple Wind Room Ledge Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Lobby Remake Flying Pot 3",
+      "name": "Shadow Temple Wind Room Ledge Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Lobby Remake Pot 1",
+      "name": "Spirit Temple Before Boss Key Chest Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Lobby Remake Pot 2",
+      "name": "Spirit Temple Before Boss Key Chest Room Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Lobby Remake Pot 3",
+      "name": "Spirit Temple Before Child Side Climb Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Lobby Remake Pot 4",
+      "name": "Spirit Temple Before Child Side Climb Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Lobby Remake Pot 5",
+      "name": "Spirit Temple Before Twinrova's Platform Hall Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Lobby Remake Pot 6",
+      "name": "Spirit Temple Before Twinrova's Platform Hall Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Twinrova Boss Room Remake Pot 1",
+      "name": "Spirit Temple Before Twinrova's Platform Hall Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Twinrova Boss Room Remake Pot 2",
+      "name": "Spirit Temple Before Twinrova's Platform Hall Pot 4",
       "state": "eligible"
     },
     {
-      "name": "Twinrova Boss Room Remake Pot 3",
+      "name": "Spirit Temple Big Statue Room Child Side Lower Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Twinrova Boss Room Remake Pot 4",
+      "name": "Spirit Temple Big Statue Room Child Side Lower Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Water Temple Before Boss Remake Pot 1",
+      "name": "Spirit Temple Child Anubis Room Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Water Temple Before Boss Remake Pot 2",
+      "name": "Spirit Temple Child Anubis Room Pot 4",
       "state": "eligible"
     },
     {
-      "name": "Water Temple Central Bow Target Remake Pot 1",
+      "name": "Spirit Temple Lobby Flying Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Water Temple Dive Remake Pot 1",
+      "name": "Spirit Temple Lobby Flying Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Water Temple Dive Remake Pot 2",
+      "name": "Spirit Temple Lobby Flying Pot 4",
       "state": "eligible"
     },
     {
-      "name": "Water Temple North Basement Remake Pot 1",
+      "name": "Spirit Temple Lobby Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Water Temple North Basement Remake Pot 2",
+      "name": "Spirit Temple Lobby Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Water Temple North Basement Remake Pot 3",
+      "name": "Spirit Temple Lobby Pot 4",
       "state": "eligible"
     },
     {
-      "name": "Water Temple River Remake Pot 1",
+      "name": "Spirit Temple Lobby Pot 5",
       "state": "eligible"
     },
     {
-      "name": "Zora River Adult Remake Pot 1",
+      "name": "Spirit Temple Lobby Pot 6",
       "state": "eligible"
     },
     {
-      "name": "Zora River Adult Remake Pot 2",
+      "name": "Spirit Temple Lobby Pot 7",
       "state": "eligible"
     },
     {
-      "name": "Zora River Adult Remake Pot 3",
+      "name": "Spirit Temple Near Top Adult Side Armos Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Zora River Adult Remake Pot 4",
+      "name": "Spirit Temple Near Top Adult Side Armos Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Zora River Child Remake Pot 1",
+      "name": "Spirit Temple Near Top Adult Side Armos Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Zora River Child Remake Pot 2",
+      "name": "Spirit Temple Outside Boss Door Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Zora River Child Remake Pot 3",
+      "name": "Spirit Temple Outside Boss Door Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Zora River Child Remake Pot 4",
+      "name": "Water Temple Above Torches Room Bombable Wall Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Zoras Fountain Child Remake Pot 1",
+      "name": "Water Temple Above Torches Room Bombable Wall Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Zoras Fountain Child Remake Pot 2",
+      "name": "Water Temple Basements River Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Zoras Fountain Child Remake Pot 3",
+      "name": "Water Temple Basements River Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Zoras Fountain Child Remake Pot 4",
+      "name": "Water Temple Basements River Pot 4",
+      "state": "eligible"
+    },
+    {
+      "name": "Water Temple Central Structure Basement Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Water Temple Central Structure Basement Pot 4",
+      "state": "eligible"
+    },
+    {
+      "name": "Water Temple Outside East Second Floor Bombable Wall Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Water Temple Outside East Second Floor Bombable Wall Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "ZF Before Jabu Jabu Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "ZF Before Jabu Jabu Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "ZF Before Jabu Jabu Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "ZF Before Jabu Jabu Pot 4",
+      "state": "eligible"
+    },
+    {
+      "name": "ZR Storms Grotto Adult Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "ZR Storms Grotto Adult Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "ZR Storms Grotto Adult Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "ZR Storms Grotto Adult Pot 4",
+      "state": "eligible"
+    },
+    {
+      "name": "ZR Storms Grotto Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "ZR Storms Grotto Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "ZR Storms Grotto Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "ZR Storms Grotto Pot 4",
       "state": "eligible"
     }
   ]

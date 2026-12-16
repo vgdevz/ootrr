@@ -17,7 +17,7 @@ pub struct Drops {
 
 pub const HIVES: &str = "shuffle_beehives";
 
-fn mode_of(s: &Settings, id: &str, bad: &mut Vec<String>) -> Mode {
+pub(crate) fn mode_of(s: &Settings, id: &str, bad: &mut Vec<String>) -> Mode {
     match s.text(id) {
         Ok("off") => Mode::Off,
         Ok("overworld") => Mode::Overworld,

@@ -42,7 +42,9 @@ async function saveExtraPaths(dataDir) {
   return post("/api/settings/paths", { data_dir: dataDir || "" });
 }
 async function pickPath(start, title, file) {
-  const r = await post("/api/pick", { start, title, kind: file ? "file" : "folder" });
+  const body = { start, title, file: !!file };
+  if (file) body.kind = "package";
+  const r = await post("/api/pick", body);
   return r.path || "";
 }
 async function readModSeed(i) { return (await get("/api/mod-seed?mod=" + i)).seed; }

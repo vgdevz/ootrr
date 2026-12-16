@@ -13,7 +13,6 @@
 //! the item get is the one the feature built.
 
 use std::collections::BTreeSet as BS;
-use std::fs;
 use std::path::Path as P;
 
 use crate::bfevfl::{Bf, Cont, Flow, Kind, Val};
@@ -34,12 +33,8 @@ fn flow_path(stem: &str) -> String {
     format!("Event/EventFlow/{stem}.bfevfl.zs")
 }
 
-fn staged(work: &P, path: &str) -> Option<Vec<u8>> {
-    fs::read(path.split('/').fold(work.to_path_buf(), |a, s| a.join(s))).ok()
-}
-
 fn read(rf: &mut Romfs, work: &P, path: &str) -> Res<Vec<u8>> {
-    match staged(work, path) {
+    match crate::staging::staged(work, path)? {
         Some(z) => rf.zs.decompress(&z),
         None => rf.read_zs(path),
     }
@@ -100,19 +95,20 @@ pub fn stage(rf: &mut Romfs, work: &P) -> Res<Vec<Out>> {
     let f: &Flow = b.flows.iter().find(|f| f.name == row.stem).or(b.flows.first()).ok_or_else(|| E::Msg(format!("note chest: {} has no flow", row.stem)))?;
     let main: u16 = f.entries.iter().find(|e| e.name == row.entry).map(|e| e.main).ok_or_else(|| E::Msg(format!("note chest: {} has no entry {}", row.stem, row.entry)))?;
     let args: BS<String> = crate::debug_names::args_from(f, main);
-    let have = |p: &str| staged(work, p);
-    let mut outs: Vec<Out> = Vec::new();
-    for (m, _) in &found {
-        outs.push(crate::qol::edit_zs(rf, &have, m, |raw: &[u8]| {
-            let mut y: Byml = Byml::parse(raw)?;
-            restore(&mut y);
-            y.write()
+    crate::staging::with_staged(work, |have| {
+        let mut outs: Vec<Out> = Vec::new();
+        for (m, _) in &found {
+            outs.push(crate::qol::edit_zs(rf, have, m, |raw: &[u8]| {
+                let mut y: Byml = Byml::parse(raw)?;
+                restore(&mut y);
+                y.write()
+            })?);
+        }
+        outs.push(crate::qol::edit_zs(rf, have, &flow_path(FLOW), |raw: &[u8]| {
+            let mut b: Bf = Bf::parse(raw)?;
+            reroute(&mut b, &row.stem, &row.entry, &args)?;
+            b.write()
         })?);
-    }
-    outs.push(crate::qol::edit_zs(rf, &have, &flow_path(FLOW), |raw: &[u8]| {
-        let mut b: Bf = Bf::parse(raw)?;
-        reroute(&mut b, &row.stem, &row.entry, &args)?;
-        b.write()
-    })?);
-    Ok(outs)
+        Ok(outs)
+    })
 }

@@ -1,9 +1,11 @@
 //! The scene edit of a twin: a copy of the breakable under the twin's class and hash, the pickup
 //! it reveals, presence conditions on all three, and the logic group that names the new actors.
 
+use std::collections::BTreeSet as BS;
+
 use super::Kind;
 use crate::byml::{Byml, Node};
-use crate::difficulty::ambush::{actor, link, vec3};
+use crate::difficulty::ambush::{actor, link, vec3, GROUPS as SHARED};
 use crate::error::{Error as E, Res};
 use crate::placement::hash_of;
 
@@ -79,10 +81,15 @@ pub fn claim(y: &Byml, h: u64) -> Option<Claim> {
     if out.len() == 1 { out.pop() } else { None }
 }
 
+/// The link by which the crate that hides a Gold Skulltula shares the refill row of the plain
+/// crate that the scene logic creates once that skulltula is dead (`Gimmick_BoxBroken_Skulltula`).
+/// It reads only the plain crate's own row, so a twin beside that crate changes nothing for it.
+pub const SYNC: &str = "RespawnFlagSyncLink";
+
 /// The class of the twin this actor can have, or the reason it keeps the old behaviour. An actor
 /// with a presence condition or a name stays as it is, and so does one that another actor than
-/// the supply reset links to (red ice holds a pot by a link). One that a logic group steers can
-/// have a twin if its graph can share it (`steer::can`).
+/// the supply reset links to (red ice holds a pot by a link), but for the row sync of `SYNC`. One
+/// that a logic group steers can have a twin if its graph can share it (`steer::can`).
 pub fn twinable(y: &Byml, hash: u64) -> Result<&'static Kind, &'static str> {
     let mine: Vec<&Node> = actors(y).iter().filter(|a| hash_of(a) == Some(hash)).collect();
     let [a] = mine.as_slice() else {
@@ -98,7 +105,7 @@ pub fn twinable(y: &Byml, hash: u64) -> Result<&'static Kind, &'static str> {
     if links(a).iter().any(|l| l.get("Gyaml").and_then(|v| v.as_str()) != Some("Reference")) {
         return Err("it has a link that is not a plain reference");
     }
-    if actors(y).iter().filter(|s| gyaml(s) != RESET).any(|s| links(s).iter().any(|l| l.get("Dst") == Some(&Node::U64(hash)))) {
+    if actors(y).iter().filter(|s| gyaml(s) != RESET).any(|s| links(s).iter().any(|l| l.get("Dst") == Some(&Node::U64(hash)) && l.get("Gyaml").and_then(|v| v.as_str()) != Some(SYNC))) {
         return Err("another actor links to it");
     }
     Ok(k)
@@ -183,6 +190,43 @@ pub fn group(y: &mut Byml, hash: u64, module: &str, members: &[(String, u64)]) -
     Ok(())
 }
 
+fn ref_hash(n: &Node) -> Option<u64> {
+    match n {
+        Node::U64(v) => Some(*v),
+        Node::I64(v) => Some(*v as u64),
+        _ => None,
+    }
+}
+
+fn insert_hash(arr: &mut Vec<Node>, h: u64) {
+    if arr.iter().any(|n| ref_hash(n) == Some(h)) {
+        return;
+    }
+    let at: usize = arr.iter().position(|n| ref_hash(n).is_some_and(|v| v > h)).unwrap_or(arr.len());
+    arr.insert(at, Node::U64(h));
+}
+
+fn sync_shared(y: &mut Byml, old: &BS<u64>, add: &[u64]) {
+    if old.is_empty() || add.is_empty() {
+        return;
+    }
+    for k in SHARED {
+        let Some(lists) = y.root.get_mut(k).and_then(|a| a.as_arr_mut()) else {
+            continue;
+        };
+        for g in lists {
+            let Some(arr) = g.as_arr_mut() else {
+                continue;
+            };
+            if arr.iter().filter_map(ref_hash).any(|h| old.contains(&h)) {
+                for &h in add {
+                    insert_hash(arr, h);
+                }
+            }
+        }
+    }
+}
+
 /// Makes the logic group `hash`, which runs `from`, run its own copy `to` and name `members` too.
 pub fn extend(y: &mut Byml, hash: u64, from: &str, to: &str, members: &[(String, u64)]) -> Res<()> {
     let bad = || E::Msg(format!("gold twins: the logic group {hash} does not run {from}, the game files differ"));
@@ -192,7 +236,11 @@ pub fn extend(y: &mut Byml, hash: u64, from: &str, to: &str, members: &[(String,
         return Err(bad());
     }
     g.set("Logic", Node::Str(to.to_string()));
-    g.get_mut("References").and_then(|r| r.as_arr_mut()).ok_or_else(bad)?.extend(members.iter().map(|(id, h)| link(id, *h)));
+    let refs: &mut Vec<Node> = g.get_mut("References").and_then(|r| r.as_arr_mut()).ok_or_else(bad)?;
+    let old: BS<u64> = refs.iter().filter_map(|r| r.get("Reference").and_then(ref_hash)).collect();
+    refs.extend(members.iter().map(|(id, h)| link(id, *h)));
+    let add: Vec<u64> = members.iter().map(|(_, h)| *h).collect();
+    sync_shared(y, &old, &add);
     Ok(())
 }
 
@@ -399,5 +447,25 @@ mod tests {
         assert_eq!(refs[1].get("Reference"), Some(&Node::U64(3)));
         assert!(claimed(&y, 3) && !claimed(&y, 4));
         assert!(Byml::parse(&y.write().unwrap()).is_ok());
+    }
+
+    #[test]
+    fn extending_a_group_keeps_matching_far_delete_and_simultaneous_groups_in_sync() {
+        let mut y: Byml = file(vec![pot("Obj_Pot_A_01", 10, vec![]), pot("Obj_Pot_A_01", 99, vec![])]);
+        group(&mut y, 30, "M", &[("a".to_string(), 10), ("z".to_string(), 30)]).unwrap();
+        for k in SHARED {
+            y.root.set(k, Node::Arr(vec![
+                Node::Arr(vec![Node::U64(5), Node::U64(30), Node::U64(50)]),
+                Node::Arr(vec![Node::U64(99)]),
+            ]));
+        }
+        extend(&mut y, 30, "M", "N", &[("b".to_string(), 20), ("c".to_string(), 5)]).unwrap();
+        for k in SHARED {
+            let lists: &[Node] = y.root.get(k).unwrap().as_arr().unwrap();
+            let got: Vec<u64> = lists[0].as_arr().unwrap().iter().filter_map(ref_hash).collect();
+            assert_eq!(got, vec![5, 20, 30, 50], "{k}");
+            let untouched: Vec<u64> = lists[1].as_arr().unwrap().iter().filter_map(ref_hash).collect();
+            assert_eq!(untouched, vec![99], "{k}");
+        }
     }
 }

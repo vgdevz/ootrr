@@ -114,6 +114,7 @@ pub struct Plan {
     pub enemy_souls_mode: crate::enemy_souls::Mode,
     pub starting_enemy_souls: usize,
     pub sot_swap: bool,
+    pub enhanced_camera: bool,
     pub grottos: bool,
     pub short: bool,
     pub first_pickups: bool,
@@ -174,7 +175,7 @@ pub const FIRE_SPARE_KEY: &str = "Fire Temple Highest Jail Chest";
 /// chains remove themselves when they load with it set (DoorChainLock.root.ainb).
 pub const WATER_NORTH: (&str, &str) = ("water_north_door", "open");
 pub const WATER_NORTH_FLAG: &str = "IsChainLockDoorOpen.8936252369722474095";
-pub const WATER_SPARE_KEY: &str = "Water Temple Central Bow Target Chest";
+pub const WATER_SPARE_KEY: &str = "Water Temple North Eye Switch Chest";
 pub const WATER_NORTH_NOTE: &str = "The Water Temple north door, which leads to the Boss Key, starts unlocked. It takes the Longshot to reach it.";
 /// The first key door of the Forest Temple (entrance room to the hall). With own dungeon keys it
 /// starts unlocked and one Forest key leaves the pool, so no key has to sit in the First Room Chest.
@@ -182,6 +183,7 @@ pub const FOREST_FIRST: (&str, &str) = ("forest_first_door", "open");
 pub const FOREST_FIRST_FLAG: &str = "IsChainLockDoorOpen.1163369963105284964";
 pub const FOREST_SPARE_KEY: &str = "Forest Temple First Room Chest";
 pub const FOREST_FIRST_NOTE: &str = "The first key door of the Forest Temple starts unlocked.";
+pub const NO_AMMO_CHUS_NOTE: &str = "Bombchus in logic: Bombchus are not treated as free drops while No ammo drops is on, so logic does not expect Bombchus in place of Bombs.";
 pub const OWN_KEYS: [(&str, &str); 4] = [OWN_STRICT[0], FIRE_LOOP, WATER_NORTH, FOREST_FIRST];
 #[cfg(test)]
 pub const NO_BAG: (&str, &str) = (crate::bombchu_bag::SETTING, "off");
@@ -264,8 +266,11 @@ impl Plan {
         if self.forest_first_open() {
             out.push(FOREST_FIRST);
         }
-        if self.chus {
+        if self.chus && !self.difficulty.no_ammo {
             out.push((crate::slice::bombchus::LOGIC_KEY, "true"));
+        }
+        if self.difficulty.no_ammo {
+            out.push((crate::difficulty::drops::LIMITED_AMMO, "true"));
         }
         if !self.bag.on() {
             out.push((crate::bombchu_bag::SETTING, self.bag.id()));
@@ -490,6 +495,7 @@ pub fn plan(s: &Settings) -> Res<Plan> {
     let enemy_souls_mode: crate::enemy_souls::Mode = crate::enemy_souls::read_mode(s, enemy_souls, &mut bad);
     let starting_enemy_souls: usize = crate::enemy_souls::read_start(s, enemy_souls_mode, &mut bad);
     let sot_swap: bool = toggle(s, crate::sot_swap::SETTING, &mut bad);
+    let enhanced_camera: bool = toggle(s, crate::enhanced_camera::SETTING, &mut bad);
     let grottos: bool = toggle(s, crate::grotto_shuffle::SETTING, &mut bad);
     if let Err(e) = crate::boss_shuffle::read(s) {
         bad.push(e.to_string());
@@ -593,8 +599,10 @@ pub fn plan(s: &Settings) -> Res<Plan> {
         notes.push(crate::slice::remake_chests::NOTE.to_string());
     }
 
-    if chus {
+    if chus && !difficulty.no_ammo {
         notes.push(crate::slice::bombchus::NOTE.to_string());
+    } else if chus {
+        notes.push(NO_AMMO_CHUS_NOTE.to_string());
     }
     if chest_sizes {
         notes.push(crate::chest_size::NOTE.to_string());
@@ -635,7 +643,7 @@ pub fn plan(s: &Settings) -> Res<Plan> {
     notes.extend(door.notes());
     notes.push(crate::bombchu_open::NOTE.to_string());
     notes.push(bowl.note().to_string());
-    if chu_drops {
+    if chu_drops && !difficulty.no_ammo {
         notes.push(crate::chu_drops::NOTE.to_string());
     }
     notes.push(crate::water_gate::NOTE.to_string());
@@ -676,6 +684,9 @@ pub fn plan(s: &Settings) -> Res<Plan> {
     if sot_swap {
         notes.push(crate::sot_swap::NOTE.to_string());
     }
+    if enhanced_camera {
+        notes.push(crate::enhanced_camera::NOTE.to_string());
+    }
     if skull_repeat.is_some_and(|r| r.moved()) {
         notes.push(crate::skull_repeat::NOTE.to_string());
     }
@@ -694,7 +705,7 @@ pub fn plan(s: &Settings) -> Res<Plan> {
     }
     notes.extend(given.iter().map(|n| n.to_string()));
     let own_strict: Vec<(&'static str, &'static str)> = if matches!(chests, Mode::Dungeons | Mode::All) { OWN_STRICT.to_vec() } else { Vec::new() };
-    Ok(Plan { own_strict, chests, keys, rewards, hearts, world, songs, harp_colors, hints, fast, chest_sizes, intro, start, gates, excluded, notes, drops, skulls, remake, chus, bowl, bag, chu_drops, qol, treasure, tcg_keys, day_skulls, kit, open, npc, shops, bridge, debug_names, silver, souls, lacs, rainbow, triforce, trials, door, nocturne, prelude, short, first_pickups, area_intros, full_wallet, story, endings, ocarinas, kokiri_sword, master_sword, child_wallet, enemy_souls, enemy_souls_mode, starting_enemy_souls, sot_swap, grottos, difficulty, trap_chests, arrows, places, no_logic, lockout_guard, blockages, winter, spawn, skull_repeat, rings, age })
+    Ok(Plan { own_strict, chests, keys, rewards, hearts, world, songs, harp_colors, hints, fast, chest_sizes, intro, start, gates, excluded, notes, drops, skulls, remake, chus, bowl, bag, chu_drops, qol, treasure, tcg_keys, day_skulls, kit, open, npc, shops, bridge, debug_names, silver, souls, lacs, rainbow, triforce, trials, door, nocturne, prelude, short, first_pickups, area_intros, full_wallet, story, endings, ocarinas, kokiri_sword, master_sword, child_wallet, enemy_souls, enemy_souls_mode, starting_enemy_souls, sot_swap, enhanced_camera, grottos, difficulty, trap_chests, arrows, places, no_logic, lockout_guard, blockages, winter, spawn, skull_repeat, rings, age })
 }
 
 #[cfg(test)]
@@ -1705,5 +1716,31 @@ mod tests {
             assert_eq!(count(&p, crate::start_age::NO_SWORD_NOTE), 0, "{on}: {:?}", p.notes);
             assert_eq!(count(&p, crate::start_age::NOTE), 0, "{on}: {:?}", p.notes);
         }
+    }
+
+    #[test]
+    fn no_ammo_drops_emits_limited_ammo_in_logic() {
+        let off: Plan = plan(&Settings::default()).unwrap();
+        assert!(!off.logic().contains(&(crate::difficulty::drops::LIMITED_AMMO, "true")));
+        let mut s: Settings = Settings::default();
+        s.set(crate::difficulty::NO_AMMO, Value::Bool(true)).unwrap();
+        let on: Plan = plan(&s).unwrap();
+        assert!(on.logic().contains(&(crate::difficulty::drops::LIMITED_AMMO, "true")));
+        assert!(!on.notes.iter().any(|n| n == crate::chu_drops::NOTE));
+    }
+
+    #[test]
+    fn no_ammo_drops_with_bombchus_in_logic_omits_free_bombchu_drops_and_chu_drops_note() {
+        let mut s: Settings = Settings::default();
+        s.set(crate::difficulty::NO_AMMO, Value::Bool(true)).unwrap();
+        s.set(crate::slice::bombchus::SETTING, Value::Bool(true)).unwrap();
+        let p: Plan = plan(&s).unwrap();
+        let l: Vec<(&str, &str)> = p.logic();
+        assert!(l.contains(&(crate::difficulty::drops::LIMITED_AMMO, "true")));
+        assert!(!l.contains(&(crate::slice::bombchus::LOGIC_KEY, "true")));
+        assert!(!p.notes.iter().any(|n| n == crate::chu_drops::NOTE));
+        assert!(!p.notes.iter().any(|n| n == crate::slice::bombchus::NOTE));
+        assert!(p.notes.iter().any(|n| n == NO_AMMO_CHUS_NOTE));
+        assert!(!NO_AMMO_CHUS_NOTE.contains(';') && !NO_AMMO_CHUS_NOTE.contains('\u{2014}'));
     }
 }

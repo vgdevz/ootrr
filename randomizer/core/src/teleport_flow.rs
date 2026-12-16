@@ -1,3 +1,4 @@
+use crate::bfevfl::idx;
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Bf, Case, Cont, Entry, Event, Flow, Kind, Val};
 use crate::error::{Error, Res};
@@ -87,13 +88,6 @@ pub fn groups_of(ds: &[Dest]) -> Res<Vec<(usize, usize)>> {
         out.push((i, 1));
     }
     Ok(out)
-}
-
-fn idx(n: usize) -> Res<u16> {
-    if n >= NONE as usize {
-        return Err(Error::Format("teleport: too many events"));
-    }
-    Ok(n as u16)
 }
 
 fn num(n: usize) -> Res<i32> {
@@ -229,15 +223,6 @@ fn shared(d: &Dest) -> Kind {
     Kind::Sub { next: NONE, params: Some(c), flow: String::new(), entry: ENTRY_GO.to_string() }
 }
 
-fn next_of(k: &Kind) -> Vec<u16> {
-    match k {
-        Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => vec![*next],
-        Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-        Kind::Fork { join, forks } => forks.iter().copied().chain(std::iter::once(*join)).collect(),
-        Kind::Label { .. } => Vec::new(),
-    }
-}
-
 pub fn calls_from(f: &Flow, main: u16) -> Vec<u16> {
     let mut seen: Vec<bool> = vec![false; f.events.len()];
     let mut out: Vec<u16> = Vec::new();
@@ -251,7 +236,7 @@ pub fn calls_from(f: &Flow, main: u16) -> Vec<u16> {
         if matches!(k, Kind::Sub { .. } | Kind::SubSwitch { .. }) {
             out.push(i);
         }
-        todo.extend(next_of(k).into_iter().rev());
+        todo.extend(k.nexts().into_iter().rev());
     }
     out
 }

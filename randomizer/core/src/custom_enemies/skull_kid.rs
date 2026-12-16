@@ -1,9 +1,7 @@
-use std::fs;
-use std::path::PathBuf as PB;
-
 use super::floormaster_mini::{file, rename, repoint, stem};
 use super::gerudo;
 use super::poe;
+use crate::custom_enemies::readback as rb;
 use crate::ainb::{audit, retitle, Ainb};
 use crate::byml::{Byml as By, Node as Nd};
 use crate::custom_enemies::pack::{self as pk, Made};
@@ -34,6 +32,8 @@ pub const BRAIN_BATTLE: &str = "AI/SkullKid.brain.landbattle.module.ainb";
 pub const BRAIN_BATTLE_NEW: &str = "AI/SkullKidC.brain.landbattle.module.ainb";
 pub const BRAIN_DMG: &str = "AI/SkullKid.brain.returnfromdamage.module.ainb";
 pub const BRAIN_DMG_NEW: &str = "AI/SkullKidC.brain.returnfromdamage.module.ainb";
+pub const BRAIN_WAIT: &str = "AI/SkullKid.brain.wait.module.ainb";
+pub const BRAIN_WAIT_NEW: &str = "AI/SkullKidC.brain.wait.module.ainb";
 pub const ACTION_ROOT: &str = "AI/Enemy_SkullKid.action.root.ainb";
 pub const ACTION_ROOT_NEW: &str = "AI/Enemy_C_SkullKid.action.root.ainb";
 pub const ACTION_HIT: &str = "AI/SkullKid.action.interruptsmallhit.module.ainb";
@@ -59,6 +59,7 @@ const DEATH_REF: &str = "DeathRef";
 const DEATH_PROCS_KEY: &str = "DeathProcedures";
 const IGNORE_DEATH: &str = "IsIgnoreThisDeathReason";
 const ENABLE_DEATHS: [&str; 4] = ["FallIntoAbyss___Data", "Exploded___Data", "Burned___Data", "Crushed___Data"];
+const TARGET_SEARCH: &str = "EnemyCommon.TargetSearchAndSet.module";
 const SET_BOOL: &str = "ExecuteBlackboardSetBool";
 const ACT_DODGE_KEY: &str = "SkullKid_IsActDodge";
 const BOOL_SEL: u16 = 7;
@@ -112,11 +113,7 @@ fn patch_blackboard(raw: &[u8]) -> Res<Vec<u8>> {
     if hit != 1 {
         return Err(E::Format("skull kid fix: ForceNotDisappear entry missing or duplicated"));
     }
-    let out: Vec<u8> = y.write()?;
-    if By::parse(&out)?.root != y.root {
-        return Err(E::Format("skull kid fix: blackboard does not read back"));
-    }
-    Ok(out)
+    rb::byml(&y, E::Format("skull kid fix: blackboard does not read back"))
 }
 
 fn patch_bb_info(raw: &[u8]) -> Res<Vec<u8>> {
@@ -155,11 +152,7 @@ fn patch_breaking_up(raw: &[u8]) -> Res<Vec<u8>> {
         return Err(E::Format("skull kid fix: BreakingUp ActionVerb is not Disappear"));
     }
     first.set(ACTION_VERB, Nd::U32(WAIT_ACTION));
-    let out: Vec<u8> = y.write()?;
-    if By::parse(&out)?.root != y.root {
-        return Err(E::Format("skull kid fix: BreakingUp does not read back"));
-    }
-    Ok(out)
+    rb::byml(&y, E::Format("skull kid fix: BreakingUp does not read back"))
 }
 
 fn patch_scheduler(raw: &[u8]) -> Res<Vec<u8>> {
@@ -205,17 +198,17 @@ fn patch_brain_root(raw: &[u8]) -> Res<Vec<u8>> {
         rename(&mut a, j, stem(BRAIN_DMG_NEW));
     }
     repoint(&mut a, file(BRAIN_DMG), file(BRAIN_DMG_NEW))?;
+    let waits: Vec<usize> = a.find_els(stem(BRAIN_WAIT));
+    if waits.is_empty() {
+        return Err(E::Format("skull kid fix: brain root lacks wait module"));
+    }
+    for j in waits {
+        rename(&mut a, j, stem(BRAIN_WAIT_NEW));
+    }
+    repoint(&mut a, file(BRAIN_WAIT), file(BRAIN_WAIT_NEW))?;
     retitle(&mut a, stem(BRAIN_ROOT_NEW));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("skull kid fix: brain root failed audit: {}", errs.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params {
-        return Err(E::Format("skull kid fix: brain root does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("skull kid fix: brain root failed audit: "), "; ")?;
+    rb::graph(&a, rb::Keep::Params, E::Format("skull kid fix: brain root does not read back"))
 }
 
 fn patch_brain_module(raw: &[u8], new_path: &str) -> Res<Vec<u8>> {
@@ -231,14 +224,30 @@ fn patch_brain_module(raw: &[u8], new_path: &str) -> Res<Vec<u8>> {
         return Err(E::Format("skull kid fix: brain module has no disappear BrainVerb setter"));
     }
     retitle(&mut a, stem(new_path));
+    rb::sound(&a, format_args!("skull kid fix: brain module failed audit: "), "; ")?;
+    rb::graph(&a, rb::Keep::Params, E::Format("skull kid fix: brain module does not read back"))
+}
+
+fn patch_brain_wait(raw: &[u8]) -> Res<Vec<u8>> {
+    let mut a: Ainb = Ainb::parse(raw)?;
+    let searches: Vec<usize> = a.find_els(TARGET_SEARCH);
+    let [ts] = searches.as_slice() else {
+        return Err(E::Format("skull kid fix: brain wait lacks unique TargetSearchAndSet module"));
+    };
+    let ts: usize = *ts;
+    if a.in_s32(ts, "SenseType") != Some(1) {
+        return Err(E::Format("skull kid fix: brain wait TargetSearchAndSet SenseType is not 1"));
+    }
+    a.force_s32(ts, "SenseType", 0)?;
+    retitle(&mut a, stem(BRAIN_WAIT_NEW));
     let errs: Vec<String> = audit(&a);
     if !errs.is_empty() {
-        return Err(E::Msg(format!("skull kid fix: brain module failed audit: {}", errs.join("; "))));
+        return Err(E::Msg(format!("skull kid fix: brain wait failed audit: {}", errs.join("; "))));
     }
     let out: Vec<u8> = a.write()?;
     let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params {
-        return Err(E::Format("skull kid fix: brain module does not read back"));
+    if back.write()? != out || back.params != a.params || back.ins != a.ins {
+        return Err(E::Format("skull kid fix: brain wait does not read back"));
     }
     Ok(out)
 }
@@ -277,16 +286,8 @@ fn patch_action_hit(raw: &[u8]) -> Res<Vec<u8>> {
     a.force_bool(*sel_el, "Input", false)?;
     a.force_bool(dodge_el, "Bool", false)?;
     retitle(&mut a, stem(ACTION_HIT_NEW));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("skull kid fix: interruptsmallhit failed audit: {}", errs.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(E::Format("skull kid fix: interruptsmallhit does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("skull kid fix: interruptsmallhit failed audit: "), "; ")?;
+    rb::graph(&a, rb::Keep::Ins, E::Format("skull kid fix: interruptsmallhit does not read back"))
 }
 
 fn patch_action_root(raw: &[u8]) -> Res<Vec<u8>> {
@@ -300,16 +301,8 @@ fn patch_action_root(raw: &[u8]) -> Res<Vec<u8>> {
     }
     repoint(&mut a, file(ACTION_HIT), file(ACTION_HIT_NEW))?;
     retitle(&mut a, stem(ACTION_ROOT_NEW));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("skull kid fix: action root failed audit: {}", errs.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(E::Format("skull kid fix: action root does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("skull kid fix: action root failed audit: "), "; ")?;
+    rb::graph(&a, rb::Keep::Ins, E::Format("skull kid fix: action root does not read back"))
 }
 
 fn patch_death_param(raw: &[u8]) -> Res<Vec<u8>> {
@@ -339,16 +332,8 @@ fn patch_util(raw: &[u8]) -> Res<Vec<u8>> {
     let cleaned: Vec<u8> = poe::patch_utility_anchor(raw, UTIL_ROOT)?.0;
     let mut a: Ainb = Ainb::parse(&cleaned)?;
     retitle(&mut a, stem(UTIL_ROOT_NEW));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("skull kid fix: utility root failed audit: {}", errs.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params {
-        return Err(E::Format("skull kid fix: utility root does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("skull kid fix: utility root failed audit: "), "; ")?;
+    rb::graph(&a, rb::Keep::Params, E::Format("skull kid fix: utility root does not read back"))
 }
 
 fn patch_bsa(raw: &[u8]) -> Res<Vec<u8>> {
@@ -407,11 +392,7 @@ fn patch_perc(raw: &[u8]) -> Res<Vec<u8>> {
     let custom: &mut Nd = y.root.get_mut("CustomSightParam").ok_or(E::Format("skull kid fix: perception lacks CustomSightParam"))?;
     let ret: &mut Nd = custom.get_mut("ReturnFromDamage").ok_or(E::Format("skull kid fix: CustomSightParam lacks ReturnFromDamage"))?;
     patch_sight(ret);
-    let out: Vec<u8> = y.write()?;
-    if By::parse(&out)?.root != y.root {
-        return Err(E::Format("skull kid fix: perception does not read back"));
-    }
-    Ok(out)
+    rb::byml(&y, E::Format("skull kid fix: perception does not read back"))
 }
 
 fn entry<'a>(es: &'a [Entry], path: &str) -> Res<&'a Entry> {
@@ -431,6 +412,7 @@ pub fn build(base: &[Entry], from: &str, class: &str) -> Res<Vec<Entry>> {
     let room_cut: Vec<u8> = poe::patch_land_room(&entry(base, BRAIN_BATTLE)?.data, BRAIN_BATTLE)?.0;
     out.push(Entry { name: BRAIN_BATTLE_NEW.to_string(), data: patch_brain_module(&room_cut, BRAIN_BATTLE_NEW)? });
     out.push(Entry { name: BRAIN_DMG_NEW.to_string(), data: patch_brain_module(&entry(base, BRAIN_DMG)?.data, BRAIN_DMG_NEW)? });
+    out.push(Entry { name: BRAIN_WAIT_NEW.to_string(), data: patch_brain_wait(&entry(base, BRAIN_WAIT)?.data)? });
     out.push(Entry { name: ACTION_HIT_NEW.to_string(), data: patch_action_hit(&entry(base, ACTION_HIT)?.data)? });
     out.push(Entry { name: ACTION_ROOT_NEW.to_string(), data: patch_action_root(&entry(base, ACTION_ROOT)?.data)? });
     out.push(Entry { name: UTIL_ROOT_NEW.to_string(), data: patch_util(&entry(base, UTIL_ROOT)?.data)? });
@@ -458,17 +440,14 @@ pub fn build(base: &[Entry], from: &str, class: &str) -> Res<Vec<Entry>> {
 
 pub fn stage(rf: &mut Rf, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst) -> Res<Made> {
     let mut m: Made = pk::stage_with(rf, have, rst, &[CLASS], base_of, build)?;
-    let bz: Vec<u8> = match have(&pk::pack_of(BASE)) {
-        Some(z) => z,
-        None => rf.read(&pk::pack_of(BASE))?,
-    };
+    let bz: Vec<u8> = pk::read_z(rf, have, &pk::pack_of(BASE))?;
     let braw: Vec<u8> = rf.zs.decompress(&bz)?;
     let base: Vec<Entry> = sarc::parse(&braw)?;
     let near: Vec<(String, usize)> = base.iter().map(|e| (e.name.clone(), e.data.len())).collect();
     let out_pack: &Out = m.outs.iter().find(|o| o.path == pk::pack_of(CLASS)).ok_or(E::Format("skull kid fix: missing staged pack"))?;
     let raw: Vec<u8> = rf.zs.decompress(&out_pack.z)?;
     let es: Vec<Entry> = sarc::parse(&raw)?;
-    let new_paths: [String; 15] = [
+    let new_paths: [String; 16] = [
         pk::perception_file(CLASS),
         BB_TABLE_NEW.to_string(),
         BB_INFO_NEW.to_string(),
@@ -477,6 +456,7 @@ pub fn stage(rf: &mut Rf, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst) -> 
         BRAIN_ROOT_NEW.to_string(),
         BRAIN_BATTLE_NEW.to_string(),
         BRAIN_DMG_NEW.to_string(),
+        BRAIN_WAIT_NEW.to_string(),
         ACTION_ROOT_NEW.to_string(),
         ACTION_HIT_NEW.to_string(),
         UTIL_ROOT_NEW.to_string(),
@@ -510,23 +490,13 @@ pub fn write(rf: &mut Rf, pack: &Pack, rst: &mut Option<Rst>, classes: &[&str]) 
     if classes.is_empty() {
         return Ok(0);
     }
-    let root: PB = pack.work.join("romfs");
-    if rst.is_none() {
-        *rst = Some(rsizetable::load(rf)?);
-    }
-    let t: &mut Rst = rst.as_mut().ok_or(E::Format("skull kid copy: no size table"))?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    let m: Made = stage(rf, &have, t)?;
-    for o in &m.outs {
-        pack.write_romfs(&o.path, &o.z)?;
-    }
-    pk::sized(rf, t, &m)?;
-    Ok(m.outs.len())
+    pk::write_staged(rf, pack, rst, "skull kid copy: no size table", stage)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ainb::audit;
     use std::path::PathBuf as PB;
 
     fn game() -> Option<Rf> {
@@ -632,11 +602,20 @@ mod tests {
         assert!(br.find_els(BATTLE_MODULE).is_empty());
         assert!(br.find_els(stem(BRAIN_DMG)).is_empty());
         assert!(!br.find_els(stem(BRAIN_DMG_NEW)).is_empty());
+        assert!(br.find_els(stem(BRAIN_WAIT)).is_empty());
+        assert!(!br.find_els(stem(BRAIN_WAIT_NEW)).is_empty());
         let br_files: Vec<&str> = super::super::floormaster_mini::files(&br);
         assert!(br_files.contains(&file(BRAIN_BATTLE_NEW)));
         assert!(br_files.contains(&file(BRAIN_DMG_NEW)));
+        assert!(br_files.contains(&file(BRAIN_WAIT_NEW)));
         assert!(!br_files.contains(&file(BRAIN_BATTLE)));
         assert!(!br_files.contains(&file(BRAIN_DMG)));
+        assert!(!br_files.contains(&file(BRAIN_WAIT)));
+
+        let bw: Ainb = Ainb::parse(&made.iter().find(|e| e.name == BRAIN_WAIT_NEW).unwrap().data).unwrap();
+        assert!(audit(&bw).is_empty(), "{:?}", audit(&bw));
+        let bw_ts: usize = bw.find_els(TARGET_SEARCH)[0];
+        assert_eq!(bw.in_s32(bw_ts, "SenseType"), Some(0));
 
         let ar: Ainb = Ainb::parse(&made.iter().find(|e| e.name == ACTION_ROOT_NEW).unwrap().data).unwrap();
         assert!(audit(&ar).is_empty(), "{:?}", audit(&ar));
@@ -681,6 +660,7 @@ mod tests {
             BRAIN_ROOT_NEW.to_string(),
             BRAIN_BATTLE_NEW.to_string(),
             BRAIN_DMG_NEW.to_string(),
+            BRAIN_WAIT_NEW.to_string(),
             ACTION_ROOT_NEW.to_string(),
             ACTION_HIT_NEW.to_string(),
             UTIL_ROOT_NEW.to_string(),

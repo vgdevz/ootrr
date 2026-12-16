@@ -160,6 +160,10 @@ fn f3(p: [f64; 3]) -> [f32; 3] {
     [p[0] as f32, p[1] as f32, p[2] as f32]
 }
 
+fn traced(g: &ed::Gate) -> bool {
+    g.is_gate && g.opens.as_ref().is_some_and(|o| !(o.locations.is_empty() && o.exits.is_empty() && o.entries.is_empty()))
+}
+
 fn build(d: &ed::Data) -> Res<Vec<Gate>> {
     let mut out: Vec<Gate> = Vec::new();
     for (id, dg) in d.gates.iter() {
@@ -197,7 +201,7 @@ fn build(d: &ed::Data) -> Res<Vec<Gate>> {
             loose: Box::leak(b.loose.iter().map(|p| f3(*p)).collect::<Vec<[f32; 3]>>().into_boxed_slice()),
             scale: b.scale as f32,
             closed_forest_only: b.closed_forest_only,
-            held: b.held,
+            held: b.held || !traced(dg),
             zone: b.zone.as_ref().map(|z| (f3(z.center), [z.half[0] as f32, z.height as f32, z.half[1] as f32], z.yaw as f32)),
         });
     }
@@ -1083,6 +1087,38 @@ mod tests {
     }
 
     #[test]
+    fn a_gate_whose_logic_entry_is_not_traced_is_never_built() {
+        let d: &ed::Data = ed::data().unwrap();
+        let o: crate::difficulty::Opts = crate::difficulty::Opts { gates: true, ..Default::default() };
+        let gl: Vec<Gate> = o.gate_list();
+        assert!(o.gates() && !gl.is_empty());
+        let ids: Vec<u8> = gl.iter().map(|g| g.id).collect();
+        let picks: Vec<crate::enemy_rando::plan::Pick> = crate::difficulty::gate_picks(&o, "untraced", &[]).unwrap();
+        let ts: Vec<crate::slice::enemy_rules::Term> = crate::slice::enemy_rules::terms_with(&picks, &ids, d).unwrap();
+        for g in &gl {
+            let gid: String = format!("extra/gate_{:02}", g.id);
+            assert!(traced(&d.gates[&gid]), "{gid} is built but its opens is not traced");
+            assert!(ts.iter().any(|t| t.gate == gid && !t.term.is_empty() && !(t.locations.is_empty() && t.exits.is_empty())), "{gid} is built but adds nothing to the logic");
+        }
+        for g in gs() {
+            let dg: &ed::Gate = &d.gates[&format!("extra/gate_{:02}", g.id)];
+            assert_eq!(g.held, dg.barrier.as_ref().unwrap().held || !traced(dg), "gate {}", g.id);
+            assert!(!g.held || !ids.contains(&g.id), "gate {}", g.id);
+        }
+        let none: &str = "null";
+        let empty: &str = r#"{"locations": [], "exits": [], "entries": []}"#;
+        let named: &str = r#"{"locations": ["Somewhere"], "exits": [], "entries": []}"#;
+        let base: &str = ed::GATES.trim_end().strip_suffix('}').unwrap().trim_end();
+        for (opens, is_gate, held) in [(none, true, true), (empty, true, true), (named, false, true), (named, true, false)] {
+            let why: &str = if is_gate { "null" } else { r#""test""# };
+            let g97: String = format!(r#""extra/gate_97": {{"source": "extra", "setting": "enemy_gates", "map": "SacredForestMeadow", "room": null, "module": null, "timed": false, "opens": {opens}, "watches": [], "requires": null, "is_gate": {is_gate}, "not_a_gate_reason": {why}, "guards_can_be_swapped": false, "guards_cannot_be_swapped_reason": "test gate", "barrier": {{"name": "t97", "map": "SacredForestMeadow_Child", "walls": [[[-8.13, 114.46, -82.57], [-5.03, 114.47, -82.57]]], "sink": 0.0, "radius": 10.0, "guard_kind": null, "more_kind": null, "loose": [], "scale": 1.0, "closed_forest_only": false, "held": false, "zone": null, "spot": [-6.5, 114.5, -70.0]}}}}"#);
+            let t: ed::Data = ed::Data::parse(ed::KINDS, ed::PLACEMENTS, &format!("{base},\n{g97}\n}}")).unwrap();
+            let built: Vec<Gate> = build(&t).unwrap();
+            assert_eq!(built.iter().find(|g| g.id == 97).unwrap().held, held, "opens {opens}, is_gate {is_gate}");
+        }
+    }
+
+    #[test]
     fn the_trigger_area_uses_the_zone_yaw_when_set_and_stays_level_at_zero() {
         assert_eq!(area_yaw(&G), 0.0);
         let f: Found = found_two();
@@ -1673,7 +1709,8 @@ mod tests {
         for (id, m, kind, n) in want {
             let g: &Gate = gs().iter().find(|g| g.id == id).unwrap();
             assert_eq!(g.map, m, "gate {id}");
-            assert!(!g.closed_forest_only && !g.held, "gate {id}");
+            assert!(!g.closed_forest_only, "gate {id}");
+            assert_eq!(g.held, !traced(&ed::data().unwrap().gates[&format!("extra/gate_{id:02}")]), "gate {id}");
             let f: Found = resolve(&ys, &mut yd, &[], g).unwrap().unwrap();
             assert_eq!(f.guards.len(), n, "gate {id}");
             assert_eq!(text(&f.guards[0], "Gyaml"), kind, "gate {id}");

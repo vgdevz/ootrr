@@ -290,6 +290,25 @@ pub fn prepare(seed: &SeedFile) -> SeedFile {
     out
 }
 
+pub fn whole(seed: &SeedFile) -> SeedFile {
+    let mut out: SeedFile = seed.clone();
+    let on: BS<&'static str> = ON.with(|s| s.borrow().last().cloned().unwrap_or_default());
+    for r in all().filter(|r| on.contains(r.data)) {
+        let key: String = key_name(r.logic);
+        for (loc, v) in out.placements.iter_mut() {
+            if *v == key && !seed.cold.contains_key(loc) {
+                *v = ring_name(r.logic);
+            }
+        }
+        for (loc, e) in out.shops.iter_mut() {
+            if e.item == key && !seed.cold.contains_key(loc) {
+                e.item = ring_name(r.logic);
+            }
+        }
+    }
+    out
+}
+
 thread_local! {
     static ON: RefCell<Vec<BS<&'static str>>> = const { RefCell::new(Vec::new()) };
 }
@@ -1134,18 +1153,18 @@ mod tests {
     }
 
     const PINS: [(&str, &str); 12] = [
-        ("count 7 a", "a381cc6b9d7eb14b6e93d943795cb8912bb855c5c48bce94a70aec3beaea372d fd5932a2"),
-        ("count 7 b", "b3847b2a35e1cd340c95950cf11690ba76160a0106d81d40d6882f6dfa357cec c387001b"),
-        ("count 7 c", "fab3c212b661229eebc41f8e4caa5193e6371868aaf43d3615db5c3d3d1c2c2e 802baa16"),
-        ("random a", "5b69763d7d1efe8501f26d72fdc00121771e39122a47757b22ba449416a70a45 5fa29ac0"),
-        ("random b", "f53ef540c1c5fee2d946b351ae722c1e8cb8fe75dd6f03a18bef58c0b644ee66 493b6bbd"),
-        ("random c", "c038a84fbb61b32d323c7cbaf6a6e0b0ffb314c7ac2b060458f24ca567d424f0 d37296eb"),
-        ("selection a", "6836649f217fa0bde72fe83cf10159fa382cb8ab263e530a7896a3f3c02bc2aa fbf67ded"),
-        ("selection b", "e2530e39b04deaff3ea2e8780fc63028b3fe91bf668f9ae46910615c66f5f430 39301c58"),
-        ("selection c", "f207e06235843b8d392bccf43d4e73311798be3e9932a9c11f504d707a69dff2 9197048c"),
-        ("keys a", "415b8149986ab85e82ebdb3eb59948b624598b4a7b0e6e240a9173f4455a00af f964ae77"),
-        ("keys b", "ca60f8dce46f92432d8798d5dcd1ce9e205b0c790760cb5b7ca198b0c6de49db 8fc0c0a8"),
-        ("keys c", "9d6be337436e7afc71d0f2ef66c0d84a0e44e981e143ba520af9225131572d34 774aa240"),
+        ("count 7 a", "3365000165e9fc7862cc684219b8db3dc2c463de029467bd63c397cba66c3ae4 4f36d370"),
+        ("count 7 b", "33937d0c7e336b508c6c8c6388452d662a89484bd74bfa5fe4eef17e06cb4cda d21caf41"),
+        ("count 7 c", "bc08073169bbfefb3554bfe43af40a443756c3f684ec3c40ed5c62e528b835b9 b8b49d9a"),
+        ("random a", "8b2342630ad71a86684b4d2f84fb6194c6325154489f886f819927631e0e9da4 6938f625"),
+        ("random b", "5c574a110b92a9efbfc0905571be94a58e2d2729aa54f8b3c1983a42e8d43c0a dd7225f8"),
+        ("random c", "324894db6206ea1223ea461559562dd35068133912c9795b7582092d219f3370 89cfb505"),
+        ("selection a", "0141b4a4b44eeed0f32d5d9c709a53c81fade0652e4effbeabea83683bd22d54 f2cd57c1"),
+        ("selection b", "cc45b47433d30cdbe82e95e87d075164b00f896d07cf2dc9eed2baf32fd33435 c54efaaa"),
+        ("selection c", "e7a5f004c825caa9db559edc95c16699484aee1969d0046dd76d322712ab5988 fb47b68e"),
+        ("keys a", "f26b5011e7fddf182636f688b37ee41f7b40479612fee7ca5cb41e7a78689750 35403627"),
+        ("keys b", "9f700f635479bdbe1ee95365bebe0525ad8cb2ce72485e7a1d91bbf24ac4fac2 cf39e163"),
+        ("keys c", "9582e8cd9aa8e86331b89b59f371f7e949671d30933dcdd79d914a47b4af602c e61b842b"),
     ];
 
     #[test]

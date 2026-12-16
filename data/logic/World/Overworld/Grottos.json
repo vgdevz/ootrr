@@ -251,7 +251,8 @@
         "region_name": "HF South Gossip Stone Grotto",
         "scene": "HF South Gossip Stone Grotto",
         "locations": {
-            "HF Paradox GS": "(is_adult and can_break_crate and at('HF South Gossip Stone Grotto', is_child and can_child_attack)) and armed_any"
+            "HF Paradox GS": "(is_adult and can_break_crate and at('HF South Gossip Stone Grotto', is_child and can_child_attack)) and armed_any",
+            "HF Outside Grotto Near Zora River Crate": "True"
         },
         "exits": {
             "Hyrule Field": "True"
@@ -456,7 +457,7 @@
         "region_name": "GV Octorok Grotto",
         "scene": "GV Octorok Grotto",
         "locations": {
-            "GV Octorok Grotto Chest": "can_kill_octorok"
+            "GV Octorok Grotto Chest": "can_use(Iron_Boots) and (Progressive_Strength_Upgrade, 2)"
         },
         "exits": {
             "GV Grotto Ledge": "True"

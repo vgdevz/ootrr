@@ -185,6 +185,7 @@ parts!(
     rocks_alone = 15,
     grass_alone = 16,
     hives_alone = 17,
+    enemies_alone = 18,
 );
 
 fn default_alone(k: usize) {
@@ -225,6 +226,7 @@ parts!(
     default_without_rocks = 15,
     default_without_grass = 16,
     default_without_hives = 17,
+    default_without_enemies = 18,
 );
 
 #[test]
@@ -251,8 +253,34 @@ fn the_boxes_keep_their_order_because_it_is_the_wire_format() {
             "rocks",
             "grass",
             "hives",
+            "enemies",
         ]
     );
+}
+
+#[test]
+fn a_string_made_before_the_enemies_box_reads_it_ticked_and_keeps_every_other_box() {
+    let real: &crate::settings::model::Schema = crate::settings::schema();
+    let mut old: crate::settings::model::Schema = real.clone();
+    old.settings.iter_mut().find(|s| s.id == SETTING).unwrap().choices.truncate(BOXES.len() - 1);
+    assert_eq!(old.settings.iter().find(|s| s.id == SETTING).unwrap().choices.last().unwrap().id, "hives");
+    let mut seen: usize = 0;
+    for off in [&[][..], &["pots"], &["pots", "hives"], &["chests", "hives"], &["hives"]] {
+        let on: Vec<String> = BOXES[..BOXES.len() - 1].iter().map(|b| b.0).filter(|b| !off.contains(b)).map(|b| b.to_string()).collect();
+        let mut v: crate::settings::Vals = old.defaults();
+        v.insert(SETTING.to_string(), Value::Set(on));
+        let text: String = old.encode(&v).unwrap();
+        let l: crate::settings::Loaded = Settings::decode(&text).unwrap();
+        assert!(l.warnings.is_empty(), "{:?}", l.warnings);
+        let mut bad: Vec<String> = Vec::new();
+        assert_eq!(read(&l.settings, &mut bad).off, off, "{off:?}");
+        assert!(bad.is_empty());
+        assert!(l.settings.items(SETTING).unwrap().iter().any(|x| x == "enemies"), "{off:?}");
+        let want: String = if off.is_empty() { Settings::default().encode().unwrap() } else { text };
+        assert_eq!(l.settings.encode().unwrap(), want, "{off:?}");
+        seen += 1;
+    }
+    assert_eq!(seen, 5);
 }
 
 #[test]
@@ -585,7 +613,7 @@ fn the_settings_string_grows_by_a_few_characters_per_unticked_box() {
     let one: usize = with_off(Settings::default(), &["pots"]).encode().unwrap().len();
     let minor: usize = with_off(Settings::default(), &MINOR).encode().unwrap().len();
     let every: usize = with_off(Settings::default(), &all).encode().unwrap().len();
-    println!("settings string: default {base}, one box unticked {one}, nine minor boxes unticked {minor}, all eighteen unticked {every}");
+    println!("settings string: default {base}, one box unticked {one}, nine minor boxes unticked {minor}, all nineteen unticked {every}");
     assert!(one - base <= 12 && minor - base <= 30 && every - base <= 50);
 }
 
@@ -812,6 +840,19 @@ fn the_spoiler_words_name_the_box_and_say_key_or_junk() {
     for b in BOXES {
         assert_ne!(b.1, NOT_SHUFFLED);
     }
+}
+
+#[test]
+fn an_enemy_check_is_in_the_enemies_box_and_in_no_other() {
+    let d: Data = Data::load().unwrap();
+    for n in ["Hyrule Field Enemy 12", "Dodongos Cavern Lobby Enemy 3", "Test Enemy 1"] {
+        assert_eq!(boxes_of(&d, n), ["enemies"], "{n}");
+        assert_eq!(box_of(&d, n).unwrap(), "enemies");
+        assert_eq!(place_label(&d, n), "Enemies");
+    }
+    let o: Opts = Opts { off: vec!["enemies"], ..Opts::default() };
+    assert!(o.is_off(&d, "Hyrule Field Enemy 12") && !o.is_off(&d, "Kak Granny Buy Blue Potion"));
+    assert_eq!(OPEN.iter().find(|x| x.id == "enemies").unwrap().any.len(), 1);
 }
 
 #[test]

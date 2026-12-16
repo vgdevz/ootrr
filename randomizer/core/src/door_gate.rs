@@ -570,10 +570,7 @@ pub fn stage_flow(rf: &mut Romfs, o: &Opts) -> Res<Out> {
         } else {
             patch_song(&mut b, &[crate::boss_kills::DODONGO, crate::boss_kills::BARINADE])?;
         }
-        let out: Vec<u8> = b.write()?;
-        if Bf::parse(&out)? != b {
-            return Err(Error::Format("door gate: the patched flow does not parse back to the edited model"));
-        }
+        let out: Vec<u8> = b.write_checked()?;
         Ok(out)
     })
 }
@@ -1043,10 +1040,14 @@ mod tests {
     fn the_escape_formula_names_only_known_flags() {
         let Some(mut rf) = real() else { return };
         let mut more: Vec<Out> = Vec::new();
-        let edits: Vec<Edit> = [Need::Stones, Need::Vanilla].iter().map(|n| Edit::Exp(ESCAPE_EXP.to_string(), terms(*n))).collect();
-        for e in edits {
-            crate::start_defaults::stage(&mut rf, &mut more, &[e]).unwrap();
-        }
+        let vanilla: Edit = Edit::Exp(ESCAPE_EXP.to_string(), terms(Need::Vanilla));
+        assert!(crate::start_defaults::stage(&mut rf, &mut more, std::slice::from_ref(&vanilla)).is_err());
+        assert!(more.is_empty());
+        crate::start_defaults::stage(&mut rf, &mut more, &[Edit::Exp(ESCAPE_EXP.to_string(), terms(Need::Stones))]).unwrap();
+        let mut edits: Vec<Edit> = crate::boss_kills::edits();
+        assert_eq!(edits.len(), crate::boss_kills::ALL.len());
+        edits.push(vanilla);
+        crate::start_defaults::stage(&mut rf, &mut more, &edits).unwrap();
         assert_eq!(more.len(), 1);
     }
 }

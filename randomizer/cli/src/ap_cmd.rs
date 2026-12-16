@@ -137,6 +137,7 @@ pub fn export(a: &[String]) -> Res<()> {
     }
     let d: Data = Data::load()?;
     let mut index: Vec<Json> = Vec::new();
+    let mut lost: usize = 0;
     for p in presets::builtin()? {
         let s: Settings = p.apply(&Settings::default())?;
         match ap::export::export_with(&d, &s, &p.id, ap::export::SEED, if probes.is_some() { 40 } else { 0 }) {
@@ -149,12 +150,15 @@ pub fn export(a: &[String]) -> Res<()> {
                 println!("{}: {} bytes, {} shuffled", p.id, text.len(), b.get("free").and_then(|v| v.as_arr()).map(|v| v.len()).unwrap_or(0));
                 index.push(Json::obj().with("id", Json::Str(p.id.clone())).with("name", Json::Str(p.name.clone())).with("tip", Json::Str(p.tip.clone())));
             }
-            Err(e) => println!("{}: skipped, {e}", p.id),
+            Err(e) => {
+                lost += 1;
+                println!("{}: skipped, {e}", p.id);
+            }
         }
     }
     std::fs::write(out.join("presets.json"), Json::Arr(index).to_string())?;
     std::fs::write(out.join("names.json"), ap::export::names(&d)?.to_string())?;
-    Ok(())
+    crate::failures::none(lost, "presets could not be exported")
 }
 
 pub fn build(a: &[String]) -> Res<()> {

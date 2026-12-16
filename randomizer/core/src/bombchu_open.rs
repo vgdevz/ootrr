@@ -152,10 +152,7 @@ fn map_bytes(raw: &[u8], hashes: &[u64]) -> Res<Vec<u8>> {
 fn flow_bytes(raw: &[u8], flow: &str, event: &str, to: &str) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     patch_flow_to(&mut b, flow, event, to)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("bombchu open: the patched flow does not parse back"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 

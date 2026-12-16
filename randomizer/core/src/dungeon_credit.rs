@@ -1,3 +1,4 @@
+use crate::bfevfl::idx16;
 use std::collections::{BTreeMap as BM, BTreeSet as BS};
 use std::fmt::Write as W;
 use std::path::{Path as P, PathBuf as PB};
@@ -12,6 +13,8 @@ use crate::placement::{banc_files, hash_of};
 use crate::progressive::{add_rows, edit_chest, Built, Size, ANALYZED_TABLE, BIG_FLOW, SETTING_TABLE, SMALL_FLOW};
 use crate::romfs::Romfs;
 use crate::staging::{banc_out, banc_raw, commit, rewrite, Committed, Out};
+
+pub mod gets;
 
 pub const DUNGEONS: [&str; 14] = [
     "InsideTheDekuTree",
@@ -128,12 +131,8 @@ pub fn flag(d: &str, member: &str) -> String {
     format!("DungeonInfo.{d}.{member}")
 }
 
-pub fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).map_err(|_| Error::Format("dungeon credit: index does not fit in 16 bits"))
-}
-
 pub fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
+    let i: u16 = idx16(f.events.len())?;
     f.events.push(Event { name: format!("Key{i}"), kind });
     Ok(i)
 }
@@ -167,7 +166,7 @@ pub fn action_slot(f: &mut Flow, who: &str, name: &str) -> Res<(u16, u16)> {
             a.actions.len() - 1
         }
     };
-    Ok((idx(i)?, idx(j)?))
+    Ok((idx16(i)?, idx16(j)?))
 }
 
 pub fn query_slot(f: &mut Flow, who: &str, name: &str) -> Res<(u16, u16)> {
@@ -180,7 +179,7 @@ pub fn query_slot(f: &mut Flow, who: &str, name: &str) -> Res<(u16, u16)> {
             a.queries.len() - 1
         }
     };
-    Ok((idx(i)?, idx(j)?))
+    Ok((idx16(i)?, idx16(j)?))
 }
 
 pub fn add_int(name: String) -> Cont {
@@ -267,8 +266,8 @@ pub fn credit(f: &mut Flow, d: &str) -> Res<()> {
     let (a, add): (u16, u16) = action_slot(f, HOLDER, ADD)?;
     let (_, set): (u16, u16) = action_slot(f, HOLDER, SET)?;
     let (t, say): (u16, u16) = action_slot(f, TALKER, TALK)?;
-    let at: u16 = idx(f.events.len())?;
-    let last: u16 = idx(f.events.len() + 3)?;
+    let at: u16 = idx16(f.events.len())?;
+    let last: u16 = idx16(f.events.len() + 3)?;
     push(f, Kind::Action { next: at + 1, actor: a, act: add, params: Some(add_keys(d, "SmallKeyNum")) })?;
     push(f, Kind::Action { next: at + 2, actor: a, act: add, params: Some(add_keys(d, "SmallKeyTotalNum")) })?;
     push(f, Kind::Action { next: last, actor: a, act: set, params: Some(set_bool(flag(d, "IsGetSmallKeyOnce"))) })?;
@@ -290,21 +289,12 @@ fn native_in(f: &Flow, i: u16, kinds: &[&str]) -> Option<u16> {
     kinds.contains(&n.as_str()).then_some(*next)
 }
 
-fn targets(k: &Kind) -> Vec<u16> {
-    match k {
-        Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => vec![*next],
-        Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-        Kind::Fork { join, forks } => forks.iter().copied().chain([*join]).collect(),
-        Kind::Label { .. } => Vec::new(),
-    }
-}
-
 pub fn skip_native(f: &mut Flow) -> Res<usize> {
     skip_native_of(f, &NATIVE)
 }
 
 pub fn skip_native_of(f: &mut Flow, kinds: &[&str]) -> Res<usize> {
-    let jump: Vec<Option<u16>> = (0..f.events.len()).map(|i| idx(i).ok().and_then(|i| native_in(f, i, kinds))).collect();
+    let jump: Vec<Option<u16>> = (0..f.events.len()).map(|i| idx16(i).ok().and_then(|i| native_in(f, i, kinds))).collect();
     let mut n: usize = 0;
     for e in f.events.iter_mut() {
         let Kind::Switch { cases, .. } = &mut e.kind else {
@@ -317,7 +307,7 @@ pub fn skip_native_of(f: &mut Flow, kinds: &[&str]) -> Res<usize> {
             }
         }
     }
-    let reached: bool = f.events.iter().flat_map(|e| targets(&e.kind)).chain(f.entries.iter().map(|e| e.main)).any(|t| matches!(jump.get(t as usize), Some(Some(_))));
+    let reached: bool = f.events.iter().flat_map(|e| e.kind.nexts()).chain(f.entries.iter().map(|e| e.main)).any(|t| matches!(jump.get(t as usize), Some(Some(_))));
     if reached {
         return Err(Error::Format("dungeon credit: a native credit action is still reachable, the game files differ"));
     }
@@ -329,7 +319,7 @@ pub fn sound(f: &Flow) -> Vec<String> {
     let ok = |t: u16| t == NONE || (t as usize) < n;
     let mut bad: Vec<String> = Vec::new();
     for (i, e) in f.events.iter().enumerate() {
-        if targets(&e.kind).into_iter().any(|t| !ok(t)) {
+        if e.kind.nexts().into_iter().any(|t| !ok(t)) {
             bad.push(format!("event {i} {} leads outside the flow", e.name));
         }
         let known: bool = match &e.kind {
@@ -503,10 +493,7 @@ pub fn edit_flow(raw: &[u8], dungeons: &[&str], native: bool) -> Res<(Vec<u8>, u
     if let Some(m) = bad.first() {
         return Err(Error::Msg(format!("dungeon credit: the edited flow fails its audit, {m} ({} problems)", bad.len())));
     }
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("dungeon credit: the written flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok((out, n))
 }
 

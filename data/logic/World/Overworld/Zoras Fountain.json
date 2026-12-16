@@ -40,7 +40,7 @@
         "hint": "ZORAS_FOUNTAIN",
         "locations": {
             "ZF Hidden Cave Pot 1": "True",
-            "ZF Hidden Cave Pot 2": "True",
+            "ZF Hidden Cave Pot 2": "is_adult and (Progressive_Strength_Upgrade, 2)",
             "ZF Hidden Cave Pot 3": "True",
             "ZF GS Hidden Cave": "Hookshot and can_use(Lens_of_Truth) and can_get_night_gs"
         }

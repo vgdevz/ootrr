@@ -1,5 +1,4 @@
-use crate::bfevfl::flow::NONE;
-use crate::bfevfl::{Bf, Case, Cont, Event, Flow, Kind, Val};
+use crate::bfevfl::{Bf, Case, Cont, Flow, Kind, Val};
 use crate::error::{Error, Res};
 use crate::romfs::Romfs;
 use crate::staging::Out;
@@ -133,16 +132,6 @@ struct Slots {
     own: (u16, u16),
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).ok().filter(|v| *v != NONE).ok_or(Error::Format("sot swap: the flow has too many events"))
-}
-
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
-    Ok(i)
-}
-
 fn cont(items: Vec<(&str, Val)>) -> Cont {
     Cont { items: items.into_iter().map(|(k, v)| (k.to_string(), v)).collect() }
 }
@@ -232,12 +221,12 @@ fn equip(v: &str) -> Cont {
 }
 
 fn holds(f: &mut Flow, s: &Slots, v: &str, yes: u16, no: u16) -> Res<u16> {
-    push(f, Kind::Switch { actor: s.map.0, query: s.map.1, cases: two(yes, no), params: Some(equip(v)) })
+    f.push_as(PREFIX, Kind::Switch { actor: s.map.0, query: s.map.1, cases: two(yes, no), params: Some(equip(v)) })
 }
 
 fn owns(f: &mut Flow, s: &Slots, actor: &str, yes: u16, no: u16) -> Res<u16> {
     let c: Cont = cont(vec![("Actor", Val::Str(actor.to_string())), ("Num", Val::Int(1))]);
-    push(f, Kind::Switch { actor: s.own.0, query: s.own.1, cases: two(yes, no), params: Some(c) })
+    f.push_as(PREFIX, Kind::Switch { actor: s.own.0, query: s.own.1, cases: two(yes, no), params: Some(c) })
 }
 
 /// The weapon check after the era swap, which equips the Master Sword for an adult (or the
@@ -246,9 +235,9 @@ fn owns(f: &mut Flow, s: &Slots, actor: &str, yes: u16, no: u16) -> Res<u16> {
 /// it and keeps the Kokiri Sword only when it is in the pouch (door_open::patch_return). The
 /// swap's writes are queued, so the check waits a frame first.
 fn weapon(f: &mut Flow, s: &Slots, child: bool, then: u16) -> Res<u16> {
-    let bare: u16 = push(f, Kind::Action { next: then, actor: s.put.0, act: s.put.1, params: Some(equip("")) })?;
+    let bare: u16 = f.push_as(PREFIX, Kind::Action { next: then, actor: s.put.0, act: s.put.1, params: Some(equip("")) })?;
     let check: u16 = if child {
-        let kokiri: u16 = push(f, Kind::Action { next: then, actor: s.put.0, act: s.put.1, params: Some(equip(KOKIRI)) })?;
+        let kokiri: u16 = f.push_as(PREFIX, Kind::Action { next: then, actor: s.put.0, act: s.put.1, params: Some(equip(KOKIRI)) })?;
         let has: u16 = owns(f, s, KOKIRI, kokiri, bare)?;
         let small: u16 = holds(f, s, KOKIRI, has, then)?;
         holds(f, s, MASTER, has, small)?
@@ -257,29 +246,29 @@ fn weapon(f: &mut Flow, s: &Slots, child: bool, then: u16) -> Res<u16> {
         holds(f, s, MASTER, has, then)?
     };
     let c: Cont = cont(vec![("Frames", Val::Int(1)), ("IsWaitEnd", Val::Bool(1))]);
-    push(f, Kind::Action { next: check, actor: s.wait.0, act: s.wait.1, params: Some(c) })
+    f.push_as(PREFIX, Kind::Action { next: check, actor: s.wait.0, act: s.wait.1, params: Some(c) })
 }
 
 /// Gear swap, the weapon check, age flag, the keep-my-spot flag, leaving the safety section (as
 /// Return with Navi does before its map change), the map change, then on to `then`.
 fn swap(f: &mut Flow, s: &Slots, banc: &str, child: bool, then: u16) -> Res<u16> {
-    let go: u16 = push(f, Kind::Action { next: then, actor: s.warp.0, act: s.warp.1, params: Some(warp(banc)) })?;
-    let leave: u16 = push(f, Kind::Action { next: go, actor: s.leave.0, act: s.leave.1, params: None })?;
-    let here: u16 = push(f, Kind::Action { next: leave, actor: s.set.0, act: s.set.1, params: Some(set_bool(HERE, true)) })?;
-    let set: u16 = push(f, Kind::Action { next: here, actor: s.set.0, act: s.set.1, params: Some(set_bool(CHILDHOOD, child)) })?;
+    let go: u16 = f.push_as(PREFIX, Kind::Action { next: then, actor: s.warp.0, act: s.warp.1, params: Some(warp(banc)) })?;
+    let leave: u16 = f.push_as(PREFIX, Kind::Action { next: go, actor: s.leave.0, act: s.leave.1, params: None })?;
+    let here: u16 = f.push_as(PREFIX, Kind::Action { next: leave, actor: s.set.0, act: s.set.1, params: Some(set_bool(HERE, true)) })?;
+    let set: u16 = f.push_as(PREFIX, Kind::Action { next: here, actor: s.set.0, act: s.set.1, params: Some(set_bool(CHILDHOOD, child)) })?;
     let fix: u16 = weapon(f, s, child, set)?;
-    push(f, Kind::Sub { next: fix, params: None, flow: SWAP.to_string(), entry: SWAP.to_string() })
+    f.push_as(PREFIX, Kind::Sub { next: fix, params: None, flow: SWAP.to_string(), entry: SWAP.to_string() })
 }
 
 fn is_map(f: &mut Flow, s: &Slots, map: &str, yes: u16, no: u16) -> Res<u16> {
     let c: Cont = cont(vec![("Index", Val::Int(-1)), ("GameDataName", Val::Str(CURRENT.to_string())), ("Value", Val::Str(map.to_string()))]);
-    push(f, Kind::Switch { actor: s.map.0, query: s.map.1, cases: two(yes, no), params: Some(c) })
+    f.push_as(PREFIX, Kind::Switch { actor: s.map.0, query: s.map.1, cases: two(yes, no), params: Some(c) })
 }
 
 fn check(f: &mut Flow, s: &Slots, c: Check, yes: u16, no: u16) -> Res<u16> {
     let (actor, query): (u16, u16) = if c.exp { s.exp } else { s.flag };
     let params: Cont = if c.exp { cont(vec![("GameDataName", Val::Str(c.name.to_string()))]) } else { bool_data(c.name) };
-    push(f, Kind::Switch { actor, query, cases: two(yes, no), params: Some(params) })
+    f.push_as(PREFIX, Kind::Switch { actor, query, cases: two(yes, no), params: Some(params) })
 }
 
 fn gated(f: &mut Flow, s: &Slots, groups: &[Vec<Check>], yes: u16, no: u16) -> Res<u16> {
@@ -301,7 +290,7 @@ fn gated(f: &mut Flow, s: &Slots, groups: &[Vec<Check>], yes: u16, no: u16) -> R
 /// sub call only through its entry's list.
 fn declare_subs(f: &mut Flow) {
     for n in 0..f.entries.len() {
-        let calls: Vec<u16> = crate::boss_souls::ganon_door::reach(f, f.entries[n].main)
+        let calls: Vec<u16> = f.reach([f.entries[n].main])
             .into_iter()
             .filter(|&i| matches!(f.events[usize::from(i)].kind, Kind::Sub { .. }) && f.events[usize::from(i)].name.starts_with(PREFIX))
             .collect();
@@ -325,15 +314,15 @@ fn plain_end(f: &mut Flow, at: Spot, stay: u16) -> Res<u16> {
     if let Kind::Action { next, .. } = &mut fade {
         *next = stay;
     }
-    let fade: u16 = push(f, fade)?;
+    let fade: u16 = f.push_as(PREFIX, fade)?;
     if let Kind::Action { next, .. } = &mut close {
         *next = fade;
     }
-    let close: u16 = push(f, close)?;
+    let close: u16 = f.push_as(PREFIX, close)?;
     if let Kind::Action { next, .. } = &mut wait {
         *next = close;
     }
-    push(f, wait)
+    f.push_as(PREFIX, wait)
 }
 
 pub fn patch_flow(b: &mut Bf, groups: &[Vec<Check>]) -> Res<usize> {
@@ -367,7 +356,7 @@ pub fn patch_flow(b: &mut Bf, groups: &[Vec<Check>]) -> Res<usize> {
         let up: u16 = match a.alt {
             Some((flag, other)) => {
                 let to_other: u16 = swap(f, &s, other, false, stay)?;
-                push(f, Kind::Switch { actor: s.flag.0, query: s.flag.1, cases: two(to_other, to_adult), params: Some(bool_data(flag)) })?
+                f.push_as(PREFIX, Kind::Switch { actor: s.flag.0, query: s.flag.1, cases: two(to_other, to_adult), params: Some(bool_data(flag)) })?
             }
             None => to_adult,
         };
@@ -378,15 +367,15 @@ pub fn patch_flow(b: &mut Bf, groups: &[Vec<Check>]) -> Res<usize> {
             grown = is_map(f, &s, other, to_child, grown)?;
         }
     }
-    let age: u16 = push(f, Kind::Switch { actor: s.child.0, query: s.child.1, cases: two(kid, grown), params: None })?;
-    let able: u16 = push(f, Kind::Switch { actor: s.able.0, query: s.able.1, cases: two(age, stay), params: None })?;
-    let head: u16 = push(f, Kind::Switch { actor: s.timer.0, query: s.timer.1, cases: two(stay, able), params: None })?;
+    let age: u16 = f.push_as(PREFIX, Kind::Switch { actor: s.child.0, query: s.child.1, cases: two(kid, grown), params: None })?;
+    let able: u16 = f.push_as(PREFIX, Kind::Switch { actor: s.able.0, query: s.able.1, cases: two(age, stay), params: None })?;
+    let head: u16 = f.push_as(PREFIX, Kind::Switch { actor: s.timer.0, query: s.timer.1, cases: two(stay, able), params: None })?;
     if let Kind::Action { next, .. } = &mut f.events[usize::from(at.fade)].kind {
         *next = head;
     }
     let plain: u16 = plain_end(f, at, stay)?;
     let door: u16 = gated(f, &s, groups, at.wait, plain)?;
-    let aged: u16 = push(f, Kind::Switch { actor: s.child.0, query: s.child.1, cases: two(door, at.wait), params: None })?;
+    let aged: u16 = f.push_as(PREFIX, Kind::Switch { actor: s.child.0, query: s.child.1, cases: two(door, at.wait), params: None })?;
     let start: u16 = check(f, &s, Check { exp: false, name: TRAVELED }, aged, plain)?;
     if let Kind::Switch { cases, .. } = &mut f.events[usize::from(at.melody)].kind {
         for c in cases.iter_mut().filter(|c| c.val == TIME) {
@@ -531,6 +520,7 @@ pub fn stage(rf: &mut Romfs, late: &mut Vec<Out>, work: &std::path::Path, door: 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bfevfl::Event;
 
     struct St {
         traveled: bool,

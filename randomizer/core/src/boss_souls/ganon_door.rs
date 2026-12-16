@@ -1,3 +1,4 @@
+use crate::bfevfl::idx;
 use std::collections::BTreeSet as BS;
 
 use crate::bfevfl::flow::NONE;
@@ -5,7 +6,7 @@ use crate::bfevfl::{Bf, Case, Cont, Event, Flow, Kind as Ev, Val};
 use crate::boss_souls::{of_tag, Boss, Mode};
 use crate::dungeon_grant::merge;
 use crate::error::{Error as E, Res};
-use crate::open_world::guard::{flow_mut, idx, query_slot};
+use crate::open_world::guard::{flow_mut, query_slot};
 use crate::romfs::Romfs;
 use crate::staging::Out;
 
@@ -24,25 +25,8 @@ fn calls(f: &Flow) -> Vec<usize> {
     (0..f.events.len()).filter(|&i| matches!(&f.events[i].kind, Ev::Sub { flow, entry, .. } if flow == CALL.0 && entry == CALL.1)).collect()
 }
 
-pub fn reach(f: &Flow, from: u16) -> BS<u16> {
-    let mut seen: BS<u16> = BS::new();
-    let mut todo: Vec<u16> = vec![from];
-    while let Some(i) = todo.pop() {
-        if i == NONE || usize::from(i) >= f.events.len() || !seen.insert(i) {
-            continue;
-        }
-        match &f.events[usize::from(i)].kind {
-            Ev::Action { next, .. } | Ev::Sub { next, .. } | Ev::Join { next } => todo.push(*next),
-            Ev::Switch { cases, .. } | Ev::SubSwitch { cases, .. } => todo.extend(cases.iter().map(|c| c.ev)),
-            Ev::Fork { join, forks } => todo.extend(std::iter::once(*join).chain(forks.iter().copied())),
-            Ev::Label { .. } => {}
-        }
-    }
-    seen
-}
-
 fn stops(f: &Flow, main: u16) -> Vec<u16> {
-    reach(f, main)
+    f.reach([main])
         .into_iter()
         .filter(|&i| match &f.events[usize::from(i)].kind {
             Ev::Action { actor, act, .. } => f.actors.get(usize::from(*actor)).is_some_and(|a| a.name == SOUND && a.actions.get(usize::from(*act)).is_some_and(|x| x == STOP)),
@@ -73,7 +57,7 @@ fn retarget(k: &mut Ev, to: u16, by: u16) {
 }
 
 pub fn before(f: &mut Flow, main: u16, to: u16, name: &str, b: &Boss) -> Res<u16> {
-    let inside: BS<u16> = reach(f, main);
+    let inside: BS<u16> = f.reach([main]);
     let from: Vec<usize> = (0..f.events.len()).filter(|&i| leads_to(&f.events[i].kind, to)).collect();
     if from.is_empty() || from.iter().any(|&i| !inside.contains(&idx(i).unwrap_or(NONE))) || f.entries.iter().any(|e| e.main == to) {
         return Err(E::Msg(format!("boss souls: event {to} of {FLOW} is reached from outside {ENTRY} or from nothing, the game files differ")));
@@ -100,7 +84,7 @@ pub fn gate(f: &mut Flow, b: &Boss) -> Res<(u16, u16)> {
         v => return Err(E::Msg(format!("boss souls: {FLOW} calls {}:{} {} times and not once, the game files differ", CALL.0, CALL.1, v.len()))),
     };
     let main: u16 = f.entries.iter().find(|e| e.name == ENTRY).map(|e| e.main).ok_or_else(|| E::Msg(format!("boss souls: {FLOW} has no entry {ENTRY}")))?;
-    if !reach(f, main).contains(&idx(at)?) {
+    if !f.reach([main]).contains(&idx(at)?) {
         return Err(E::Msg(format!("boss souls: {ENTRY} does not reach the intro call, the game files differ")));
     }
     let stop: u16 = match stops(f, main).as_slice() {
@@ -120,10 +104,7 @@ pub fn patch(raw: &[u8]) -> Res<Vec<u8>> {
     let mut bf: Bf = Bf::parse(raw)?;
     let f: &mut Flow = flow_mut(&mut bf, FLOW)?;
     gate(f, b)?;
-    let out: Vec<u8> = bf.write()?;
-    if Bf::parse(&out)? != bf {
-        return Err(E::Format("boss souls: the written door flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = bf.write_checked()?;
     Ok(out)
 }
 
@@ -215,7 +196,7 @@ mod tests {
             }
         }
         assert_eq!(calls(o).len(), 1);
-        let owners: Vec<&str> = o.entries.iter().filter(|e| reach(o, e.main).contains(&(calls(o)[0] as u16))).map(|e| e.name.as_str()).collect();
+        let owners: Vec<&str> = o.entries.iter().filter(|e| o.reach([e.main]).contains(&(calls(o)[0] as u16))).map(|e| e.name.as_str()).collect();
         assert_eq!(owners, vec![ENTRY]);
     }
 }

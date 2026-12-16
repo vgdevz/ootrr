@@ -1004,7 +1004,7 @@ mod tests {
         );
 
         let assoc_req: Json = json::parse(
-            r#"{"file":"pots_catalog.json","idx":0,"add_refs":[{"hash":"101","files":["Banc/KokiriForest/KokiriForest_Child_Dynamic.bcett.byml.zs"]}],"age":"adult,child"}"#,
+            r#"{"file":"pots_catalog.json","idx":0,"was":"KF Know it All House Pot 1","add_refs":[{"hash":"101","files":["Banc/KokiriForest/KokiriForest_Child_Dynamic.bcett.byml.zs"]}],"age":"adult,child"}"#,
         )
         .unwrap();
         crate::editor::associate_refs(Some(&data.0), &assoc_req).unwrap();

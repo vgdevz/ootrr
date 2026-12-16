@@ -25,12 +25,13 @@
 //! - Ganon's Castle: the main room's door no longer plays Rauru's speech about the barriers. The
 //!   Rainbow Bridge scene outside is untouched.
 
+use crate::bfevfl::idx;
 use std::path::Path;
 
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Bf, Event, Flow, Kind};
 use crate::error::{Error, Res};
-use crate::open_world::guard::{flow_mut, idx, step_of, text};
+use crate::open_world::guard::{flow_mut, step_of, text};
 use crate::open_world::quest_order::{ask, exp_after, EXP_QUERY};
 use crate::romfs::Romfs;
 use crate::staging::Out;

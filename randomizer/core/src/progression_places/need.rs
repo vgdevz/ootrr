@@ -81,7 +81,7 @@ pub fn estimate(
     Some(out)
 }
 
-fn sphere_of(w: &World, place: &Placement, free: &[LocId]) -> Vec<usize> {
+pub(crate) fn sphere_of(w: &World, place: &Placement, free: &[LocId]) -> Vec<usize> {
     let mut out: Vec<usize> = vec![usize::MAX; w.locs.len()];
     let mut s: Search = Search::new(w);
     let mut n: usize = 0;

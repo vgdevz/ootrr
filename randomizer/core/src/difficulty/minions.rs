@@ -28,7 +28,7 @@ pub const DODONGO_PARAM: &str = "GameParameter/DungeonBossDodongoParam/Enemy_Dun
 pub const STAGES: &str = "SpawnBabyDodongoParams";
 pub const AFTER_ROLL: &str = "RollingAfterSpawnNum";
 pub const FIRST_BABIES: i32 = 2;
-pub const NOTE: &str = "Bosses bring a few weak enemies: Keese with Gohma, Phantom Ganon, Morpha and Bongo Bongo, Fire Keese with Volvagia, Fire and Ice Keese with Twinrova and Biri with Barinade. King Dodongo calls Baby Dodongos from the start and calls more of them. They appear when the fight starts (Bongo Bongo's are there from the start) and leave when the boss is beaten. Ganondorf and Ganon are unchanged. Played with Gohma and Phantom Ganon; the other bosses are untested.";
+pub const NOTE: &str = "Bosses bring a few weak enemies: Keese with Gohma, Phantom Ganon, Morpha and Bongo Bongo, Fire Keese with Volvagia, Fire and Ice Keese with Twinrova and Biri with Barinade. King Dodongo calls Baby Dodongos from the start and calls more of them. They appear when the fight starts and leave when the boss is beaten, except Bongo Bongo's Keese, which are there from the start and stay after the fight. Ganondorf and Ganon are unchanged.";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Room {
@@ -375,6 +375,8 @@ mod tests {
         let r: &Room = ROOMS.iter().find(|r| r.boss.ends_with("BongoBongo")).unwrap();
         assert_eq!(r.start, None);
         assert!(r.fixed.contains("ShadowTemple_Static") && r.free.contains("ShadowTemple_Dynamic"));
+        assert!(NOTE.contains("Bongo Bongo's Keese") && NOTE.contains("stay after the fight"));
+        assert!(!NOTE.contains(';') && !NOTE.contains("untested"));
     }
 
     #[test]

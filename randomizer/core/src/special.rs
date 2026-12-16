@@ -1,3 +1,4 @@
+use crate::bfevfl::idx16;
 use std::collections::BTreeMap as BM;
 
 use crate::bfevfl::{Bf, Case, Cont, Event, Flow, Kind, Val};
@@ -139,10 +140,6 @@ pub fn open_flag(hash: u64) -> String {
     format!("{OPEN}{hash}")
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).map_err(|_| Error::Format("special: index does not fit in 16 bits"))
-}
-
 fn flow_of(b: &mut Bf) -> Res<&mut Flow> {
     b.flows.first_mut().ok_or(Error::Format("special: the flow file holds no flow"))
 }
@@ -203,7 +200,7 @@ pub fn point(f: &mut Flow, s: &Spot, wrapper: &str) -> Res<()> {
             }
             let mut kind: Kind = f.events[s.index].kind.clone();
             *name_slot(&mut kind)? = Val::Str(wrapper.to_string());
-            let at: u16 = idx(f.events.len())?;
+            let at: u16 = idx16(f.events.len())?;
             f.events.push(Event { name: format!("OOTRR_Wrap_{}", s.hash), kind });
             if let Kind::Switch { cases, .. } = &mut f.events[switch].kind {
                 for c in cases.iter_mut().filter(|c: &&mut Case| c.val == 0 && c.ev as usize == s.index) {
@@ -228,7 +225,7 @@ fn query_slot(f: &mut Flow) -> Res<(u16, u16)> {
             f.actors[i].queries.len() - 1
         }
     };
-    Ok((idx(i)?, idx(j)?))
+    Ok((idx16(i)?, idx16(j)?))
 }
 
 fn model(f: &Flow, a: u16, q: u16) -> Res<Cont> {
@@ -286,10 +283,7 @@ pub fn edit_flow(raw: &[u8], wraps: &[(&Spot, String)], gate: Option<u64>) -> Re
     if let Some(h) = gate {
         open_gate(f, h)?;
     }
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("special: the written flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 

@@ -60,10 +60,7 @@ pub fn edit_bytes(raw: &[u8], rs: &[Req]) -> Res<Vec<u8>> {
     for r in rs {
         set_param(&mut b, r)?;
     }
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(E::Format("flow_locations: the written flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 

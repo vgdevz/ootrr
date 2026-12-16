@@ -72,22 +72,141 @@ fn kind_classification(
     (spawnable, in_rando_pool, status)
 }
 
-fn placement_status(rec: Option<&Json>, in_goal: bool) -> &'static str {
+fn room_logic_status_of(rec: Option<&Json>, in_goal: bool) -> &'static str {
+    if let Some(s) = rec.and_then(|r| r.get("room_logic_status")).and_then(Json::as_str) {
+        match s {
+            "ok" => return "ok",
+            "untested" => return "untested",
+            "blocked" => return "blocked",
+            "out_of_scope" => return "out_of_scope",
+            _ => {}
+        }
+    }
     if !in_goal {
-        return "out of scope";
+        return "out_of_scope";
     }
     let Some(r) = rec else {
-        return "in scope, not yet";
+        return "untested";
     };
     let swapped: bool = r.get("can_be_swapped").and_then(Json::as_bool).unwrap_or(false);
     let reason: &str = r.get("cannot_be_swapped_reason").and_then(Json::as_str).unwrap_or("");
     if swapped {
-        "swapped"
-    } else if reason.starts_with("needs fixing:") {
-        "needs fixing"
+        "ok"
+    } else if reason.starts_with("needs fixing:") || reason.contains("FAIL") {
+        "blocked"
     } else {
-        "in scope, not yet"
+        "untested"
     }
+}
+
+fn spot_geometry_status_of(rec: Option<&Json>) -> &'static str {
+    match rec.and_then(|r| r.get("spot_geometry_status")).and_then(Json::as_str) {
+        Some("verified") => "verified",
+        Some("needs_fix") => "needs_fix",
+        _ => "auto_captured",
+    }
+}
+
+fn placement_status(rec: Option<&Json>, in_goal: bool) -> &'static str {
+    if !in_goal {
+        return "out of scope";
+    }
+    match room_logic_status_of(rec, in_goal) {
+        "ok" => "swapped",
+        "blocked" => "needs fixing",
+        _ => "in scope, not yet",
+    }
+}
+
+pub fn placements_goal_summary(rows: &[Json]) -> Json {
+    let mut goal_total: i64 = 0;
+    let mut can_swap: i64 = 0;
+    let mut rl_ok: i64 = 0;
+    let mut rl_untested: i64 = 0;
+    let mut rl_blocked: i64 = 0;
+    let mut sg_verified: i64 = 0;
+    let mut sg_auto: i64 = 0;
+    let mut sg_needs_fix: i64 = 0;
+    let mut both_done: i64 = 0;
+    let mut out_total: i64 = 0;
+    let mut out_vanilla_exc: i64 = 0;
+    let mut out_extra: i64 = 0;
+    let mut out_non_enemy: i64 = 0;
+    let empty: BS<String> = BS::new();
+
+    for r in rows {
+        let kind: &str = r.get("kind").and_then(Json::as_str).unwrap_or("");
+        let ig: bool = in_goal(Some(r), kind, &empty);
+        if ig {
+            goal_total += 1;
+            let swapped: bool = r.get("can_be_swapped").and_then(Json::as_bool).unwrap_or(false);
+            let rl: &str = room_logic_status_of(Some(r), true);
+            let sg: &str = spot_geometry_status_of(Some(r));
+            if swapped || rl == "ok" {
+                can_swap += 1;
+            }
+            match rl {
+                "ok" => rl_ok += 1,
+                "blocked" => rl_blocked += 1,
+                _ => rl_untested += 1,
+            }
+            match sg {
+                "verified" => sg_verified += 1,
+                "needs_fix" => sg_needs_fix += 1,
+                _ => sg_auto += 1,
+            }
+            if rl == "ok" && sg == "verified" {
+                both_done += 1;
+            }
+        } else {
+            out_total += 1;
+            let src: &str = r.get("source").and_then(Json::as_str).unwrap_or("vanilla");
+            let scope: &str = scope_of(Some(r), kind);
+            if src == "vanilla" && scope == "enemy" {
+                out_vanilla_exc += 1;
+            }
+            if src == "extra" {
+                out_extra += 1;
+            }
+            if scope != "enemy" {
+                out_non_enemy += 1;
+            }
+        }
+    }
+
+    let pct: f64 = if goal_total > 0 {
+        ((can_swap as f64) * 1000.0 / (goal_total as f64)).round() / 10.0
+    } else {
+        0.0
+    };
+    Json::obj()
+        .with("goal_total", Json::Int(goal_total))
+        .with("can_be_swapped", Json::Int(can_swap))
+        .with("remaining", Json::Int(goal_total - can_swap))
+        .with("pct", Json::Num(pct))
+        .with(
+            "room_logic",
+            Json::obj()
+                .with("ok", Json::Int(rl_ok))
+                .with("untested", Json::Int(rl_untested))
+                .with("blocked", Json::Int(rl_blocked)),
+        )
+        .with(
+            "spot_geometry",
+            Json::obj()
+                .with("verified", Json::Int(sg_verified))
+                .with("auto_captured", Json::Int(sg_auto))
+                .with("needs_fix", Json::Int(sg_needs_fix)),
+        )
+        .with("both_ok_and_verified", Json::Int(both_done))
+        .with(
+            "out_of_goal",
+            Json::obj()
+                .with("total", Json::Int(out_total))
+                .with("vanilla_enemy_exceptions", Json::Int(out_vanilla_exc))
+                .with("extra", Json::Int(out_extra))
+                .with("non_enemy_scope", Json::Int(out_non_enemy)),
+        )
 }
 
 fn gate_eval<'a>(mk_g: Option<&'a Json>, map: &str, default_is_gate: bool) -> (bool, &'static str, &'a str) {
@@ -137,28 +256,48 @@ pub fn scope_of<'a>(rec: Option<&'a Json>, gy: &str) -> &'a str {
 }
 
 pub fn in_goal(rec: Option<&Json>, gy: &str, not_goal: &BS<String>) -> bool {
+    if let Some(b) = rec.and_then(|r| r.get("in_goal")).and_then(Json::as_bool) {
+        return b;
+    }
     let scope: &str = scope_of(rec, gy);
     let reason: &str = rec.and_then(|r| r.get("cannot_be_swapped_reason")).and_then(Json::as_str).unwrap_or("");
     if let Some(r) = rec {
-        scope == "enemy" && (r.get("can_be_swapped").and_then(Json::as_bool) == Some(true) || reason == "untested" || reason.starts_with("needs fixing: "))
+        scope == "enemy"
+            && (r.get("can_be_swapped").and_then(Json::as_bool) == Some(true)
+                || reason.starts_with("untested")
+                || reason.starts_with("needs fixing:")
+                || reason.starts_with("not ready")
+                || reason.starts_with("live FAIL")
+                || reason.starts_with("needs live"))
     } else {
         scope == "enemy" && !not_goal.contains(gy)
     }
 }
 
+#[cfg(test)]
 pub fn summary(lib: &mut Library, data_dir: Option<&P>) -> Res<Json> {
+    summary_with_goal(lib, data_dir, data_dir)
+}
+
+pub fn summary_with_goal(lib: &mut Library, data_dir: Option<&P>, goal_dir: Option<&P>) -> Res<Json> {
     let active_mod: Option<usize> = if lib.mods.is_empty() { None } else { Some(0) };
     let mut modkit_kinds: Option<Json> = None;
     let mut modkit_placements: HM<String, Json> = HM::new();
+    let mut modkit_all_placements: Vec<Json> = Vec::new();
     let mut gate_placements: HM<String, BS<String>> = HM::new();
     let mut modkit_gates: BM<String, Json> = BM::new();
     let mut not_goal: BS<String> = BS::new();
     let mut standing_kinds: BS<String> = BS::new();
     let mut has_modkit: bool = false;
 
+    if let Some(gd) = goal_dir {
+        not_goal = self::not_goal(gd);
+    }
     if let Some(data_d) = data_dir {
         modkit_kinds = read_json_file(&data_d.join("enemy_kinds.json"));
-        not_goal = self::not_goal(data_d);
+        if not_goal.is_empty() {
+            not_goal = self::not_goal(data_d);
+        }
         if let Some(Json::Arr(pl)) = read_json_file(&data_d.join("enemy_placements.json")) {
             for row in pl {
                 if row.get("scope").and_then(Json::as_str) == Some("enemy")
@@ -176,8 +315,9 @@ pub fn summary(lib: &mut Library, data_dir: Option<&P>) -> Res<Json> {
                     gate_placements.entry(gid.to_string()).or_default().insert(pid.to_string());
                 }
                 if let Some(h) = row.get("hash").and_then(Json::as_str) {
-                    modkit_placements.insert(h.to_lowercase(), row);
+                    modkit_placements.insert(h.to_lowercase(), row.clone());
                 }
+                modkit_all_placements.push(row);
             }
         }
         if let Some(Json::Obj(gt)) = read_json_file(&data_d.join("gates.json")) {
@@ -307,6 +447,10 @@ pub fn summary(lib: &mut Library, data_dir: Option<&P>) -> Res<Json> {
                 let scope: &str = scope_of(mk_p, gy);
                 let reason: &str = mk_p.and_then(|r| r.get("cannot_be_swapped_reason")).and_then(Json::as_str).unwrap_or("");
                 let in_goal: bool = in_goal(mk_p, gy, &not_goal);
+                let can_be_swapped: bool = mk_p.and_then(|r| r.get("can_be_swapped")).and_then(Json::as_bool).unwrap_or(false);
+                let rl_status: &str = room_logic_status_of(mk_p, in_goal);
+                let sg_status: &str = spot_geometry_status_of(mk_p);
+                let source: &str = mk_p.and_then(|r| r.get("source")).and_then(Json::as_str).unwrap_or("vanilla");
                 let status: &str = placement_status(mk_p, in_goal);
                 placements.push(
                     Json::obj()
@@ -317,7 +461,11 @@ pub fn summary(lib: &mut Library, data_dir: Option<&P>) -> Res<Json> {
                         .with("area", d.area.as_str().into())
                         .with("file", file_kind.into())
                         .with("scope", scope.into())
+                        .with("source", source.into())
                         .with("in_goal", in_goal.into())
+                        .with("can_be_swapped", can_be_swapped.into())
+                        .with("room_logic_status", rl_status.into())
+                        .with("spot_geometry_status", sg_status.into())
                         .with("status", status.into())
                         .with("reason", reason.into())
                         .with("pos", Json::Arr(pos.iter().map(|v| Json::Num((v * 100.0).round() / 100.0)).collect()))
@@ -468,12 +616,19 @@ pub fn summary(lib: &mut Library, data_dir: Option<&P>) -> Res<Json> {
         );
     }
 
+    let goal_rows: &[Json] = if !modkit_all_placements.is_empty() {
+        &modkit_all_placements
+    } else {
+        &placements
+    };
+    let placements_goal: Json = placements_goal_summary(goal_rows);
     let sources: Json = Json::obj()
         .with("romfs", true.into())
         .with("mod", lib.mods.first().map(|m| Json::from(m.name.as_str())).unwrap_or(Json::Null))
         .with("modkit", has_modkit.into());
     Ok(Json::obj()
         .with("sources", sources)
+        .with("placements_goal", placements_goal)
         .with("kinds", Json::Arr(kinds_out))
         .with("placements", Json::Arr(placements))
         .with("groups", Json::Arr(aigroups))
@@ -735,5 +890,87 @@ mod tests {
         assert_eq!(g_ex7.get("graph_key"), Some(&Json::Null));
 
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn placements_goal_summary_matches_canonical_counts() {
+        let rows: Vec<Json> = vec![
+            Json::obj()
+                .with("kind", "Enemy_Keese".into())
+                .with("source", "vanilla".into())
+                .with("scope", "enemy".into())
+                .with("in_goal", true.into())
+                .with("can_be_swapped", true.into())
+                .with("room_logic_status", "ok".into())
+                .with("spot_geometry_status", "verified".into()),
+            Json::obj()
+                .with("kind", "Enemy_Stalfos".into())
+                .with("source", "vanilla".into())
+                .with("scope", "enemy".into())
+                .with("in_goal", true.into())
+                .with("can_be_swapped", true.into())
+                .with("room_logic_status", "ok".into())
+                .with("spot_geometry_status", "auto_captured".into()),
+            Json::obj()
+                .with("kind", "Enemy_Anubis".into())
+                .with("source", "vanilla".into())
+                .with("scope", "enemy".into())
+                .with("in_goal", true.into())
+                .with("can_be_swapped", false.into())
+                .with("room_logic_status", "untested".into())
+                .with("spot_geometry_status", "needs_fix".into()),
+            Json::obj()
+                .with("kind", "Enemy_Moblin".into())
+                .with("source", "vanilla".into())
+                .with("scope", "enemy".into())
+                .with("in_goal", true.into())
+                .with("can_be_swapped", false.into())
+                .with("room_logic_status", "blocked".into())
+                .with("spot_geometry_status", "auto_captured".into()),
+            Json::obj()
+                .with("kind", "Enemy_Keese".into())
+                .with("source", "vanilla".into())
+                .with("scope", "enemy".into())
+                .with("in_goal", false.into())
+                .with("can_be_swapped", false.into())
+                .with("room_logic_status", "out_of_scope".into())
+                .with("spot_geometry_status", "auto_captured".into()),
+            Json::obj()
+                .with("kind", "Enemy_Wolfos".into())
+                .with("source", "extra".into())
+                .with("scope", "enemy".into())
+                .with("in_goal", false.into())
+                .with("can_be_swapped", true.into())
+                .with("room_logic_status", "out_of_scope".into())
+                .with("spot_geometry_status", "verified".into()),
+            Json::obj()
+                .with("kind", "Enemy_Skulltula_Gold".into())
+                .with("source", "vanilla".into())
+                .with("scope", "gold_skulltula".into())
+                .with("in_goal", false.into())
+                .with("can_be_swapped", false.into())
+                .with("room_logic_status", "out_of_scope".into())
+                .with("spot_geometry_status", "auto_captured".into()),
+        ];
+
+        let g: Json = placements_goal_summary(&rows);
+        assert_eq!(g.get("goal_total").and_then(Json::as_i64), Some(4));
+        assert_eq!(g.get("can_be_swapped").and_then(Json::as_i64), Some(2));
+        assert_eq!(g.get("remaining").and_then(Json::as_i64), Some(2));
+        assert_eq!(g.get("pct").and_then(Json::as_f64), Some(50.0));
+        assert_eq!(g.get("both_ok_and_verified").and_then(Json::as_i64), Some(1));
+        let rl: &Json = g.get("room_logic").unwrap();
+        assert_eq!(rl.get("ok").and_then(Json::as_i64), Some(2));
+        assert_eq!(rl.get("untested").and_then(Json::as_i64), Some(1));
+        assert_eq!(rl.get("blocked").and_then(Json::as_i64), Some(1));
+        let sg: &Json = g.get("spot_geometry").unwrap();
+        assert_eq!(sg.get("verified").and_then(Json::as_i64), Some(1));
+        assert_eq!(sg.get("auto_captured").and_then(Json::as_i64), Some(2));
+        assert_eq!(sg.get("needs_fix").and_then(Json::as_i64), Some(1));
+        let oo: &Json = g.get("out_of_goal").unwrap();
+        assert_eq!(oo.get("total").and_then(Json::as_i64), Some(3));
+        assert_eq!(oo.get("vanilla_enemy_exceptions").and_then(Json::as_i64), Some(1));
+        assert_eq!(oo.get("extra").and_then(Json::as_i64), Some(1));
+        assert_eq!(oo.get("non_enemy_scope").and_then(Json::as_i64), Some(1));
     }
 }

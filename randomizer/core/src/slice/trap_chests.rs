@@ -14,7 +14,7 @@ pub const LOGIC: &str = "Gimmick_TrapTreasureBox_Set";
 pub const OFF: &str = "it is a trap chest in the game";
 
 pub const NAMES: [&str; 6] = [
-    "Spirit Temple First Mirror Left Chest",
+    "Spirit Temple Second Fake Sun Switch Chest",
     "Gerudo Training Ground Heavy Block Fourth Chest",
     "Ganons Castle Water Trial Left Chest",
     "Ganons Castle Light Trial First Right Chest",

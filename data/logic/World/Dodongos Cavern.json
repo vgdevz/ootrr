@@ -56,7 +56,7 @@
             "Dodongos Cavern Lower Lizalfos Cave Pot 1": "True",
             "Fairy Pot": "has_bottle",
             "Dodongos Cavern GS Bombable Wall Baby Dodongos Room": "
-                adult_attack or Bombs or child_only(Sticks) or child_only(Slingshot) or child_only(Boomerang) or child_only(Kokiri_Sword)",
+                can_blast_or_smash or has_bombchus",
             "Dodongos Cavern GS Scarecrow": "can_use(Scarecrow)"
         },
         "exits": {

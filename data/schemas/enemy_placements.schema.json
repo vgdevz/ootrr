@@ -77,6 +77,10 @@
           "type": ["string", "null"],
           "minLength": 1
         },
+        "spot_geometry_status": {
+          "description": "Spot collision/geometry quality: verified (live-tested in game or hand-placed), auto_captured (scraped from collision, not yet live-verified), needs_fix (fails self-fit, missing collision, or ceiling/floor geometry issue).",
+          "enum": ["verified", "auto_captured", "needs_fix"]
+        },
         "soul_exempt": {
           "description": "Present and true when this placement is never soul-bound (Enemy Souls): an enemy used as a tool or wired to a non-enemy actor that no traced gate covers. Absent means false.",
           "type": "boolean"
@@ -106,6 +110,23 @@
         },
         "generated": {
           "description": "Extra placements only: Generation stamp (e.g. generated-2026-12-09) that marks a spot as automatically made, as opposed to hand-authored.",
+          "type": ["string", "null"],
+          "minLength": 1
+        },
+        "region": {
+          "description": "Optional. The logic region the placement's check belongs to (Enemy Insanity). Null or absent: not mapped.",
+          "type": ["string", "null"],
+          "minLength": 1
+        },
+        "item_spot": {
+          "description": "Optional. The floor point where the check's item appears (Enemy Insanity). Null or absent: none, the placement is not counted.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["pos"],
+          "properties": { "pos": { "$ref": "#/$defs/vec3" } }
+        },
+        "requires": {
+          "description": "Optional. A logic line the placement's check also needs (night, Iron Boots, the Lens). Null or absent: nothing extra.",
           "type": ["string", "null"],
           "minLength": 1
         }

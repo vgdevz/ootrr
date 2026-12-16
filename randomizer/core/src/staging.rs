@@ -1,9 +1,12 @@
+use std::cell::RefCell as RC;
+use std::collections::BTreeSet as BS;
 use std::fmt::Write as W;
 use std::fs;
+use std::io::ErrorKind as EK;
 use std::path::{Path as P, PathBuf as PB};
 
 use crate::TITLE_ID;
-use crate::error::Res;
+use crate::error::{Error, Res};
 use crate::flow_locations::dict_id;
 use crate::modpack::Pack;
 use crate::romfs::Romfs;
@@ -26,6 +29,43 @@ pub struct Committed {
     pub report: String,
     pub files: usize,
     pub grown: usize,
+}
+
+pub fn once<'a>(batch: &str, paths: impl Iterator<Item = &'a str>) -> Res<()> {
+    let mut seen: BS<&str> = BS::new();
+    for p in paths {
+        if !seen.insert(p) {
+            return Err(Error::Msg(format!("build: {p} is edited twice in the {batch} files, and the later edit would drop the earlier one")));
+        }
+    }
+    Ok(())
+}
+
+pub fn staged(work: &P, path: &str) -> Res<Option<Vec<u8>>> {
+    let p: PB = path.split('/').fold(work.to_path_buf(), |a, s| a.join(s));
+    match fs::read(&p) {
+        Ok(b) => Ok(Some(b)),
+        Err(e) if e.kind() == EK::NotFound => Ok(None),
+        Err(e) => Err(Error::Msg(format!("build: {} is there and cannot be read: {e}", p.display()))),
+    }
+}
+
+pub fn with_staged<T>(work: &P, f: impl FnOnce(&dyn Fn(&str) -> Option<Vec<u8>>) -> Res<T>) -> Res<T> {
+    let bad: RC<Option<Error>> = RC::new(None);
+    let have = |p: &str| -> Option<Vec<u8>> {
+        match staged(work, p) {
+            Ok(b) => b,
+            Err(e) => {
+                bad.borrow_mut().get_or_insert(e);
+                None
+            }
+        }
+    };
+    let r: Res<T> = f(&have);
+    match bad.into_inner() {
+        Some(e) => Err(e),
+        None => r,
+    }
 }
 
 pub fn banc_raw(rf: &mut Romfs, f: &str, from: Option<&PB>) -> Res<Vec<u8>> {
@@ -82,7 +122,8 @@ pub fn grow_out(rf: &mut Romfs, t: &mut Rst, o: &Out) -> Res<usize> {
     if o.old == 0 && t.get(&o.path).is_none() {
         let peer: Option<(String, u32)> = crate::ap::item::size_peer(&o.path).or_else(|| crate::bombchu_bag::size_peer(&o.path)).or_else(|| crate::master_sword::item::size_peer(&o.path)).or_else(|| crate::key_colors::look::size_peer(&o.path)).or_else(|| crate::pot_slice::twin::look::size_peer(&o.path)).or_else(|| crate::child_wallet::look::size_peer(&o.path)).and_then(|p| t.get(&p).map(|s| (p, s)));
         let size: u64 = match peer {
-            Some((p, s)) => s as u64 + rsizetable::align(o.new as u64).saturating_sub(rsizetable::align(rf.read_zs(&p)?.len() as u64)),
+            // A peer is compressed, but for the loose files such as death tables.
+            Some((p, s)) => s as u64 + rsizetable::align(o.new as u64).saturating_sub(rsizetable::align(if p.ends_with(".zs") { rf.read_zs(&p)? } else { rf.read(&p)? }.len() as u64)),
             None => rsizetable::align(o.new as u64) + rsizetable::align(MARGIN as u64),
         };
         // A file merged from two of the game's carries the second one's working room too.
@@ -162,4 +203,52 @@ pub fn commit(rf: &mut Romfs, load: &P, name: &str, outs: &[Out], rst_from: Opti
     }
     pk.write_romfs(rsizetable::TABLE_PATH, &rst.to_zs()?)?;
     Ok(Committed { report, files: outs.len() + 1, grown })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_batch_that_names_one_file_twice_is_refused_and_names_the_file() {
+        once("late", ["A/x.zs", "B/x.zs"].into_iter()).unwrap();
+        once("late", std::iter::empty()).unwrap();
+        let e: String = once("staged", ["A/x.zs", "B/y.zs", "A/x.zs"].into_iter()).unwrap_err().to_string();
+        assert_eq!(e, "build: A/x.zs is edited twice in the staged files, and the later edit would drop the earlier one");
+    }
+
+    #[test]
+    fn a_staged_read_is_none_only_for_a_file_that_is_not_there() {
+        let work: PB = std::env::temp_dir().join(format!("ootrr_staged_read_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&work);
+        fs::create_dir_all(work.join("A").join("dir.zs")).unwrap();
+        fs::write(work.join("A").join("x.zs"), b"edit").unwrap();
+        let here: Option<Vec<u8>> = staged(&work, "A/x.zs").unwrap();
+        let gone: Option<Vec<u8>> = staged(&work, "A/none.zs").unwrap();
+        let deep: Option<Vec<u8>> = staged(&work, "B/C/none.zs").unwrap();
+        let bad: Res<Option<Vec<u8>>> = staged(&work, "A/dir.zs");
+        let _ = fs::remove_dir_all(&work);
+        assert_eq!(here.as_deref(), Some(&b"edit"[..]));
+        assert_eq!(gone, None);
+        assert_eq!(deep, None);
+        let e: String = bad.unwrap_err().to_string();
+        assert!(e.starts_with("build: ") && e.contains("dir.zs") && e.contains("cannot be read"), "{e}");
+    }
+
+    #[test]
+    fn a_staged_read_that_fails_fails_the_work_done_with_it() {
+        let work: PB = std::env::temp_dir().join(format!("ootrr_with_staged_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&work);
+        fs::create_dir_all(work.join("A").join("dir.zs")).unwrap();
+        fs::write(work.join("A").join("x.zs"), b"edit").unwrap();
+        let fine: Res<(Option<Vec<u8>>, Option<Vec<u8>>)> = with_staged(&work, |have| Ok((have("A/x.zs"), have("A/none.zs"))));
+        let own: Res<()> = with_staged(&work, |have| if have("A/none.zs").is_none() { Err(Error::Format("own error")) } else { Ok(()) });
+        let bad: Res<usize> = with_staged(&work, |have| Ok(have("A/dir.zs").map_or(0, |b| b.len())));
+        let both: Res<()> = with_staged(&work, |have| if have("A/dir.zs").is_none() { Err(Error::Format("own error")) } else { Ok(()) });
+        let _ = fs::remove_dir_all(&work);
+        assert_eq!(fine.unwrap(), (Some(b"edit".to_vec()), None));
+        assert_eq!(own.unwrap_err().to_string(), Error::Format("own error").to_string());
+        assert!(bad.unwrap_err().to_string().contains("dir.zs"));
+        assert!(both.unwrap_err().to_string().contains("dir.zs"));
+    }
 }

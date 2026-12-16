@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap as BM, BTreeSet as BS, HashMap as HM};
 
-use crate::catalog::{Catalog, Conf, Seen};
+use ootrr_core::catalog::{Catalog, Conf, Seen};
 
 pub const PIECE: [&str; 2] = ["Obj_Heart_Piece", "Obj_GerudoValley_Heart_Piece"];
 
@@ -97,7 +97,7 @@ pub fn unlisted(c: &Catalog, seen: &[Seen]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::slice::data::Data;
+    use ootrr_core::slice::data::Data;
 
     const FIX: &str = "{\"format\":1,\"note\":\"x\",\"locations\":[\
 {\"name\":\"A Piece\",\"area\":\"Area A\",\"kind\":\"heart\",\"vanilla\":\"Piece of Heart\",\"item\":\"Obj_Heart_Piece\",\"conf\":\"forced\",\"folder\":\"FolderA\",\"via\":\"actor\",\"age\":\"both\",\"refs\":[{\"hash\":\"1\",\"files\":[\"Banc/FolderA/a.zs\"]}]},\
@@ -144,7 +144,7 @@ mod tests {
     fn the_committed_catalog_lists_every_freestanding_age_by_its_files() {
         let d: Data = Data::load().unwrap();
         let mut n: usize = 0;
-        for l in d.cat.locs.iter().filter(|l| matches!(l.kind.as_str(), "heart" | "freestanding") && !crate::spots::free::is(&d, &l.name)) {
+        for l in d.cat.locs.iter().filter(|l| matches!(l.kind.as_str(), "heart" | "freestanding") && !ootrr_core::spots::free::is(&d, &l.name)) {
             let fs: Vec<&str> = l.refs.iter().flat_map(|r| r.files.iter().map(|f| f.as_str())).collect();
             let a: bool = fs.iter().any(|f| f.contains("_Adult"));
             let c: bool = fs.iter().any(|f| f.contains("_Child"));
@@ -162,11 +162,11 @@ mod tests {
     #[test]
     fn the_freestanding_catalog_counts_are_pinned() {
         let d: Data = Data::load().unwrap();
-        let by = |k: &str, c: Conf| d.cat.locs.iter().filter(|l| l.kind == k && l.conf == c && !crate::spots::free::is(&d, &l.name)).count();
-        assert_eq!(d.cat.locs.iter().filter(|l| crate::spots::free::is(&d, &l.name)).count(), 111);
+        let by = |k: &str, c: Conf| d.cat.locs.iter().filter(|l| l.kind == k && l.conf == c && !ootrr_core::spots::free::is(&d, &l.name)).count();
+        assert_eq!(d.cat.locs.iter().filter(|l| ootrr_core::spots::free::is(&d, &l.name)).count(), 111);
         assert_eq!((by("heart", Conf::Item), by("heart", Conf::Forced), by("heart", Conf::Pool)), (7, 8, 0));
         assert_eq!((by("freestanding", Conf::Item), by("freestanding", Conf::Forced), by("freestanding", Conf::Pool)), (0, 10, 7));
-        let gap: Vec<&crate::catalog::GapRem> = d.cat.gap_rem.iter().filter(|g| g.kind == "freestanding").collect();
+        let gap: Vec<&ootrr_core::catalog::GapRem> = d.cat.gap_rem.iter().filter(|g| g.kind == "freestanding").collect();
         // 2026-12-02 (#209): the 17 Kokiri Forest gap rows were the free spots and left the report.
         assert_eq!(gap.len(), 97);
         assert!(gap.iter().all(|g| g.item != "Obj_Heart_Piece" && g.item != "Obj_GerudoValley_Heart_Piece"));

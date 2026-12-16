@@ -1,6 +1,7 @@
 use std::collections::HashMap as Map;
 
 use crate::byml::{Byml, Node as Nd};
+use crate::custom_enemies::anchors;
 use crate::custom_enemies::pack::{self as pk, Made};
 use crate::difficulty::ambush::{self as am, vec3 as v3};
 use crate::difficulty::extras::{fresh, gyaml as gy, pos, tally};
@@ -30,8 +31,6 @@ const BSA_REF: &str = "BSARef";
 const BRAIN_KEY: &str = "BrainAinPath";
 const OLD_BRAIN: &str = "Work/AI/Root/Enemy_MiddleBoss_Lizalfos.brain.root.ain";
 const NEW_BRAIN: &str = "Work/AI/Root/Enemy_Lizalfos.brain.root.ain";
-const EXT: &str = ".bcett.byml.zs";
-const BANC: &str = "Banc/";
 const OFFSETS: [[f32; 2]; 5] = [
     [0.0, 0.0],
     [RING_RADIUS, 0.0],
@@ -121,26 +120,12 @@ fn patch_banc(rf: &mut Romfs, o: &mut Out) -> Res<bool> {
     Ok(true)
 }
 
-fn attach_banc(rf: &mut Romfs, active: bool, outs: &mut Vec<Out>) -> Res<()> {
-    if !active {
-        return Ok(());
-    }
-    for o in outs.iter_mut() {
-        if o.path.starts_with(BANC) && o.path.ends_with(EXT) {
-            patch_banc(rf, o)?;
-        }
-    }
-    Ok(())
-}
-
 pub fn attach_banc_forced(rf: &mut Romfs, picks: &[Pick], forced: &[En], outs: &mut Vec<Out>) -> Res<()> {
-    let active: bool = picks.iter().any(|p: &Pick| p.to == KIND) || forced.iter().any(|e: &En| e.kind == KIND);
-    attach_banc(rf, active, outs)
+    anchors::attach_forced(rf, KIND, picks, forced, outs, patch_banc)
 }
 
 pub fn attach_banc_extras(rf: &mut Romfs, adds: &[&Add], outs: &mut Vec<Out>) -> Res<()> {
-    let active: bool = adds.iter().any(|a: &&Add| a.kind == KIND);
-    attach_banc(rf, active, outs)
+    anchors::attach_extras(rf, KIND, adds, outs, patch_banc)
 }
 
 #[cfg(test)]
@@ -148,6 +133,7 @@ mod tests {
     use std::path::PathBuf as PB;
 
     use super::*;
+    use crate::difficulty::extras::EXT;
     use crate::ainb::{audit, Ainb};
     use crate::enemy_rando::data::{self as ed, Placement, Scope, Source as Src};
     use crate::enemy_rando::write as ew;

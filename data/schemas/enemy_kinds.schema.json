@@ -94,6 +94,14 @@
           "type": "string",
           "minLength": 1
         },
+        "holds_item": {
+          "description": "Optional. True only after a game test shows the kind's Dead output reaches the scene logic and a revealed item appears (Enemy Insanity). False: seen not to. Null or absent: not tested, counts as false.",
+          "type": ["boolean", "null"]
+        },
+        "dies": {
+          "description": "Optional. How the kind dies: once; respawns_on_load (back when the map reloads); always_respawns (back by itself); splits (leaves children); revives; never. Null or absent: not classified.",
+          "enum": ["once", "respawns_on_load", "always_respawns", "splits", "revives", "never", null]
+        },
         "soul_exempt": {
           "description": "Present and true when the kind is never soul-bound (Enemy Souls): business and stage scrubs, leaf, haribote, climax-only, ghost-picture and dictionary kinds. Absent means false.",
           "type": "boolean"

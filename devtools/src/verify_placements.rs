@@ -1,6 +1,6 @@
 use std::collections::BTreeMap as BM;
 use std::fs;
-use std::path::Path as P;
+use std::path::Path;
 
 use ootrr_core::difficulty::{fireballs, gates};
 use ootrr_core::enemy_rando::data as ed;
@@ -113,7 +113,7 @@ fn kind_floor_and_height(d: &ed::Data, kind: &str) -> (bool, f64) {
     (floor, h)
 }
 
-pub fn from_placements(lib: &Library, path: &P) -> Res<Vec<Entry>> {
+pub fn from_placements(lib: &Library, path: &Path) -> Res<Vec<Entry>> {
     let raw: String = fs::read_to_string(path)?;
     let j: Json = jp::parse_with(&raw, &FILE_LIMIT)?;
     let rows: &[Json] = j.as_arr().ok_or_else(|| ootrr_core::error::Error::Msg(format!("{} is not a JSON array", path.display())))?;

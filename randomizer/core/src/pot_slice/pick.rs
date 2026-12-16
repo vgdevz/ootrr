@@ -26,7 +26,7 @@ fn mode_of(p: &Plan, k: Kind) -> Mode {
     }
 }
 
-fn cut(m: Mode, dungeon: bool) -> Option<&'static str> {
+pub(crate) fn cut(m: Mode, dungeon: bool) -> Option<&'static str> {
     match (m, dungeon) {
         (Mode::Overworld, true) => Some("its shuffle setting is overworld only"),
         (Mode::Dungeons, false) => Some("its shuffle setting is dungeons only"),

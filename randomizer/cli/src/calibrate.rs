@@ -2,17 +2,17 @@ use std::collections::{BTreeMap as BM, BTreeSet as BS, HashMap as HM};
 use std::fmt::Write as W;
 use std::path::{Path as P, PathBuf as PB};
 
-use crate::TITLE_ID;
-use crate::byml::{Byml, Node};
-use crate::catalog::{Catalog, Conf, Via};
-use crate::error::{Error as E, Res};
-use crate::modpack::Pack;
-use crate::placement::hash_of;
-use crate::romfs::Romfs;
-use crate::rsizetable::{self, Rst};
-use crate::slice::banc::{actors, find, Found};
-use crate::slice::edit::{edit_file, Edited, Target, MARGIN};
-use crate::zs;
+use ootrr_core::TITLE_ID;
+use ootrr_core::byml::{Byml, Node};
+use ootrr_core::catalog::{Catalog, Conf, Via};
+use ootrr_core::error::{Error as E, Res};
+use ootrr_core::modpack::Pack;
+use ootrr_core::placement::hash_of;
+use ootrr_core::romfs::Romfs;
+use ootrr_core::rsizetable::{self, Rst};
+use ootrr_core::slice::banc::{actors, find, Found};
+use ootrr_core::slice::edit::{edit_file, Edited, Target, MARGIN};
+use ootrr_core::zs;
 
 pub const CHEST_ITEMS: [(&str, &str); 12] = [
     ("TBox_Rupee_Green", "green rupee"),
@@ -748,7 +748,7 @@ mod tests {
 
     #[test]
     fn the_shipped_catalog_has_evidence_and_clean_calibration_groups() {
-        let c: Catalog = Catalog::parse(crate::slice::data::CATALOG_JSON).unwrap();
+        let c: Catalog = Catalog::parse(ootrr_core::slice::data::CATALOG_JSON).unwrap();
         assert!(c.pinned() >= 162);
         for l in &c.locs {
             assert!(!l.ev.is_empty(), "{} has no evidence code", l.name);

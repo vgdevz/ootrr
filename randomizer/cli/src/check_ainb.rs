@@ -39,6 +39,7 @@ pub fn run(a: &[String]) -> Res<()> {
     let mut hash_ok: usize = 0;
     let mut pushes: usize = 0;
     let mut pushes_ok: usize = 0;
+    let mut bad: usize = 0;
     let mut kinds: Map<String, usize> = Map::new();
     let mut shown: Vec<String> = Vec::new();
     for f in &files {
@@ -48,13 +49,16 @@ pub fn run(a: &[String]) -> Res<()> {
             Err(e) => {
                 *kinds.entry(format!("parse: {e}")).or_insert(0) += 1;
                 shown.push(format!("{f}: parse: {e}"));
+                bad += 1;
                 continue;
             }
         };
         parsed += 1;
+        let mut ok: bool = true;
         if ainb::audit(&ab).is_empty() {
             clean += 1;
         } else {
+            ok = false;
             shown.push(format!("{f}: {}", ainb::audit(&ab)[0]));
         }
         for i in 0..ab.els.len() {
@@ -70,14 +74,18 @@ pub fn run(a: &[String]) -> Res<()> {
                 if o == raw {
                     same += 1;
                 } else {
+                    ok = false;
                     *kinds.entry("bytes differ".to_string()).or_insert(0) += 1;
                     shown.push(format!("{f}: {}", explain(&raw, &o)));
                 }
                 if Ainb::parse(&o).is_ok_and(|x| x == ab) {
                     eq += 1;
+                } else {
+                    ok = false;
                 }
             }
             Err(e) => {
+                ok = false;
                 *kinds.entry(format!("write: {e}")).or_insert(0) += 1;
                 shown.push(format!("{f}: write: {e}"));
             }
@@ -86,13 +94,18 @@ pub fn run(a: &[String]) -> Res<()> {
             pushes += 1;
             let mut m: Ainb = ab.clone();
             let n: usize = start::items(&m).len();
-            let ok: bool = start::add_item(&mut m, "Ootrr_Test_Item", 2)
+            let added: bool = start::add_item(&mut m, "Ootrr_Test_Item", 2)
                 .and_then(|_| m.write())
                 .and_then(|o| Ainb::parse(&o))
                 .is_ok_and(|x| start::items(&x).len() == n + 1 && ainb::audit(&x).is_empty());
-            if ok {
+            if added {
                 pushes_ok += 1;
+            } else {
+                ok = false;
             }
+        }
+        if !ok {
+            bad += 1;
         }
     }
     println!(
@@ -113,7 +126,7 @@ pub fn run(a: &[String]) -> Res<()> {
         println!("  {m}");
     }
     println!("elapsed: {:.1}s", t0.elapsed().as_secs_f32());
-    Ok(())
+    crate::failures::none(bad, "files failed the ainb check")
 }
 
 pub fn dump(a: &[String]) -> Res<()> {

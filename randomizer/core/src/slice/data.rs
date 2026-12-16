@@ -438,7 +438,7 @@ impl Data {
 
     pub fn vanilla_of(&self, loc: &str) -> Option<&str> {
         let base: &str = loc.split(SEP).next().unwrap_or(loc);
-        self.remake.get(base).or_else(|| self.vanilla.get(base)).map(|s| s.as_str())
+        self.remake.get(base).or_else(|| self.vanilla.get(base)).map(|s| s.as_str()).or_else(|| crate::enemy_insanity::credit::vanilla(base))
     }
 
     /// The item a shuffled location adds to the pool. It is the vanilla item, except at the

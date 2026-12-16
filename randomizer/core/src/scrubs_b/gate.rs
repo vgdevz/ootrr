@@ -164,7 +164,7 @@ mod tests {
     fn a_menu_scrub_takes_any_item_with_a_remake_actor_or_tiers() {
         let d: Data = Data::load().unwrap();
         // The one time sale hands out any item with a remake actor: rupees, shields, tunics and
-        // dungeon items (credited through crate::debug_names) included. An upgrade sells the tier
+        // dungeon items (credited through crate::dungeon_credit::gets) included. An upgrade sells the tier
         // the reach order fixes for the sale (crate::scrubs_b::jobs).
         for x in ["Hover Boots", "Lens of Truth", "Bottle", "Piece of Heart", "Suns Song", "Rupees (50)", "Scarecrow Song", "Deku Shield", "Double Defense", "Goron Tunic", "Deku Seeds (30)", "Small Key (Forest Temple)", "Progressive Hookshot", "Deku Stick Capacity", "Progressive Wallet"] {
             assert!(fits(&d, "Jabu Jabus Belly Deku Scrub", d.item(x).unwrap()), "{x}");

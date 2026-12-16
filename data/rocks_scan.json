@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "game": "oot-remake:9a5f9d871efbb521",
+  "game": "oot-remake:37f6d3c42d7292ed",
   "files": [
     "Banc/BottomOfTheWell/BottomOfTheWell_Static.bcett.byml.zs",
     "Banc/DeathMountainCrater/DeathMountainCrater_Adult_Dynamic.bcett.byml.zs",
@@ -24,6 +24,7 @@
     "Banc/KokiriForest/KokiriForest_Adult_Static.bcett.byml.zs",
     "Banc/KokiriForest/KokiriForest_Child_Dynamic.bcett.byml.zs",
     "Banc/KokiriForest/KokiriForest_Child_Static.bcett.byml.zs",
+    "Banc/LostWood/LostWood_Adult_Static.bcett.byml.zs",
     "Banc/SacredForestMeadow/SacredForestMeadow_Adult_Static.bcett.byml.zs",
     "Banc/SacredForestMeadow/SacredForestMeadow_Child_Static.bcett.byml.zs",
     "Banc/ZoraRiver/ZoraRiver_Adult_Dynamic.bcett.byml.zs",
@@ -69,107 +70,111 @@
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 1",
+      "name": "Bottom of the Well Basement Right of Exit Behind Boulder Grass 4",
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 10",
+      "name": "Colossus High Hill Adult Ring Rock 1",
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 11",
+      "name": "Colossus High Hill Adult Ring Rock 2",
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 12",
+      "name": "Colossus High Hill Adult Ring Rock 3",
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 13",
+      "name": "Colossus High Hill Adult Ring Rock 4",
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 2",
+      "name": "Colossus High Hill Adult Ring Rock 5",
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 3",
+      "name": "Colossus High Hill Adult Ring Rock 6",
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 4",
+      "name": "Colossus High Hill Adult Ring Rock 7",
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 5",
+      "name": "Colossus High Hill Ring Rock (Unobtainable for Child) 1",
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 6",
+      "name": "Colossus High Hill Ring Rock (Unobtainable for Child) 2",
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 7",
+      "name": "Colossus High Hill Ring Rock (Unobtainable for Child) 3",
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 8",
+      "name": "Colossus High Hill Ring Rock (Unobtainable for Child) 4",
       "state": "eligible"
     },
     {
-      "name": "Colossus Adult Rock 9",
+      "name": "Colossus High Hill Ring Rock (Unobtainable for Child) 5",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 1",
+      "name": "Colossus High Hill Ring Rock (Unobtainable for Child) 6",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 10",
+      "name": "Colossus High Hill Ring Rock (Unobtainable for Child) 7",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 11",
+      "name": "Colossus Near Guay Flock Adult Rock 1",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 12",
+      "name": "Colossus Near Guay Flock Adult Rock 2",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 13",
+      "name": "Colossus Near Guay Flock Adult Rock 3",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 2",
+      "name": "Colossus Near Guay Flock Adult Rock 4",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 3",
+      "name": "Colossus Near Guay Flock Adult Rock 5",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 4",
+      "name": "Colossus Near Guay Flock Adult Rock 6",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 5",
+      "name": "Colossus Near Guay Flock Rock 1",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 6",
+      "name": "Colossus Near Guay Flock Rock 2",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 7",
+      "name": "Colossus Near Guay Flock Rock 3",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 8",
+      "name": "Colossus Near Guay Flock Rock 4",
       "state": "eligible"
     },
     {
-      "name": "Colossus Child Rock 9",
+      "name": "Colossus Near Guay Flock Rock 5",
+      "state": "eligible"
+    },
+    {
+      "name": "Colossus Near Guay Flock Rock 6",
       "state": "eligible"
     },
     {
@@ -393,6 +398,38 @@
       "state": "eligible"
     },
     {
+      "name": "Deku Tree Gohma's Boss Room Grass 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Deku Tree Gohma's Boss Room Grass 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Deku Tree Gohma's Boss Room Grass 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Deku Tree Gohma's Boss Room Grass 4",
+      "state": "eligible"
+    },
+    {
+      "name": "Deku Tree Gohma's Boss Room Grass 5",
+      "state": "eligible"
+    },
+    {
+      "name": "Deku Tree Gohma's Boss Room Grass 6",
+      "state": "eligible"
+    },
+    {
+      "name": "Deku Tree Gohma's Boss Room Grass 7",
+      "state": "eligible"
+    },
+    {
+      "name": "Deku Tree Gohma's Boss Room Grass 8",
+      "state": "eligible"
+    },
+    {
       "name": "Deku Tree Lobby Grass 1",
       "state": "eligible"
     },
@@ -405,7 +442,11 @@
       "state": "eligible"
     },
     {
-      "name": "Deku Tree Push Block Skulltula Room Grass",
+      "name": "Deku Tree Push Block Skulltula Room Grass 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Deku Tree Push Block Skulltula Room Grass 2",
       "state": "eligible"
     },
     {
@@ -421,43 +462,47 @@
       "state": "eligible"
     },
     {
-      "name": "GV Adult Rock 1",
+      "name": "Deku Tree Slingshot Room Pit Grass 4",
       "state": "eligible"
     },
     {
-      "name": "GV Adult Rock 2",
+      "name": "GV Below Entrance Thin Bridge Adult Rock 1",
       "state": "eligible"
     },
     {
-      "name": "GV Adult Rock 3",
+      "name": "GV Below Entrance Thin Bridge Adult Rock 2",
       "state": "eligible"
     },
     {
-      "name": "GV Adult Rock 4",
+      "name": "GV Below Entrance Thin Bridge Adult Rock 3",
       "state": "eligible"
     },
     {
-      "name": "GV Adult Rock 5",
+      "name": "GV Below Entrance Thin Bridge Rock 1",
       "state": "eligible"
     },
     {
-      "name": "GV Adult Rock 6",
+      "name": "GV Below Entrance Thin Bridge Rock 2",
       "state": "eligible"
     },
     {
-      "name": "GV Adult Rock 7",
+      "name": "GV Below Entrance Thin Bridge Rock 3",
       "state": "eligible"
     },
     {
-      "name": "GV Child Rock 5",
+      "name": "GV Besides Tent Rock 1",
       "state": "eligible"
     },
     {
-      "name": "GV Child Rock 6",
+      "name": "GV Besides Tent Rock 2",
       "state": "eligible"
     },
     {
-      "name": "GV Child Rock 7",
+      "name": "GV Besides Tent Rock 3",
+      "state": "eligible"
+    },
+    {
+      "name": "GV Rock Near Chest Ledge",
       "state": "eligible"
     },
     {
@@ -474,6 +519,14 @@
     },
     {
       "name": "HF Below South Escarpment Rock 2",
+      "state": "eligible"
+    },
+    {
+      "name": "HF Cow Grotto Adult Grass 1",
+      "state": "eligible"
+    },
+    {
+      "name": "HF Cow Grotto Adult Grass 2",
       "state": "eligible"
     },
     {
@@ -725,6 +778,14 @@
       "state": "eligible"
     },
     {
+      "name": "LH Behind Tree Adult Grass",
+      "state": "eligible"
+    },
+    {
+      "name": "LH Behind Tree Grass",
+      "state": "eligible"
+    },
+    {
       "name": "LH Scarecrow Island Adult Grass 1",
       "state": "eligible"
     },
@@ -770,6 +831,42 @@
     },
     {
       "name": "LH Tree Grass",
+      "state": "eligible"
+    },
+    {
+      "name": "LW GC Shortcut Grotto Adult Grass 1",
+      "state": "eligible"
+    },
+    {
+      "name": "LW GC Shortcut Grotto Adult Grass 2",
+      "state": "eligible"
+    },
+    {
+      "name": "LW GC Shortcut Grotto Adult Grass 3",
+      "state": "eligible"
+    },
+    {
+      "name": "LW GC Shortcut Grotto Adult Grass 4",
+      "state": "eligible"
+    },
+    {
+      "name": "LW GC Shortcut Grotto Adult Grass 5",
+      "state": "eligible"
+    },
+    {
+      "name": "LW GC Shortcut Grotto Adult Grass 6",
+      "state": "eligible"
+    },
+    {
+      "name": "LW GC Shortcut Grotto Adult Grass 7",
+      "state": "eligible"
+    },
+    {
+      "name": "LW GC Shortcut Grotto Adult Grass 8",
+      "state": "eligible"
+    },
+    {
+      "name": "LW GC Shortcut Grotto Adult Grass 9",
       "state": "eligible"
     },
     {

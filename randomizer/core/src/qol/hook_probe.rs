@@ -193,12 +193,18 @@ pub fn patch_pack(raw: &[u8], v: Variant) -> Res<Vec<u8>> {
 /// Both player packs with the probe, and the actor table with room for the added nodes.
 /// `base` is the romfs folder of a mod to build on (a seed), so its own edits are kept.
 pub fn stage(rf: &mut Romfs, v: Variant, base: Option<&P>) -> Res<Vec<Out>> {
-    let have = |p: &str| -> Option<Vec<u8>> { base.and_then(|b| fs::read(p.split('/').fold(b.to_path_buf(), |a, s| a.join(s))).ok()) };
+    match base {
+        Some(b) => staging::with_staged(b, |have| stage_on(rf, v, have)),
+        None => stage_on(rf, v, &|_| None),
+    }
+}
+
+fn stage_on(rf: &mut Romfs, v: Variant, have: &dyn Fn(&str) -> Option<Vec<u8>>) -> Res<Vec<Out>> {
     let mut outs: Vec<Out> = Vec::new();
     for (file, _) in bunny::PACKS {
-        outs.push(edit_zs(rf, &have, file, |raw| patch_pack(raw, v))?);
+        outs.push(edit_zs(rf, have, file, |raw| patch_pack(raw, v))?);
     }
-    outs.push(edit_zs(rf, &have, bunny::ACTOR_INFO, bunny::grow_heap)?);
+    outs.push(edit_zs(rf, have, bunny::ACTOR_INFO, bunny::grow_heap)?);
     Ok(outs)
 }
 

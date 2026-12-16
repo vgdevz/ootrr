@@ -1,7 +1,7 @@
 use std::sync::OnceLock;
 
 use crate::ainb::Ainb;
-use crate::bfevfl::{Bf, Case, Cont, Event, Flow, Kind, Val};
+use crate::bfevfl::{Bf, Case, Cont, Flow, Kind, Val};
 use crate::error::{Error as E, Res};
 use crate::logic_json::Json;
 use crate::romfs::Romfs;
@@ -33,7 +33,6 @@ const CURE_ENTRY: &str = "Reward100";
 const CHAIN_ENTRY: &str = "TokenCheck_Reward";
 const DONE_EXP: &str = "GatheringTokenGold_IsCompleted_Exp";
 const PREFIX: &str = "OOTRRSkullRepeat";
-const NONE: u16 = 0xFFFF;
 const VANILLA: i32 = 100;
 const CHAIN: [i32; 5] = [10, 20, 30, 40, 50];
 
@@ -275,12 +274,6 @@ fn set_value(f: &mut Flow, i: usize, n: i32) -> Res<()> {
     Ok(())
 }
 
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = u16::try_from(f.events.len()).ok().filter(|&i| i != NONE).ok_or(E::Format("skull repeat: too many events in the flow"))?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
-    Ok(i)
-}
-
 fn params(items: Vec<(&str, Val)>) -> Cont {
     Cont { items: items.into_iter().map(|(k, v)| (k.to_string(), v)).collect() }
 }
@@ -288,13 +281,13 @@ fn params(items: Vec<(&str, Val)>) -> Cont {
 fn at_least(f: &mut Flow, n: i32, yes: u16, no: u16) -> Res<u16> {
     let (a, q): (u16, u16) = crate::start_state::query_slot(f, "GameDataActor", "EventQueryIsGameDataInt")?;
     let c: Cont = params(vec![("GameDataName", Val::Str(STOCK.to_string())), ("Index", Val::Int(-1)), ("Value", Val::Int(n))]);
-    push(f, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: no }, Case { val: 1, ev: yes }, Case { val: 2, ev: yes }], params: Some(c) })
+    f.push_as(PREFIX, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: no }, Case { val: 1, ev: yes }, Case { val: 2, ev: yes }], params: Some(c) })
 }
 
 fn has(f: &mut Flow, flag: &str, yes: u16, no: u16) -> Res<u16> {
     let (a, q): (u16, u16) = crate::start_state::query_slot(f, "GameDataActor", "EventQueryIsGameDataBool")?;
     let c: Cont = params(vec![("GameDataName", Val::Str(flag.to_string())), ("Index", Val::Int(-1))]);
-    push(f, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: yes }, Case { val: 1, ev: no }], params: Some(c) })
+    f.push_as(PREFIX, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: yes }, Case { val: 1, ev: no }], params: Some(c) })
 }
 
 fn exp_switch(f: &Flow, i: usize, name: &str) -> bool {

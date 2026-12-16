@@ -45,6 +45,7 @@
 //!   ways, and the guard and Talon put the other one on the button after their take
 //!   ([`KID_NPCS`]). A parked Weird Egg comes out before its hatch takes it ([`kid_hatch`]).
 
+use crate::bfevfl::idx;
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Actor, Bf, Case, Cont, Event, Flow, Kind, Val};
 use crate::byml::{Byml, Node};
@@ -199,10 +200,6 @@ const CHALLENGE: &str = "ChallengeSystemActor";
 const DATA: &str = "GameDataActor";
 const PLAYER: &str = "Player_Event";
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).ok().filter(|&i| i != NONE).ok_or(Error::Format("trade shuffle: the flow has too many events"))
-}
-
 fn holder(f: &mut Flow, name: &str) -> Res<usize> {
     if let Some(i) = f.actors.iter().position(|a| a.name == name && a.sub.is_empty()) {
         return Ok(i);
@@ -239,12 +236,6 @@ fn query(f: &mut Flow, actor: &str, name: &str) -> Res<(u16, u16)> {
     Ok((idx(i)?, idx(j)?))
 }
 
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
-    Ok(i)
-}
-
 fn cont(items: Vec<(&str, Val)>) -> Option<Cont> {
     Some(Cont { items: items.into_iter().map(|(k, v)| (k.to_string(), v)).collect() })
 }
@@ -256,7 +247,7 @@ fn s(v: &str) -> Val {
 /// A yes/no question: case 0 is yes, as in the game's own bool queries.
 fn ask(f: &mut Flow, actor: &str, q: &str, params: Option<Cont>, yes: u16, no: u16) -> Res<u16> {
     let (a, x) = query(f, actor, q)?;
-    push(f, Kind::Switch { actor: a, query: x, cases: vec![Case { val: 0, ev: yes }, Case { val: 1, ev: no }], params })
+    f.push_as(PREFIX, Kind::Switch { actor: a, query: x, cases: vec![Case { val: 0, ev: yes }, Case { val: 1, ev: no }], params })
 }
 
 /// The pouch count of a held trade item that is parked: the menu's trade slot (and the L/R list
@@ -273,7 +264,7 @@ pub fn count_name(actor: &str) -> String {
 fn int3(f: &mut Flow, name: &str, value: i32, below: u16, equal: u16, above: u16) -> Res<u16> {
     let (a, x) = query(f, DATA, "EventQueryIsGameDataInt")?;
     let cases: Vec<Case> = vec![Case { val: 0, ev: below }, Case { val: 1, ev: equal }, Case { val: 2, ev: above }];
-    push(f, Kind::Switch { actor: a, query: x, cases, params: cont(vec![("Index", Val::Int(-1)), ("GameDataName", s(name)), ("Value", Val::Int(value))]) })
+    f.push_as(PREFIX, Kind::Switch { actor: a, query: x, cases, params: cont(vec![("Index", Val::Int(-1)), ("GameDataName", s(name)), ("Value", Val::Int(value))]) })
 }
 
 /// Held: out or parked, so any count but 0.
@@ -283,7 +274,7 @@ fn holds(f: &mut Flow, actor: &str, yes: u16, no: u16) -> Res<u16> {
 
 fn set_count(f: &mut Flow, actor: &str, v: i32, next: u16) -> Res<u16> {
     let (a, x) = action(f, DATA, "EventTriggerSetGameDataInt")?;
-    push(f, Kind::Action { next, actor: a, act: x, params: cont(vec![("Index", Val::Int(-1)), ("GameDataName", s(&count_name(actor))), ("Value", Val::Int(v))]) })
+    f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: cont(vec![("Index", Val::Int(-1)), ("GameDataName", s(&count_name(actor))), ("Value", Val::Int(v))]) })
 }
 
 /// After a new trade item came in: when the group's item button holds one of its trade items and
@@ -315,13 +306,13 @@ pub fn fall_back(f: &mut Flow, g: &Group, k: usize, then: u16) -> Res<u16> {
     let mut un: u16 = then;
     for d in (1..n).rev() {
         let j: usize = (k + n - d) % n;
-        let select: u16 = push(f, Kind::Action { next: then, actor: pa, act: px, params: cont(vec![("Item", Val::Int(g.items[j].index)), ("IsWaitEnd", Val::Bool(1))]) })?;
+        let select: u16 = f.push_as(PREFIX, Kind::Action { next: then, actor: pa, act: px, params: cont(vec![("Item", Val::Int(g.items[j].index)), ("IsWaitEnd", Val::Bool(1))]) })?;
         let show: u16 = set_count(f, g.items[j].actor, 1, select)?;
         un = int3(f, &count_name(g.items[j].actor), 0, show, un, un)?;
     }
     let mut check: u16 = un;
     for j in (0..n).rev().filter(|&j| j != k) {
-        let select: u16 = push(f, Kind::Action { next: then, actor: pa, act: px, params: cont(vec![("Item", Val::Int(g.items[j].index)), ("IsWaitEnd", Val::Bool(1))]) })?;
+        let select: u16 = f.push_as(PREFIX, Kind::Action { next: then, actor: pa, act: px, params: cont(vec![("Item", Val::Int(g.items[j].index)), ("IsWaitEnd", Val::Bool(1))]) })?;
         check = int3(f, &count_name(g.items[j].actor), 0, check, check, select)?;
     }
     Ok(check)
@@ -386,7 +377,7 @@ fn request(f: &mut Flow, back: bool, step: &str, next: u16) -> Res<u16> {
         (key, s(step)),
         ("IsWaitEnd", Val::Bool(1)),
     ]);
-    push(f, Kind::Action { next, actor: a, act: x, params: p })
+    f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: p })
 }
 
 /// Out: the trade item the player picked, on the slot (count 1).
@@ -444,7 +435,7 @@ fn wait(f: &mut Flow, next: u16) -> Res<u16> {
         }
         None => action(f, "GameSystemActor", "EventWait")?,
     };
-    push(f, Kind::Action { next, actor: a, act: x, params: cont(vec![("Frames", Val::Int(1))]) })
+    f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: cont(vec![("Frames", Val::Int(1))]) })
 }
 
 /// The switch within one group, ending at `end`: with trade item i of the group on its item
@@ -460,7 +451,7 @@ fn turn(f: &mut Flow, g: &Group, end: u16) -> Res<u16> {
         let mut look: u16 = end;
         for k in (1..n).rev() {
             let j: usize = (i + k) % n;
-            let set: u16 = push(f, Kind::Action { next: park, actor: pa, act: px, params: cont(vec![("Item", Val::Int(g.items[j].index)), ("IsWaitEnd", Val::Bool(1))]) })?;
+            let set: u16 = f.push_as(PREFIX, Kind::Action { next: park, actor: pa, act: px, params: cont(vec![("Item", Val::Int(g.items[j].index)), ("IsWaitEnd", Val::Bool(1))]) })?;
             let out: u16 = set_count(f, g.items[j].actor, 1, set)?;
             look = holds(f, g.items[j].actor, out, look)?;
         }
@@ -868,8 +859,7 @@ fn late_plain(rf: &Romfs, late: &mut Vec<Out>, work: &std::path::Path, path: &st
         o.new = o.z.len();
         return Ok(());
     }
-    let have = |p: &str| -> Option<Vec<u8>> { std::fs::read(p.split('/').fold(work.to_path_buf(), |a, s| a.join(s))).ok() };
-    late.push(crate::qol::edit_plain(rf, &have, path, f)?);
+    late.push(crate::staging::with_staged(work, |have| crate::qol::edit_plain(rf, have, path, f))?);
     Ok(())
 }
 

@@ -1,4 +1,5 @@
 
+use crate::bfevfl::idx16;
 use std::collections::{BTreeMap as BM, BTreeSet as BS};
 use std::path::Path;
 
@@ -149,7 +150,7 @@ pub fn spot(d: &Data, loc: &str) -> Option<Spot> {
         Some(Spot::Shelf)
     } else if crate::slice::skulls::is_skull(d, loc) {
         None
-    } else if d.pots.has(loc) {
+    } else if crate::pot_slice::targets::is_loc(d, loc) {
         Some(Spot::Holder)
     } else if d.cat.by_name(loc).is_some_and(crate::slice::pickups::on_ground) {
         Some(Spot::Ground)
@@ -180,7 +181,7 @@ pub fn picked_up(d: &Data, seed: &SeedFile) -> BS<Pack> {
 
 pub fn credits(d: &Data, seed: &SeedFile) -> BM<String, Pack> {
     let mut out: BM<String, Pack> = picked_up(d, seed).into_iter().map(|p| (p.name(), p)).collect();
-    for c in crate::debug_names::key_credits(d, seed) {
+    for c in crate::dungeon_credit::gets::key_credits(d, seed) {
         if let Some(p) = c.pack {
             for n in c.names {
                 out.insert(n, p);
@@ -194,12 +195,8 @@ pub fn handed(d: &Data, loc: &str, item: &str) -> bool {
     !stays(d, loc, item) && spot(d, loc).is_some() && of(d, item).is_some()
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).map_err(|_| E::Format("dungeon packs: index does not fit in 16 bits"))
-}
-
 fn push(f: &mut Flow, kind: Ev) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
+    let i: u16 = idx16(f.events.len())?;
     f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
     Ok(i)
 }
@@ -318,10 +315,7 @@ pub fn shop_file(raw: &[u8], packs: &BS<Pack>) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     let f: &mut Flow = b.flows.first_mut().ok_or(E::Format("dungeon packs: the shop flow file holds no flow"))?;
     patch_shop(f, packs)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(E::Format("dungeon packs: the written shop flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 
@@ -482,6 +476,23 @@ mod tests {
         assert_eq!(spot(&d, "KF Shop Right Side Top Left"), Some(Spot::Shelf));
         let heart: &str = d.cat.locs.iter().find(|l| l.kind == "bossheart").map(|l| l.name.as_str()).unwrap();
         assert_eq!(spot(&d, heart), Some(Spot::Ground));
+        assert_eq!(spot(&d, "Hyrule Field Enemy 4"), Some(Spot::Holder));
+    }
+
+    #[test]
+    fn an_enemy_check_with_a_dungeon_item_gets_its_pack_and_credit() {
+        let d: Data = d();
+        let mut m: BM<String, String> = BM::new();
+        m.insert("Forest Temple Bow Region Enemy 2".to_string(), "Small Key (Forest Temple)".to_string());
+        m.insert("Forest Temple Bow Region Enemy 3".to_string(), "Boss Key (Forest Temple)".to_string());
+        let s: SeedFile = SeedFile::new("s", &crate::settings::Settings::default(), "g", m).unwrap();
+        let small: Pack = Pack { kind: Kind::Small, dungeon: "ForestTemple" };
+        let boss: Pack = Pack { kind: Kind::Boss, dungeon: "ForestTemple" };
+        assert!(placed(&d, &s).contains(&small) && placed(&d, &s).contains(&boss));
+        assert!(picked_up(&d, &s).contains(&small) && picked_up(&d, &s).contains(&boss));
+        let cs: BM<String, Pack> = credits(&d, &s);
+        assert_eq!(cs.get("Obj_SmallKey_ForestTemple"), Some(&small));
+        assert_eq!(cs.get("Obj_BossKey_ForestTemple"), Some(&boss));
     }
 
     fn actor(name: &str, acts: &[&str], queries: &[&str]) -> Actor {

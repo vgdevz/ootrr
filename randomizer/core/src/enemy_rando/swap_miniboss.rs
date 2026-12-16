@@ -45,24 +45,24 @@ const RULES: &[Rule] = &[
         ainb: "Logic/DeathMountainTrail_Child_Prefab_37f2.logic.module.ainb",
         node: "ActorLogicEnemyTektite",
         orig: "Enemy_Tektite_Red",
-        hashes: &[0x498f_0c19_6db7_b2d2, 0xba54_d3d3_81b6_9858, 0xd11a_f6a7_136a_7ebc, 0xfb00_1650_712f_186a],
-        ports: &[(0, 0), (3, 1)],
+        hashes: &[0x949b_a17b_bf33_e0f6, 0xd11a_f6a7_136a_7ebc],
+        ports: &[(0, 0), (1, 1)],
         cut: &[],
     },
     Rule {
         ainb: "Logic/DeathMountainTrail_Adult_Prefab_8339.logic.module.ainb",
         node: "ActorLogicEnemyTektite",
         orig: "Enemy_Tektite_Red",
-        hashes: &[0xebeb_99f6_3bd0_6c13],
-        ports: &[(0, 0), (3, 1)],
+        hashes: &[0x33dc_738b_ac34_fcf0, 0xbe46_b91d_041b_cf4d, 0xebeb_99f6_3bd0_6c13],
+        ports: &[(0, 0), (1, 1)],
         cut: &[],
     },
     Rule {
         ainb: "Logic/ZoraRiver_Child_Prefab_61ca.logic.module.ainb",
         node: "ActorLogicEnemyTektite",
         orig: "Enemy_Tektite_Blue",
-        hashes: &[0x4bd7_8821_b2c2_9a99, 0xe3cd_1b69_d3e0_9e35],
-        ports: &[(0, 0), (3, 1)],
+        hashes: &[0x4bd7_8821_b2c2_9a99, 0x93cf_7332_a641_d6f7, 0x981c_4346_c280_25ac, 0xe3cd_1b69_d3e0_9e35],
+        ports: &[(0, 0), (1, 1)],
         cut: &[],
     },
     Rule {
@@ -70,7 +70,7 @@ const RULES: &[Rule] = &[
         node: "ActorLogicEnemyTektite",
         orig: "Enemy_Tektite_Blue",
         hashes: &[0x1f3a_866c_017d_bf42, 0xaddb_2f74_9646_fa73, 0xbb20_b521_e933_092a],
-        ports: &[(0, 0), (3, 1)],
+        ports: &[(0, 0), (1, 1)],
         cut: &[],
     },
     Rule {
@@ -78,14 +78,14 @@ const RULES: &[Rule] = &[
         node: "ActorLogicEnemyTektite",
         orig: "Enemy_Tektite_Blue",
         hashes: &[0x04a5_e7a5_4cfe_e0b2, 0xad38_cd02_1819_4092, 0xe793_836a_093c_ed12],
-        ports: &[(0, 0), (3, 1)],
+        ports: &[(0, 0), (1, 1)],
         cut: &[],
     },
     Rule {
         ainb: "Logic/InsideGanonCastle_Level_Room_10_Prefab_b27b.logic.module.ainb",
         node: "ActorLogicEnemyBubbleBase",
         orig: "Enemy_Bubble_Red",
-        hashes: &[0xb290_1e4d_3fbf_876a, 0xbb92_cba0_597a_49ea],
+        hashes: &[0x694c_99ec_f4c1_e44d, 0xb290_1e4d_3fbf_876a, 0xbb92_cba0_597a_49ea],
         ports: &[(0, 0), (4, 1)],
         cut: &[],
     },
@@ -117,7 +117,14 @@ const RULES: &[Rule] = &[
         ainb: "Logic/DeathMountainTrail_Child_Prefab_84f0.logic.module.ainb",
         node: "ActorLogicEnemyTektite",
         orig: "Enemy_Tektite_Red",
-        hashes: &[0x1c14_d73d_90a2_8b79, 0x498f_0c19_6db7_b2d2, 0x8add_6f05_53f4_19f3, 0xb831_e8ff_4281_c5bb, 0xba54_d3d3_81b6_9858, 0xfb00_1650_712f_186a],
+        hashes: &[
+            0x1c14_d73d_90a2_8b79,
+            0x498f_0c19_6db7_b2d2,
+            0x8add_6f05_53f4_19f3,
+            0xb831_e8ff_4281_c5bb,
+            0xba54_d3d3_81b6_9858,
+            0xfb00_1650_712f_186a,
+        ],
         ports: &[(0, 0), (1, 1)],
         cut: &[],
     },
@@ -240,6 +247,46 @@ const RULES: &[Rule] = &[
         ports: &[(0, 0), (1, 1)],
         cut: &[],
     },
+    Rule {
+        ainb: "Logic/ForestTemple_Level_Room_04_Prefab_d678.logic.module.ainb",
+        node: "ActorLogicEnemyBubbleBase",
+        orig: "Enemy_Bubble_Blue",
+        hashes: &[0x3689_2cbe_57d8_cde3],
+        ports: &[(0, 0), (4, 1)],
+        cut: &[2],
+    },
+    Rule {
+        ainb: "Logic/ForestTemple_Level_Room_05_Prefab_e2d1.logic.module.ainb",
+        node: "ActorLogicEnemyBubbleBase",
+        orig: "Enemy_Bubble_Blue",
+        hashes: &[0x567b_f3fa_73e4_7d72],
+        ports: &[(0, 0), (4, 1)],
+        cut: &[2],
+    },
+    Rule {
+        ainb: "Logic/ForestTemple_Level_Room_21_Prefab_eac1.logic.module.ainb",
+        node: "ActorLogicEnemyBubbleBase",
+        orig: "Enemy_Bubble_Blue",
+        hashes: &[0x7dec_2b22_d436_7a1b, 0xad0b_4c3f_79a8_d2b5],
+        ports: &[(0, 0), (4, 1)],
+        cut: &[],
+    },
+    Rule {
+        ainb: "Logic/ShadowTemple_Level_Room_B2F_B_Prefab_3238.logic.module.ainb",
+        node: "ActorLogicEnemyReDead",
+        orig: "Enemy_Gibdo",
+        hashes: &[0x4093_cb0e_670d_2c01, 0x9e3d_5b65_79ca_a457],
+        ports: &[(0, 0), (2, 0), (4, 1)],
+        cut: &[],
+    },
+    Rule {
+        ainb: "Logic/ShadowTemple_Level_Room_B3FB4F_I_Prefab_ff08.logic.module.ainb",
+        node: "ActorLogicEnemyReDead",
+        orig: "Enemy_Gibdo",
+        hashes: &[0x9d5b_52fe_bbc8_7f14, 0xe212_915b_8d50_fcc7],
+        ports: &[(0, 0), (2, 0), (4, 1)],
+        cut: &[],
+    },
 ];
 
 fn remove_bool_in(a: &mut Ainb, i: usize, name: &str) -> Res<bool> {
@@ -273,21 +320,115 @@ fn set_simple_outs(a: &mut Ainb, i: usize, dead_used: bool, alive_used: bool) {
     }
 }
 
-fn simplify_el(a: &mut Ainb, i: usize, ports: &[(i16, i16)], cut: &[i16]) -> Res<()> {
-    let target: i16 = i16::try_from(i).map_err(|_| E::Format("ainb: element index out of range"))?;
-    let mut to_cut: Vec<(usize, String)> = Vec::new();
+fn sub_multi_count(a: &mut Ainb, j: usize, dec: u32) {
+    let cur: u32 = u32::from_le_bytes([a.els[j][0x1c], a.els[j][0x1d], a.els[j][0x1e], a.els[j][0x1f]]);
+    a.els[j][0x1c..0x20].copy_from_slice(&cur.saturating_sub(dec).to_le_bytes());
+}
+
+fn set_plug_src(a: &mut Ainb, j: usize, nm: &str, src: i16) {
+    if src < 0 {
+        return;
+    }
+    let off: Option<u32> = a.params[j].plugs.iter().find(|q| a.pool.get(q.b) == Some(nm)).map(|q| q.b);
+    if let Some(b) = off {
+        for q in &mut a.params[j].plugs {
+            if q.b == b {
+                q.a = u32::from(src as u16);
+                break;
+            }
+        }
+    }
+}
+
+fn prune_multi_cuts(a: &mut Ainb, target: i16, cut: &[i16]) -> Res<()> {
+    let mut hits: Vec<(usize, usize, String)> = Vec::new();
     for j in 0..a.els.len() {
         for g in a.input_ids(j, BOOL) {
             let Some(x): Option<Input> = a.input(BOOL, g) else {
                 continue;
             };
-            if x.src == target && cut.contains(&x.plug) {
-                to_cut.push((j, a.s(x.name).to_string()));
+            if x.src <= -100 {
+                hits.push((j, g, a.s(x.name).to_string()));
             }
         }
     }
-    for (j, nm) in to_cut {
-        let _ = a.force_bool(j, &nm, false)?;
+    for (j, g, nm) in hits {
+        let Some(x): Option<Input> = a.input(BOOL, g) else {
+            continue;
+        };
+        let base: usize = (-100 - x.src) as usize;
+        let cnt: usize = x.plug.max(0) as usize;
+        let end: usize = base + cnt;
+        if end * MULTI > a.multi.len() {
+            return Err(E::Format("ainb: multi index out of range"));
+        }
+        let mut surv: Vec<[u8; MULTI]> = Vec::with_capacity(cnt);
+        for m in base..end {
+            let mo: usize = m * MULTI;
+            let msrc: i16 = i16::from_le_bytes([a.multi[mo], a.multi[mo + 1]]);
+            let mplug: i16 = i16::from_le_bytes([a.multi[mo + 2], a.multi[mo + 3]]);
+            if msrc == target && cut.contains(&mplug) {
+                continue;
+            }
+            let rec: [u8; MULTI] = a.multi[mo..mo + MULTI].try_into().map_err(|_| E::Format("ainb: multi record out of range"))?;
+            surv.push(rec);
+        }
+        let rem: usize = surv.len();
+        if rem == cnt {
+            continue;
+        }
+        a.multi[base * MULTI..end * MULTI].fill(0);
+        let o: usize = g * IN_BOOL;
+        if rem == 0 {
+            let pa: i16 = a.params[j]
+                .plugs
+                .iter()
+                .find(|q| a.pool.get(q.b) == Some(nm.as_str()))
+                .map(|q| q.a as i16)
+                .unwrap_or(-1);
+            a.ins[BOOL][o + 4..o + 6].copy_from_slice(&pa.to_le_bytes());
+            sub_multi_count(a, j, cnt as u32);
+            let _ = a.force_bool(j, &nm, false)?;
+        } else if rem == 1 {
+            let rec: [u8; MULTI] = surv[0];
+            let ssrc: i16 = i16::from_le_bytes([rec[0], rec[1]]);
+            a.ins[BOOL][o + 4..o + 6].copy_from_slice(&rec[0..2]);
+            a.ins[BOOL][o + 6..o + 8].copy_from_slice(&rec[2..4]);
+            a.ins[BOOL][o + 8..o + 12].copy_from_slice(&rec[4..8]);
+            sub_multi_count(a, j, cnt as u32);
+            set_plug_src(a, j, &nm, ssrc);
+        } else {
+            for (k, rec) in surv.iter().enumerate() {
+                let mo: usize = (base + k) * MULTI;
+                a.multi[mo..mo + MULTI].copy_from_slice(rec);
+            }
+            a.ins[BOOL][o + 6..o + 8].copy_from_slice(&(rem as i16).to_le_bytes());
+            sub_multi_count(a, j, (cnt - rem) as u32);
+            let ssrc: i16 = i16::from_le_bytes([surv[0][0], surv[0][1]]);
+            set_plug_src(a, j, &nm, ssrc);
+        }
+    }
+    Ok(())
+}
+
+fn simplify_el(a: &mut Ainb, i: usize, ports: &[(i16, i16)], cut: &[i16]) -> Res<()> {
+    let target: i16 = i16::try_from(i).map_err(|_| E::Format("ainb: element index out of range"))?;
+    if !cut.is_empty() {
+        let mut to_cut: Vec<(usize, String)> = Vec::new();
+        for j in 0..a.els.len() {
+            for g in a.input_ids(j, BOOL) {
+                let Some(x): Option<Input> = a.input(BOOL, g) else {
+                    continue;
+                };
+                if x.src == target && cut.contains(&x.plug) {
+                    to_cut.push((j, a.s(x.name).to_string()));
+                }
+            }
+        }
+        for (j, nm) in to_cut {
+            let _ = a.force_bool(j, &nm, false)?;
+        }
+        prune_multi_cuts(a, target, cut)?;
     }
     let drop_ins: Vec<String> = a
         .input_ids(i, BOOL)
@@ -363,7 +504,10 @@ fn rewrite_rule(raw: &[u8], r: &Rule) -> Res<Vec<u8>> {
 }
 
 fn rule_active(picks: &[Pk], r: &Rule) -> bool {
-    picks.iter().any(|p| r.hashes.contains(&p.hash) && p.to != r.orig)
+    picks.iter().any(|p| {
+        r.hashes.contains(&p.hash)
+            && if p.from.is_empty() { p.to != r.orig } else { p.from != p.to }
+    })
 }
 
 pub fn fix(rf: &mut Rf, have: Hv, picks: &[Pk]) -> Res<Vec<Ot>> {
@@ -380,13 +524,20 @@ pub fn fix(rf: &mut Rf, have: Hv, picks: &[Pk]) -> Res<Vec<Ot>> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::romfs::Romfs;
+    use std::collections::BTreeMap as Map;
     use std::path::PathBuf as PB;
+
+    use super::*;
+    use crate::enemy_rando::data as ed;
+    use crate::romfs::Romfs;
 
     fn romfs() -> Option<Romfs> {
         let p: PB = PB::from(std::env::var("OOTRR_ROMFS").ok()?);
         Romfs::open(&p).ok()
+    }
+
+    fn mc_of(a: &Ainb, j: usize) -> u32 {
+        u32::from_le_bytes([a.els[j][0x1c], a.els[j][0x1d], a.els[j][0x1e], a.els[j][0x1f]])
     }
 
     #[test]
@@ -394,13 +545,46 @@ mod tests {
         let Some(rf) = romfs() else {
             return;
         };
-        assert_eq!(RULES.len(), 21);
+        assert_eq!(RULES.len(), 26);
         for r in RULES {
             let raw: Vec<u8> = rf.read(r.ainb).unwrap();
             let orig: Ainb = Ainb::parse(&raw).unwrap();
+            assert!(audit(&orig).is_empty(), "{} orig audit", r.ainb);
             let targets: Vec<i16> = orig.find_els(r.node).into_iter().map(|i| i as i16).collect();
+            for j in 0..orig.els.len() {
+                for g in orig.input_ids(j, BOOL) {
+                    let Some(x): Option<Input> = orig.input(BOOL, g) else {
+                        continue;
+                    };
+                    if targets.contains(&x.src) {
+                        assert!(
+                            r.ports.iter().any(|&(f, t)| f == x.plug && (t == 0 || t == 1)) || r.cut.contains(&x.plug),
+                            "{} unmapped direct port {}",
+                            r.ainb,
+                            x.plug
+                        );
+                    } else if x.src <= -100 {
+                        let base: usize = (-100 - x.src) as usize;
+                        let cnt: usize = x.plug.max(0) as usize;
+                        for m in base..base + cnt {
+                            let mo: usize = m * MULTI;
+                            let msrc: i16 = i16::from_le_bytes([orig.multi[mo], orig.multi[mo + 1]]);
+                            let mplug: i16 = i16::from_le_bytes([orig.multi[mo + 2], orig.multi[mo + 3]]);
+                            if targets.contains(&msrc) {
+                                assert!(
+                                    r.ports.iter().any(|&(f, t)| f == mplug && (t == 0 || t == 1)) || r.cut.contains(&mplug),
+                                    "{} unmapped multi port {}",
+                                    r.ainb,
+                                    mplug
+                                );
+                            }
+                        }
+                    }
+                }
+            }
             let edited: Vec<u8> = rewrite_rule(&raw, r).unwrap();
             let a: Ainb = Ainb::parse(&edited).unwrap();
+            assert!(audit(&a).is_empty(), "{} edited audit", r.ainb);
             assert!(a.find_els(r.node).is_empty(), "{}", r.ainb);
             assert!(!a.find_els(SIMPLE).is_empty(), "{}", r.ainb);
             let total: usize = a.ins[BOOL].len() / IN_BOOL;
@@ -452,5 +636,81 @@ mod tests {
             assert_eq!(a.s(o0), "Dead");
             assert_eq!(a.s(o1), "Logic_Alive");
         }
+    }
+
+    #[test]
+    fn bool_multi_cut_prunes_d678_and_e2d1_preserving_offsets() {
+        let Some(rf) = romfs() else {
+            return;
+        };
+        for path in [
+            "Logic/ForestTemple_Level_Room_04_Prefab_d678.logic.module.ainb",
+            "Logic/ForestTemple_Level_Room_05_Prefab_e2d1.logic.module.ainb",
+        ] {
+            let r: &Rule = RULES.iter().find(|r| r.ainb == path).unwrap();
+            let raw: Vec<u8> = rf.read(path).unwrap();
+            let edited: Vec<u8> = rewrite_rule(&raw, r).unwrap();
+            let a: Ainb = Ainb::parse(&edited).unwrap();
+            assert!(audit(&a).is_empty(), "{path}");
+            let g: usize = a.find_in(6, BOOL, "BoolMulti").unwrap();
+            let x: Input = a.input(BOOL, g).unwrap();
+            assert_eq!(x.src, 5, "{path}");
+            assert_eq!(x.plug, 0, "{path}");
+            assert_eq!(mc_of(&a, 6), 0, "{path}");
+            let b: usize = a.params[3].ioe[BOOL][2] as usize;
+            let o0: u32 = u32::from_le_bytes(a.outs[BOOL][b * OUT_BOOL..b * OUT_BOOL + 4].try_into().unwrap());
+            let o1: u32 = u32::from_le_bytes(a.outs[BOOL][(b + 1) * OUT_BOOL..(b + 1) * OUT_BOOL + 4].try_into().unwrap());
+            assert_eq!(o0 & FLAG_USED, 0, "{path}");
+            assert_eq!(o1 & FLAG_USED, 0, "{path}");
+        }
+    }
+
+    #[test]
+    fn bool_multi_cut_zero_survivors_forces_false_and_passes_audit() {
+        let Some(rf) = romfs() else {
+            return;
+        };
+        let path: &str = "Logic/ForestTemple_Level_Room_04_Prefab_d678.logic.module.ainb";
+        let raw: Vec<u8> = rf.read(path).unwrap();
+        let mut a: Ainb = Ainb::parse(&raw).unwrap();
+        a.multi[0..2].copy_from_slice(&3i16.to_le_bytes());
+        a.multi[2..4].copy_from_slice(&2i16.to_le_bytes());
+        simplify_el(&mut a, 3, &[(0, 0), (4, 1)], &[2]).unwrap();
+        assert!(audit(&a).is_empty());
+        let written: Vec<u8> = a.write().unwrap();
+        let reparsed: Ainb = Ainb::parse(&written).unwrap();
+        assert!(audit(&reparsed).is_empty());
+        let g: usize = reparsed.find_in(6, BOOL, "BoolMulti").unwrap();
+        let x: Input = reparsed.input(BOOL, g).unwrap();
+        assert_eq!(x.src, -1);
+        assert_eq!(x.val, [0; 4]);
+        assert_eq!(mc_of(&reparsed, 6), 0);
+        assert!(reparsed.params[6].group(0).is_empty());
+    }
+
+    #[test]
+    fn fix_is_noop_when_nothing_swaps() {
+        let Some(mut rf) = romfs() else {
+            return;
+        };
+        let d: &ed::Data = ed::data().unwrap();
+        let by_h: Map<u64, &ed::Placement> = d.placements.iter().filter_map(|p| p.hash.map(|h| (h, p))).collect();
+        let none = |_: &str| -> Option<Vec<u8>> { None };
+        assert!(fix(&mut rf, &none, &[]).unwrap().is_empty());
+        let stay: Vec<Pk> = RULES
+            .iter()
+            .flat_map(|r| r.hashes.iter())
+            .filter_map(|h| {
+                let pl: &ed::Placement = by_h.get(h)?;
+                Some(Pk {
+                    id: pl.id.clone(),
+                    map: pl.map.clone(),
+                    hash: *h,
+                    from: pl.kind.clone(),
+                    to: pl.kind.clone(),
+                })
+            })
+            .collect();
+        assert!(fix(&mut rf, &none, &stay).unwrap().is_empty());
     }
 }

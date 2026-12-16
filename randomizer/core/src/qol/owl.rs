@@ -1,5 +1,6 @@
+use crate::bfevfl::idx;
 use crate::ainb::Ainb;
-use crate::bfevfl::flow::{Event, NONE};
+use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Actor, Bf, Case, Cont, Flow, Kind, Val};
 use crate::byml::{Byml, Node};
 use crate::difficulty::ambush::{actor, euler, fresh, list};
@@ -164,16 +165,6 @@ pub fn stage_maps(rf: &mut Romfs, have: Have) -> Res<Vec<Out>> {
     Ok(outs)
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).ok().filter(|&x| x != NONE).ok_or(Error::Format("owl warps: too many events in the flow"))
-}
-
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
-    Ok(i)
-}
-
 fn named(f: &Flow, name: &str) -> Res<usize> {
     f.events.iter().position(|e| e.name == name).ok_or(Error::Format("owl warps: the owl flow differs from the game's"))
 }
@@ -252,17 +243,17 @@ pub fn patch_flow(b: &mut Bf) -> Res<usize> {
     let w: (u16, u16) = member(f, "GameSystemActor", "EventReserveBancChange", false)?;
     let mut tail: u16 = idx(offer)?;
     for (i, r) in RIDES.iter().enumerate().rev() {
-        let go: u16 = push(f, Kind::Action { next: NONE, actor: w.0, act: w.1, params: Some(warp(r.to.0, r.to.1)) })?;
-        let board: u16 = push(f, with_next(&f.events[boarding].kind.clone(), go)?)?;
-        let sure: u16 = push(f, with_next(&f.events[yes].kind.clone(), board)?)?;
+        let go: u16 = f.push_as(PREFIX, Kind::Action { next: NONE, actor: w.0, act: w.1, params: Some(warp(r.to.0, r.to.1)) })?;
+        let board: u16 = f.push_as(PREFIX, with_next(&f.events[boarding].kind.clone(), go)?)?;
+        let sure: u16 = f.push_as(PREFIX, with_next(&f.events[yes].kind.clone(), board)?)?;
         let (actor, query, params): (u16, u16, Option<Cont>) = match &f.events[choice].kind {
             Kind::Switch { actor, query, params, .. } => (*actor, *query, params.clone()),
             _ => return Err(Error::Format("owl warps: the owl's answer is not a switch")),
         };
-        let pick: u16 = push(f, Kind::Switch { actor, query, cases: two(sure, idx(decline)?), params })?;
-        let ask: u16 = push(f, with_text(&f.events[offer].kind.clone(), &label(i), pick)?)?;
+        let pick: u16 = f.push_as(PREFIX, Kind::Switch { actor, query, cases: two(sure, idx(decline)?), params })?;
+        let ask: u16 = f.push_as(PREFIX, with_text(&f.events[offer].kind.clone(), &label(i), pick)?)?;
         let c: Cont = Cont { items: vec![("Index".to_string(), Val::Int(-1)), ("GameDataName".to_string(), Val::Str(CURRENT.to_string())), ("Value".to_string(), Val::Str(r.map.to_string()))] };
-        tail = push(f, Kind::Switch { actor: q.0, query: q.1, cases: two(ask, tail), params: Some(c) })?;
+        tail = f.push_as(PREFIX, Kind::Switch { actor: q.0, query: q.1, cases: two(ask, tail), params: Some(c) })?;
         let calls: Vec<u16> = vec![sure];
         for e in f.entries.iter_mut().filter(|e| e.name == "Talk") {
             for c in &calls {
@@ -282,10 +273,7 @@ pub fn patch_flow(b: &mut Bf) -> Res<usize> {
 pub fn patch(raw: &[u8]) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     patch_flow(&mut b)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("owl warps: the written flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 
@@ -320,6 +308,7 @@ pub fn stage(rf: &mut Romfs, have: Have, outs: &mut Vec<Out>) -> Res<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bfevfl::Event;
     use crate::qol::Opts;
 
     fn root() -> Option<std::path::PathBuf> {

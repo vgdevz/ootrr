@@ -31,7 +31,15 @@
         "dungeon": "Ganons Castle",
         "locations": {
             "Ganons Castle Forest Trial Chest": "
-                adult_attack or child_only(Slingshot) or child_only(Sticks) or child_only(Kokiri_Sword) or can_use(Dins_Fire)"
+                adult_attack or child_only(Slingshot) or child_only(Sticks) or child_only(Kokiri_Sword) or can_use(Dins_Fire)",
+            "Ganons Castle Fairy Fountain Pot 1": "True",
+            "Ganons Castle Fairy Fountain Pot 2": "True",
+            "Ganons Castle Fairy Fountain Pot 3": "True",
+            "Ganons Castle Fairy Fountain Pot 4": "True",
+            "Ganons Castle Tower Before Elevator Pot 1": "True",
+            "Ganons Castle Tower Before Elevator Pot 2": "True",
+            "Ganons Castle Tower Before Elevator Pot 3": "True",
+            "Ganons Castle Tower Before Elevator Pot 4": "True"
         },
         "exits": {
             "Ganons Castle Forest Trial Wind Room": "
@@ -134,7 +142,9 @@
         },
         "locations": {
             "Ganons Castle Shadow Trial Pot 1": "True",
-            "Ganons Castle Shadow Trial Pot 2": "True"
+            "Ganons Castle Shadow Trial Pot 2": "True",
+            "Ganons Castle Shadow Trial End Pot 1": "True",
+            "Ganons Castle Shadow Trial End Pot 2": "True"
         }
     },
     {
@@ -198,7 +208,8 @@
             "Ganons Castle Light Trial Silver Rupee Left Alcove": "True",
             "Ganons Castle Light Trial Silver Rupee Center Top": "Hookshot",
             "Ganons Castle Light Trial Silver Rupee Center Right": "True",
-            "Ganons Castle Light Trial Silver Rupee Center Left": "True"
+            "Ganons Castle Light Trial Silver Rupee Center Left": "True",
+            "Ganons Castle Light Trial Fake End Pot 1": "True"
         },
         "exits": {
             "Ganons Castle Light Trial Ending": "
@@ -215,7 +226,8 @@
         },
         "locations": {
             "Ganons Castle Light Trial Pot 1": "True",
-            "Ganons Castle Light Trial Pot 2": "True"
+            "Ganons Castle Light Trial Pot 2": "True",
+            "Ganons Castle Light Trial End Pot 2": "True"
         }
     },
     {
@@ -261,7 +273,6 @@
             "Ganon Trial Clear": "can_use(Light_Arrows)"
         },
         "locations": {
-            "Ganons Castle Spirit Trial Pot 1": "True",
             "Ganons Castle Spirit Trial Pot 2": "True",
             "Nut Pot": "True"
         }

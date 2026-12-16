@@ -58,7 +58,7 @@ fn point(k: &mut Kind, from: u16, to: u16) {
 
 fn skip_when(f: &mut Flow, i: usize, query: &str, flag: &str, name: &str) -> Res<()> {
     let (a, q): (u16, u16) = crate::dungeon_credit::query_slot(f, "GameDataActor", query)?;
-    let w: u16 = crate::dungeon_credit::idx(i)?;
+    let w: u16 = crate::bfevfl::idx16(i)?;
     let Kind::Action { next, .. } = f.events[i].kind else {
         return Err(Error::Format("sage order: the guarded event is not an action"));
     };
@@ -70,7 +70,7 @@ fn skip_when(f: &mut Flow, i: usize, query: &str, flag: &str, name: &str) -> Res
     if query == "EventQueryIsGameDataBool" {
         items.push(("Index".to_string(), Val::Int(-1)));
     }
-    let at: u16 = crate::dungeon_credit::idx(f.events.len())?;
+    let at: u16 = crate::bfevfl::idx16(f.events.len())?;
     for e in f.events.iter_mut() {
         point(&mut e.kind, w, at);
     }

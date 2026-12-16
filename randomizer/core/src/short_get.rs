@@ -74,7 +74,7 @@ pub fn patch(b: &mut Bf, extra: &[u32]) -> Res<()> {
         cut(f, say, caption)?;
     }
     cut(f, GHOST_SECOND.0, GHOST_SECOND.1)?;
-    let default: u16 = crate::dungeon_credit::idx(find(f, DEFAULT)?)?;
+    let default: u16 = crate::bfevfl::idx16(find(f, DEFAULT)?)?;
     if !matches!(&f.events[default as usize].kind, Kind::Sub { entry, .. } if entry == "DefaultGetMessage") {
         return Err(Error::Format("short get: the get window's default path is not where it was, the game files differ"));
     }
@@ -87,7 +87,7 @@ pub fn patch(b: &mut Bf, extra: &[u32]) -> Res<()> {
         }
         _ => return Err(Error::Format("short get: the get window no longer picks a path by the item, the game files differ")),
     }
-    let bottle: u16 = crate::dungeon_credit::idx(find(f, BOTTLE_DEFAULT)?)?;
+    let bottle: u16 = crate::bfevfl::idx16(find(f, BOTTLE_DEFAULT)?)?;
     if !matches!(&f.events[bottle as usize].kind, Kind::Sub { entry, .. } if entry == "DefaultGetMessage") {
         return Err(Error::Format("short get: the bottle path's default is not where it was, the game files differ"));
     }
@@ -105,7 +105,7 @@ pub fn patch(b: &mut Bf, extra: &[u32]) -> Res<()> {
         return Err(Error::Format("short get: the Gold Skulltula count line is not where it was, the game files differ"));
     }
     let count: usize = find(f, TOKEN_COUNT)?;
-    let to: u16 = crate::dungeon_credit::idx(line)?;
+    let to: u16 = crate::bfevfl::idx16(line)?;
     match next_mut(&mut f.events[count].kind) {
         Some(n) => *n = to,
         None => return Err(Error::Format("short get: the Gold Skulltula count step is not an action, the game files differ")),

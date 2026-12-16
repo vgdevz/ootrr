@@ -606,6 +606,31 @@ mod tests {
         assert!(l.warnings.iter().all(|x| x.ends_with("was removed, its value is ignored")));
     }
 
+    #[test]
+    fn an_old_string_with_the_enemy_sizes_settings_still_imports() {
+        use crate::difficulty::{SIZES, SIZES_HEALTH, SIZES_HEALTH_NUM, SIZES_NUM};
+        let real: &Schema = crate::settings::schema();
+        let v: Vals = real.defaults();
+        let t: String = real.encode(&v).unwrap();
+        let (_, rest) = split_prefix(&t).unwrap();
+        let all: Vec<u8> = b32_decode(rest).unwrap();
+        let mut r: Rd = Rd::new(&all[..all.len() - 2]);
+        let mut es: Vec<(u64, Vec<u8>)> = vec![(u64::from(SIZES_NUM), vec![2]), (u64::from(SIZES_HEALTH_NUM), vec![1])];
+        while !r.done() {
+            let num: u64 = r.varint().unwrap();
+            let len: u64 = r.varint().unwrap();
+            es.push((num, r.take(len as usize).unwrap().to_vec()));
+        }
+        es.sort();
+        let mut body: Vec<u8> = Vec::new();
+        for (num, p) in &es {
+            entry(&mut body, *num, p);
+        }
+        let (got, w) = real.decode(&wrap(body)).unwrap();
+        assert_eq!(got, v);
+        assert_eq!(w, vec![format!("setting number {SIZES_NUM} ({SIZES}) was removed, its value is ignored"), format!("setting number {SIZES_HEALTH_NUM} ({SIZES_HEALTH}) was removed, its value is ignored")]);
+    }
+
     const ADULT_CLOSED: &str = "OOTRR1-AIAQCJQBAETQCAJTAEAU4AICNEAQBBYBAEACMTI";
     const ADULT_OPEN: &str = "OOTRR1-AIAQCAYBAATACAJHAEATGAIBJYAQE2IBACDQCAIAQMIQ";
 

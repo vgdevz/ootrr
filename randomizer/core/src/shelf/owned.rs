@@ -1,6 +1,7 @@
+use crate::bfevfl::idx16;
 use crate::bfevfl::{Cont, Event, Flow, Kind, Val};
 use crate::error::{Error as E, Res};
-use crate::shelf::hook::{idx, is_set, reach, retarget, TALKING};
+use crate::shelf::hook::{is_set, reach, retarget, TALKING};
 use std::collections::BTreeSet as BS;
 
 pub const LABEL: &str = "Shop_30";
@@ -52,15 +53,15 @@ pub fn lines(f: &mut Flow) -> Res<usize> {
         let Kind::Sub { next, params: Some(c), flow, entry } = f.events[i].kind.clone() else {
             return Err(E::Format("owned lines: a call lost its parameters"));
         };
-        let at: u16 = idx(f.events.len())?;
+        let at: u16 = idx16(f.events.len())?;
         f.events.push(Event { name: format!("OOTRR_Owned{at}"), kind: Kind::Sub { next, params: Some(plain(&c)), flow, entry } });
         made.push(at);
         let mut head: u16 = at;
         for who in own.iter().rev() {
             let flag: &str = TALKING.iter().find(|t| t.0 == *who).map(|t| t.1).ok_or_else(|| E::Msg(format!("owned lines: {who} has no talk flag")))?;
-            head = is_set(f, flag, idx(i)?, head)?;
+            head = is_set(f, flag, idx16(i)?, head)?;
         }
-        let to: u16 = idx(i)?;
+        let to: u16 = idx16(i)?;
         let mut moved: usize = 0;
         for ev in f.events.iter_mut().take(n) {
             moved += retarget(&mut ev.kind, to, head);

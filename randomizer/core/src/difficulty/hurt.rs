@@ -125,7 +125,11 @@ pub fn is_grab(name: &str) -> bool {
 }
 
 pub fn grab(raw: &[u8], h: Hurt) -> Res<Option<Vec<u8>>> {
-    if h == Hurt::Normal {
+    grab_scaled(raw, h, crate::difficulty::NORMAL)
+}
+
+pub fn grab_scaled(raw: &[u8], h: Hurt, pct: i64) -> Res<Option<Vec<u8>>> {
+    if h == Hurt::Normal && pct == crate::difficulty::NORMAL {
         return Ok(None);
     }
     let mut y: Byml = Byml::parse(raw)?;
@@ -138,7 +142,9 @@ pub fn grab(raw: &[u8], h: Hurt) -> Res<Option<Vec<u8>>> {
     if now <= 0 {
         return Ok(None);
     }
-    y.root.set(GRAB_KEY, Node::I32(now.saturating_mul(h.times()).min(KILL_INT)));
+    let base: i64 = ((i64::from(now) * pct + 50) / 100).max(1);
+    let val: i32 = if h == Hurt::God { 0 } else { (base * i64::from(h.times())).min(i64::from(KILL_INT)) as i32 };
+    y.root.set(GRAB_KEY, Node::I32(val));
     Ok(Some(y.write()?))
 }
 
@@ -208,6 +214,22 @@ mod tests {
         assert_eq!(damage_of(&grab(&one, Hurt::Quadruple).unwrap().unwrap()), Some(Node::I32(4)));
         let none: Vec<u8> = restraint(vec![(GRAB_KEY, Node::I32(0))]);
         assert!(grab(&none, Hurt::OneHit).unwrap().is_none());
+    }
+
+    #[test]
+    fn grab_scaled_multiplies_enemy_damage_and_stacks_with_damage_taken() {
+        let absent: Vec<u8> = restraint(vec![("GachaInputFrame", Node::F32(330.0))]);
+        let one: Vec<u8> = restraint(vec![(GRAB_KEY, Node::I32(1))]);
+        let zero: Vec<u8> = restraint(vec![(GRAB_KEY, Node::I32(0))]);
+        assert!(grab_scaled(&absent, Hurt::Normal, 100).unwrap().is_none());
+        assert_eq!(damage_of(&grab_scaled(&absent, Hurt::Normal, 200).unwrap().unwrap()), Some(Node::I32(4)));
+        assert_eq!(damage_of(&grab_scaled(&one, Hurt::Normal, 50).unwrap().unwrap()), Some(Node::I32(1)));
+        assert_eq!(damage_of(&grab_scaled(&absent, Hurt::Normal, 75).unwrap().unwrap()), Some(Node::I32(2)));
+        assert_eq!(damage_of(&grab_scaled(&absent, Hurt::Double, 200).unwrap().unwrap()), Some(Node::I32(8)));
+        assert_eq!(damage_of(&grab_scaled(&absent, Hurt::God, 200).unwrap().unwrap()), Some(Node::I32(0)));
+        assert_eq!(damage_of(&grab_scaled(&absent, Hurt::OneHit, 50).unwrap().unwrap()), Some(Node::I32(KILL_INT)));
+        assert_eq!(damage_of(&grab_scaled(&one, Hurt::OneHit, 50).unwrap().unwrap()), Some(Node::I32(KILL_INT)));
+        assert!(grab_scaled(&zero, Hurt::OneHit, 300).unwrap().is_none());
     }
 
     #[test]

@@ -71,9 +71,10 @@ pub struct Have {
     pub free: Vec<LocId>,
 }
 
-fn key_home(name: &str) -> Option<String> {
+fn key_home(w: &World, name: &str) -> Option<String> {
     let rest: &str = name.strip_prefix("Boss Key (").or_else(|| name.strip_prefix("Small Key ("))?;
-    rest.strip_suffix(')').map(|d| d.to_string())
+    let home: &str = rest.strip_suffix(')')?;
+    w.regions.iter().any(|r| r.dungeon.as_deref() == Some(home)).then(|| home.to_string())
 }
 
 pub fn have(w: &World, vanilla: &Placement, free: &[LocId]) -> Have {
@@ -89,7 +90,7 @@ pub fn have(w: &World, vanilla: &Placement, free: &[LocId]) -> Have {
     }
     let mut keys: Vec<(ItemId, String)> = Vec::new();
     for i in &prog {
-        if let Some(d) = key_home(&w.items.names[*i])
+        if let Some(d) = key_home(w, &w.items.names[*i])
             && !keys.iter().any(|k| k.0 == *i)
         {
             keys.push((*i, d));
@@ -304,6 +305,23 @@ mod tests {
             }
         }
         assert!(moved > 6);
+    }
+
+    #[test]
+    fn shuffled_keys_of_a_place_that_is_no_dungeon_leave_the_entrances_free_to_move() {
+        use crate::settings::{Settings, Value};
+        use crate::slice::generate::{generate_data, GenOpts, Generated};
+        let d: Data = Data::load().unwrap();
+        let key: &str = "Small Key (Treasure Chest Game)";
+        for (setting, value) in [("shuffle_entrances", Value::s("dungeons")), ("grotto_shuffle", Value::Bool(true)), (crate::boss_shuffle::SETTING, Value::s(crate::boss_shuffle::FULL))] {
+            let mut s: Settings = Settings::default();
+            s.set("shuffle_treasure_reward", Value::s("keys")).unwrap();
+            s.set(setting, value).unwrap();
+            for n in 0..3 {
+                let g: Generated = generate_data(&d, &s, &format!("side keys {n}"), &GenOpts::default()).unwrap_or_else(|e| panic!("{setting} {n}: {e}"));
+                assert!(g.seed_file.placements.values().any(|i| i == key), "{setting} {n}: {key} is shuffled");
+            }
+        }
     }
 
     #[test]

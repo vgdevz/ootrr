@@ -104,10 +104,7 @@ impl Cache {
             if let Some(m) = b.flows.first().and_then(|f| crate::dungeon_credit::sound(f).into_iter().next()) {
                 return Err(E::Msg(format!("item window: {name} is broken after the edit, {m}")));
             }
-            let out: Vec<u8> = b.write()?;
-            if Bf::parse(&out)? != *b {
-                return Err(E::Msg(format!("item window: the edited {name} does not parse back")));
-            }
+            let out: Vec<u8> = b.write_checked()?;
             let p: String = path(name);
             match files.iter().position(|f| f.path == p) {
                 Some(i) => {
@@ -186,15 +183,6 @@ fn rebind(f: &mut Flow, k: &mut Kind, twins: &BM<String, u16>, entry: &str) -> R
     Ok(())
 }
 
-fn targets(k: &Kind) -> Vec<u16> {
-    match k {
-        Kind::Action { next, .. } | Kind::Sub { next, .. } | Kind::Join { next } => vec![*next],
-        Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-        Kind::Fork { join, forks } => std::iter::once(*join).chain(forks.iter().copied()).collect(),
-        Kind::Label { .. } => Vec::new(),
-    }
-}
-
 fn remap(k: &mut Kind, m: &dyn Fn(u16) -> u16) {
     match k {
         Kind::Action { next, .. } | Kind::Sub { next, .. } | Kind::Join { next } => *next = m(*next),
@@ -208,18 +196,7 @@ fn remap(k: &mut Kind, m: &dyn Fn(u16) -> u16) {
 }
 
 fn reach(f: &Flow, main: u16) -> Vec<usize> {
-    let mut seen: BS<usize> = BS::new();
-    let mut out: Vec<usize> = Vec::new();
-    let mut todo: Vec<u16> = vec![main];
-    while let Some(i) = todo.pop() {
-        if i == NONE || (i as usize) >= f.events.len() || !seen.insert(i as usize) {
-            continue;
-        }
-        out.push(i as usize);
-        todo.extend(targets(&f.events[i as usize].kind));
-    }
-    out.sort();
-    out
+    f.reach([main]).into_iter().map(usize::from).collect()
 }
 
 fn is_pouch_get(k: &Kind) -> bool {

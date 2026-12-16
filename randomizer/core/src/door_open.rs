@@ -301,10 +301,7 @@ pub fn stage_pedestal(rf: &mut Romfs, from: Option<&PB>) -> Res<Vec<Out>> {
     let back: Out = staging::rewrite(rf, RETURN_FILE, |raw| {
         let mut b: Bf = Bf::parse(raw)?;
         patch_return(&mut b)?;
-        let out: Vec<u8> = b.write()?;
-        if Bf::parse(&out)? != b {
-            return Err(Error::Format("door open: the patched flow does not round trip"));
-        }
+        let out: Vec<u8> = b.write_checked()?;
         Ok(out)
     })?;
     Ok(vec![rewrite(rf, PEDESTAL_MODULE, patch_pedestal)?, back, stage_sheik(rf, from)?])

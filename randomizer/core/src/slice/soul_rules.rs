@@ -472,7 +472,7 @@ mod tests {
             ("KF GS Know It All House", false),
             ("DMC Hammer Grotto Chest", false),
             ("Colossus Grotto Beamos Chest", false),
-            ("GV Octorok Grotto Chest", false),
+            ("GV Octorok Grotto Chest", true),
             ("HF Storms Grotto Near Kakariko Redead Chest", false),
             ("SFM Wolfos Grotto Chest", false),
             ("KF Storms Grotto Chest", true),

@@ -2051,7 +2051,7 @@
       "dynamic_extra": {
         "DefaultDungeonRoomIndex": "16"
       },
-      "location": "Fire Temple Fire and Boulder Maze Outside Jail Chest",
+      "location": "Fire Temple Fire and Boulder Maze Outter Jail Chest",
       "area": "Fire Temple",
       "catalog_conf": "item",
       "catalog_item": "Item_Dungeon_Compass",
@@ -2217,7 +2217,7 @@
       "dynamic_extra": {
         "DefaultDungeonRoomIndex": "8"
       },
-      "location": "Gerudo Training Ground Maze Path Final Chest",
+      "location": "Gerudo Training Ground Maze Ice Arrows Chest",
       "area": "Gerudo Training Ground",
       "catalog_conf": "item",
       "catalog_item": "Item_Arrow_Ice",
@@ -3153,7 +3153,7 @@
       "dynamic_extra": {
         "DefaultDungeonRoomIndex": "14"
       },
-      "location": "Spirit Temple Compass Chest",
+      "location": "Spirit Temple Zelda's Lullaby Wolfos Chest",
       "area": "Spirit Temple",
       "catalog_conf": "item",
       "catalog_item": "Item_Dungeon_Compass",
@@ -3209,7 +3209,7 @@
       "dynamic_extra": {
         "DefaultDungeonRoomIndex": "3"
       },
-      "location": "Water Temple Compass Chest",
+      "location": "Water Temple Basement South Big Chest",
       "area": "Water Temple",
       "catalog_conf": "item",
       "catalog_item": "Item_Dungeon_Compass",

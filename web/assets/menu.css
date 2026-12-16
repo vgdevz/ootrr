@@ -268,6 +268,18 @@ html[data-theme="hyrule"] body {
 .tip .paras p:last-child { margin: 0; }
 .tip.held { pointer-events: auto; }
 .tip.held .btn { margin-top: 10px; }
+.scores { display: flex; flex-wrap: wrap; gap: 6px; }
+.tip .scores { margin: 0 0 6px; }
+.mscores { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0; padding: 2px 9px; border: 1px solid var(--m-line); border-radius: 999px; background: var(--m-raise); color: var(--m-text); cursor: help; }
+.mscores[hidden] { display: none; }
+.mscores .score { padding: 0; border: 0; background: none; }
+.mscores .score + .score { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--m-line); border-radius: 0; }
+.score { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid; border-radius: 999px; background: var(--m-raise); font: 600 11.5px/1.2 var(--m-mono); white-space: nowrap; }
+.score svg { flex: none; width: 13px; height: 13px; }
+.score-randomness { color: #c7bcf9; border-color: rgba(154, 134, 240, 0.55); }
+.score-difficulty { color: #f6ba7a; border-color: rgba(236, 134, 62, 0.55); }
+:is(html[data-theme="win95"], html[data-theme="winxp"], html[data-theme="paper"]) .score-randomness { color: #4b32a8; }
+:is(html[data-theme="win95"], html[data-theme="winxp"], html[data-theme="paper"]) .score-difficulty { color: #b5420e; }
 .tip dl { margin: 8px 0 0; display: grid; gap: 3px; }
 .tip dt { font-weight: 600; }
 .tip dd { margin: 0 0 4px; color: var(--m-muted); }

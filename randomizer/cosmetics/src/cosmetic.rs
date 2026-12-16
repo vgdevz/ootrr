@@ -65,6 +65,7 @@ pub struct Cosmetics {
     pub title: bool,
     /// The OOTRR icon on the item button, in place of the amiibo icon.
     pub icon: bool,
+    pub flair: bool,
     /// Colour picks for single parts, by part id. A part not listed follows `colors`.
     pub parts: colors::Picks,
     /// A folder of WAV songs that join the music shuffle (see `music_pack`).
@@ -107,6 +108,7 @@ impl Default for Cosmetics {
             seed: String::new(),
             title: true,
             icon: true,
+            flair: false,
             parts: colors::Picks::new(),
             custom_music: None,
             music_cache: None,

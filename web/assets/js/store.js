@@ -11,7 +11,7 @@ export const state = {
   plando: [],
   paths: { game: "", update: "", mod: "", dev: "", merge: "", name: "OOTRR-<seed>", host: "eden" },
   include_update: false,
-  cosmetic: { music_on: true, music_reroll: false, music_style: "grouped", fanfares: true, sfx: "off", custom_music: "", n64_rom: "", music_picks: {}, music_locks: {}, music_blocked: {}, battle: true, now_playing: false, seed: "", title: true, icon: true, parts: {}, locks: {}, reroll: false, style: "random" },
+  cosmetic: { music_on: true, music_reroll: false, music_style: "grouped", fanfares: true, sfx: "off", custom_music: "", n64_rom: "", music_picks: {}, music_locks: {}, music_blocked: {}, battle: true, now_playing: false, seed: "", title: true, icon: true, flair: false, parts: {}, locks: {}, reroll: false, style: "random" },
   game_check: null,
   mod_check: null,
   result: null,
@@ -46,7 +46,7 @@ function take(store, key) {
 }
 
 export function save() {
-  put(localStorage, KEY, { vals: state.vals, seed: state.seed, plando: state.plando, paths: state.paths, cosmetic: state.cosmetic, hide_spoiler: state.hide_spoiler, spoiler_log: state.spoiler_log, race_seed: state.race_seed, delete_others: state.delete_others, install_folder: state.install_folder, include_update: state.include_update });
+  put(localStorage, KEY, { vals: state.vals, seed: state.seed, plando: state.plando, paths: state.paths, cosmetic: state.cosmetic, hide_spoiler: state.hide_spoiler, spoiler_log: state.spoiler_log, race_seed: state.race_seed,delete_others: state.delete_others, install_folder: state.install_folder, include_update: state.include_update });
   put(sessionStorage, RKEY, state.result);
 }
 
@@ -102,6 +102,7 @@ export function restore(schema) {
     if (typeof s.cosmetic.seed === "string") state.cosmetic.seed = s.cosmetic.seed.slice(0, 64);
     if (typeof s.cosmetic.title === "boolean") state.cosmetic.title = s.cosmetic.title;
     if (typeof s.cosmetic.icon === "boolean") state.cosmetic.icon = s.cosmetic.icon;
+    if (typeof s.cosmetic.flair === "boolean") state.cosmetic.flair = s.cosmetic.flair;
     restore_colors(s.cosmetic);
   }
   const r = take(sessionStorage, RKEY);

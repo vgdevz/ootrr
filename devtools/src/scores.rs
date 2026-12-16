@@ -3,7 +3,7 @@ use std::ffi::OsStr;
 use std::fs;
 use std::io::ErrorKind as IK;
 use std::path::{Path as P, PathBuf as PB};
-use std::sync::{Mutex as Mx, MutexGuard as MG};
+use std::sync::MutexGuard as MG;
 
 use ootrr_core::json::{self, Json, Limits as JL};
 use ootrr_core::settings::{Kind, Schema, Setting, Settings, Value, menu::menu_json, schema};
@@ -16,7 +16,6 @@ const BIG: JL = JL { depth: 64, bytes: 1 << 30 };
 pub const WEIGHTS_ENV: &str = "OOTRR_SCORE_WEIGHTS";
 pub const WEIGHTS_FILE: &str = "setting_heat_entropy.json";
 const WEIGHTS_VERSION: i64 = 1;
-static WRITE_LOCK: Mx<()> = Mx::new(());
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct Delta {
@@ -263,10 +262,6 @@ const CATEGORIES: [(&str, &str, bool); 7] = [
     ("heat", "Heat", false),
     ("none", "None", false),
 ];
-
-fn lock_write() -> MG<'static, ()> {
-    WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner())
-}
 
 fn weights_path_with(data_dir: Option<&P>, env_val: Option<&OsStr>) -> Option<PB> {
     if let Some(v) = env_val.filter(|x| !x.is_empty()) {
@@ -967,7 +962,7 @@ fn save_from<F: FnMut(&P, &P, &str) -> Hr<()>>(
         body
     };
     let mut table: WeightsTable = parse_weights_table(doc)?;
-    let _guard: MG<'_, ()> = lock_write();
+    let _guard: MG<'_, ()> = crate::data_lock::hold();
     let shown: String = gs::shown(&path);
     match fs::read_to_string(&path) {
         Ok(existing_text) => {
@@ -1220,7 +1215,7 @@ mod tests {
             assert!(seen_kinds.contains(k), "missing kind {k}");
         }
         let eh: &Json = rows.iter().find(|r| r.get("id").and_then(Json::as_str) == Some("enemy_health")).unwrap();
-        assert_eq!(eh.get("min_label").and_then(Json::as_str), Some("Insta-kill"));
+        assert_eq!(eh.get("min_label").and_then(Json::as_str), Some("Insta-Kill"));
         assert_eq!(eh.get("has_view"), Some(&Json::Bool(false)));
         let scrub_b: &Json = rows.iter().find(|r| r.get("id").and_then(Json::as_str) == Some("shuffle_scrubs_b")).unwrap();
         assert_eq!(scrub_b.get("hidden"), Some(&Json::Bool(true)));
@@ -1649,5 +1644,14 @@ mod tests {
         assert_eq!(err.status, 500);
         assert!(!tmp_p.exists());
         assert_eq!(fs::read_to_string(&p).unwrap(), orig);
+    }
+
+    #[test]
+    fn a_weights_save_waits_for_the_data_lock() {
+        let dir: TempDir = TempDir::new("lock");
+        let d: PB = dir.path().to_path_buf();
+        let body: Json = Json::obj().with("version", Json::Int(1)).with("settings", Json::obj());
+        crate::data_lock::waits(move || save_from(Some(&d), None, &body, default_write_rename)).unwrap();
+        assert!(dir.path().join(WEIGHTS_FILE).is_file());
     }
 }

@@ -1,3 +1,4 @@
+use crate::bfevfl::idx16;
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Case, Cont, Entry, Event, Flow, Kind, Val};
 use crate::error::{Error as E, Res};
@@ -29,10 +30,6 @@ pub struct Sale {
     /// The actor each tier's branch sells, when it is not the tier (crate::ocarina_hold).
     pub forms: Vec<String>,
     pub bag: crate::bombchu_bag::Bag,
-}
-
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).map_err(|_| E::Format("scrubs_b: index does not fit in 16 bits"))
 }
 
 fn call<'a>(f: &'a mut Flow, at: (usize, &str), entry: &str) -> Res<&'a mut Cont> {
@@ -109,11 +106,11 @@ fn find(f: &Flow, query: bool, name: &str) -> Res<(u16, u16)> {
         .ok_or_else(|| E::Msg(format!("the scrub flow has no {HOLDER}, the game files differ")))?;
     let list: &Vec<String> = if query { &f.actors[i].queries } else { &f.actors[i].actions };
     let j: usize = list.iter().position(|x| x == name).ok_or_else(|| E::Msg(format!("{HOLDER} has no {name}, the game files differ")))?;
-    Ok((idx(i)?, idx(j)?))
+    Ok((idx16(i)?, idx16(j)?))
 }
 
 fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
+    let i: u16 = idx16(f.events.len())?;
     f.events.push(Event { name: format!("Scrub{i}"), kind });
     Ok(i)
 }
@@ -149,7 +146,7 @@ pub fn add(f: &mut Flow, s: &Sale) -> Res<()> {
     items.push(("SalePrice".to_string(), Val::Int(s.price)));
     items.push(("SaleMsg".to_string(), Val::Str(s.msg.clone())));
     let sub: u16 = push(f, Kind::Sub { next: chk, params: Some(Cont { items }), flow: String::new(), entry: POUCH.to_string() })?;
-    let gate: u16 = push(f, Kind::Switch { actor: qa, query: qi, cases: vec![Case { val: 0, ev: idx(LEAVE.0)? }, Case { val: 1, ev: sub }], params: Some(flag(&s.flag)) })?;
+    let gate: u16 = push(f, Kind::Switch { actor: qa, query: qi, cases: vec![Case { val: 0, ev: idx16(LEAVE.0)? }, Case { val: 1, ev: sub }], params: Some(flag(&s.flag)) })?;
     f.entries.push(Entry { name: s.entry.clone(), subs: vec![sub], vars: Vec::new(), main: gate, pad });
     let name: String = f.events[usize::from(sub)].name.clone();
     match s.family {

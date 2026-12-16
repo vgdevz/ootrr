@@ -19,7 +19,7 @@ pub struct Give {
 }
 
 pub fn is_loc(d: &Data, name: &str) -> bool {
-    d.pots.has(name)
+    d.pots.has(name) || crate::enemy_insanity::credit::is_loc(name)
 }
 
 pub fn any(d: &Data, seed: &SeedFile) -> bool {

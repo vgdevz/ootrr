@@ -88,6 +88,9 @@ fn setting_json(s: &Setting) -> Json {
     if crate::slice::support::not_yet(&s.id) {
         o.put("unsupported", true.into());
     }
+    if let Some(x) = super::scores::of(&s.id) {
+        o.put("scores", x.clone());
+    }
     o
 }
 

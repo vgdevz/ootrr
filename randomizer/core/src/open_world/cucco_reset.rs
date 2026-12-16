@@ -61,7 +61,7 @@ pub fn no_lottery(f: &mut Flow) -> Res<()> {
     let Kind::Action { next, .. } = f.events[*i].kind else {
         return Err(Error::Format("cucco reset: the lottery is not an action"));
     };
-    let from: u16 = guard::idx(*i)?;
+    let from: u16 = crate::bfevfl::idx(*i)?;
     if next == from || guard::retarget(f, from, next) == 0 {
         return Err(Error::Msg(format!("cucco reset: nothing leads to the lottery in {}", f.name)));
     }

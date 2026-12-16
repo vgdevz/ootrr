@@ -443,7 +443,7 @@ const WIN_CONDITION: PortSection = port(
 const TRIFORCE_COUNT: View = View {
     id: "triforce_count_per_world",
     label: "Triforce pieces in the pool",
-    tip: "How many Triforce pieces are placed in the world.",
+    tip: "How many Triforce pieces are placed in the world, spread evenly from early to late.",
     kind: Kind::Number(1, crate::triforce::MAX_SETTING, true, ""),
     opts: &[],
 };
@@ -563,7 +563,7 @@ const DUNGEONS_TAB: &[PortSection] = &[
                     Entry::View(&GERUDO_KEYS),
                 ],
             ),
-            port("Boss Souls", &[Entry::Plain(crate::boss_souls::SETTING), Entry::Plain(crate::boss_souls::GANON_SETTING), Entry::Plain(crate::enemy_souls::SETTING), Entry::Plain(crate::enemy_souls::MODE_SETTING), Entry::Plain(crate::enemy_souls::START_SETTING)]),
+            port("Boss and Enemy Souls", &[Entry::Plain(crate::boss_souls::SETTING), Entry::Plain(crate::boss_souls::GANON_SETTING), Entry::Plain(crate::enemy_souls::SETTING), Entry::Plain(crate::enemy_souls::MODE_SETTING), Entry::Plain(crate::enemy_souls::START_SETTING)]),
             port("Keyrings", &[Entry::View(&KEY_RINGS), Entry::View(&KEY_RING_COUNT), Entry::Plain(crate::key_rings::PICK)]),
             port("Boss Shuffle", &[Entry::Plain(crate::boss_shuffle::SETTING)]),
         ];
@@ -815,11 +815,13 @@ const EXPERIMENTAL_TAB: &[PortSection] = &[
             Entry::Plain("shuffle_rocks"),
             Entry::Plain("shuffle_grass"),
             Entry::Plain("shuffle_beehives"),
+            Entry::Plain(crate::enemy_insanity::plan::SETTING),
             Entry::View(&FREESTANDING),
             Entry::Plain(crate::pot_slice::strict::SETTING),
         ],
     ),
     port_sub("Key Item Locations", "Items required to beat the game will only appear in the selected locations. Junk will fill the un-checked locations.", &[Entry::Plain("progression_places")]),
+    port("Camera", &[Entry::Plain(crate::enhanced_camera::SETTING)]),
 ];
 
 pub const RANDOMIZER: &str = "Randomizer";
@@ -888,8 +890,8 @@ pub const MENU: &[Page] = &[
         heading: GAMEPLAY,
         sections: &[
             sec("Enemy strength", &["enemy_health", "enemy_damage", "enemy_speed", "enemy_regen", "enemies_respawn_sooner"]),
-            sec("Enemy behavior", &["enemy_backup", "more_enemies", "enemy_randomizer", crate::difficulty::MINIBOSSES_ANYWHERE, "enemy_sizes", "enemy_sizes_health", "enemy_gates", "volvagia_roams"]),
-            sec("Enemy kinds", &["enemy_groups"]),
+            sec("Enemy behavior", &["enemy_backup", "more_enemies", "enemy_randomizer", crate::difficulty::MINIBOSSES_ANYWHERE, crate::difficulty::RANDOM_SIZES, "enemy_gates", "volvagia_roams"]),
+            sec("Allowed Enemies", &["enemy_groups"]),
             sec("Player", &["damage_taken", "no_z_targeting", "lose_heart_on_death", "random_fuses"]),
             sec("Environment", &["cucco_revenge", "fireball_storms", "shorter_timers"]),
             sec("Drops and healing", &["no_heart_drops", "no_ammo_drops", "no_gossip_fairies", "no_bottles_in_combat", "no_dupe_items", "fairy_helps_enemies"]),
@@ -1116,16 +1118,16 @@ mod tests {
         let p: &Json = j.as_arr().unwrap().iter().find(|p| p.get("id").and_then(|x| x.as_str()) == Some("experimental")).unwrap();
         assert!(p.get("warning").and_then(|x| x.as_str()).unwrap().contains("unbeatable"));
         let ids: Vec<&str> = p.get("sections").and_then(|x| x.as_arr()).unwrap().iter().flat_map(|s| s.get("ids").and_then(|x| x.as_arr()).unwrap().iter().map(|i| i.as_str().unwrap())).collect();
-        assert_eq!(ids, vec!["shuffle_pots", "shuffle_crates", "shuffle_rocks", "shuffle_grass", "shuffle_beehives", "shuffle_freestanding_items", "sanity_logic_fix", "progression_places"]);
+        assert_eq!(ids, vec!["shuffle_pots", "shuffle_crates", "shuffle_rocks", "shuffle_grass", "shuffle_beehives", "shuffle_enemy_items", "shuffle_freestanding_items", "sanity_logic_fix", "progression_places", crate::enhanced_camera::SETTING]);
         let labels: Vec<&str> = p.get("sections").and_then(|x| x.as_arr()).unwrap().iter().map(|s| s.get("label").and_then(|x| x.as_str()).unwrap()).collect();
-        assert_eq!(labels, vec!["Sanities", "Key Item Locations"]);
+        assert_eq!(labels, vec!["Sanities", "Key Item Locations", "Camera"]);
         let subs: Vec<Option<&str>> = p.get("sections").and_then(|x| x.as_arr()).unwrap().iter().map(|s| s.get("sub").and_then(|x| x.as_str())).collect();
-        assert_eq!(subs, vec![None, Some("Items required to beat the game will only appear in the selected locations. Junk will fill the un-checked locations.")]);
+        assert_eq!(subs, vec![None, Some("Items required to beat the game will only appear in the selected locations. Junk will fill the un-checked locations."), None]);
         assert!(!j.as_arr().unwrap().iter().any(|p| p.get("id").and_then(|x| x.as_str()) == Some("progression")));
     }
 
     #[test]
-    fn former_in_dev_settings_have_their_homes_and_in_dev_lists_only_grottos() {
+    fn former_in_dev_settings_have_their_homes_and_only_grotto_shuffle_stays_in_dev() {
         let in_dev: Vec<&str> = MENU.iter().filter(|p| p.heading == IN_DEV).map(|p| p.id).collect();
         assert_eq!(in_dev, vec!["grottos"]);
         assert_eq!(control(crate::enemy_souls::SETTING).map(|c| c.page.id), Some("dungeon"));
@@ -1149,6 +1151,7 @@ mod tests {
             (crate::enemy_souls::START_SETTING, "dungeon"),
             (crate::skull_repeat::SETTING, "locations"),
             (crate::sot_swap::SETTING, "tweaks"),
+            (crate::enhanced_camera::SETTING, "experimental"),
             ("prize_text", "hints"),
             ("prize_reveal", "hints"),
         ] {

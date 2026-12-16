@@ -62,7 +62,7 @@ pub fn patch_flow(b: &mut Bf) -> Res<()> {
         return Err(Error::Format("free scarecrow: AppearPierreEventTransition no longer asks for the Pierre call area in Event109"));
     }
     let (e, play): (usize, u16) = plays(f, START)?;
-    let at: u16 = crate::dungeon_credit::idx(f.events.len())?;
+    let at: u16 = crate::bfevfl::idx16(f.events.len())?;
     let mut gate: Event = f.events[call].clone();
     gate.name = GATE.to_string();
     if let Kind::Switch { cases, .. } = &mut gate.kind {
@@ -77,9 +77,9 @@ pub fn patch_cover(b: &mut Bf) -> Res<()> {
     let f: &mut Flow = flow_mut(b, COVER_FLOW)?;
     let (e, play): (usize, u16) = plays(f, COVER)?;
     let (actor, query): (u16, u16) = crate::start_state::query_slot(f, SYSTEM, IN_AREA)?;
-    let call: u16 = crate::dungeon_credit::idx(f.events.len())?;
+    let call: u16 = crate::bfevfl::idx16(f.events.len())?;
     f.events.push(Event { name: COVER_CALL.to_string(), kind: Kind::Sub { next: NONE, params: None, flow: FLOW.to_string(), entry: APPEAR.to_string() } });
-    let at: u16 = crate::dungeon_credit::idx(f.events.len())?;
+    let at: u16 = crate::bfevfl::idx16(f.events.len())?;
     let cases: Vec<Case> = (NO_AREA..=LAST_AREA).map(|val| Case { val, ev: if val == NO_AREA { play } else { call } }).collect();
     f.events.push(Event { name: GATE.to_string(), kind: Kind::Switch { actor, query, cases, params: None } });
     f.entries[e].main = at;

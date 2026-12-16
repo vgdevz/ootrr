@@ -55,10 +55,7 @@ fn medigoron_flow(raw: &[u8], p: i32) -> Res<Vec<u8>> {
     for (i, name, key, sign) in MEDI_ROWS {
         set_int(f, i, name, key, p * sign)?;
     }
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(E::Format("merchant prices: Medigoron's edited flow does not parse back"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 
@@ -93,10 +90,7 @@ fn bean_flow(raw: &[u8], p: i32) -> Res<Vec<u8>> {
             set_int(f, i, ev, "MinusRupeeValue", -p)?;
         }
     }
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(E::Format("merchant prices: the Bean Merchant's edited flow does not parse back"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 

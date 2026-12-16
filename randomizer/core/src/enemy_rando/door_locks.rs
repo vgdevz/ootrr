@@ -137,8 +137,8 @@ mod tests {
         let mut outs: Vec<Ot> = Vec::new();
         let none = |_: &str| -> Option<Vec<u8>> { None };
         let n: usize = apply(&mut rf, &none, &picks, &mut outs).unwrap();
-        assert_eq!(outs.len(), 26);
-        assert_eq!(n, 42);
+        assert_eq!(outs.len(), 27);
+        assert_eq!(n, 43);
         let paths: Set<&str> = outs.iter().map(|o| o.path.as_str()).collect();
         assert_eq!(paths.len(), outs.len());
         assert!(paths.contains("Logic/SpiritTemple_Level_Room_12_Prefab_036c.logic.module.ainb"));
@@ -178,7 +178,7 @@ mod tests {
             }
             by_path.insert(o.path.clone(), o.z.clone());
         }
-        assert_eq!(shutter_els, 40);
+        assert_eq!(shutter_els, 41);
         let again = |p: &str| -> Option<Vec<u8>> { by_path.get(p).cloned() };
         let mut second: Vec<Ot> = Vec::new();
         let n2: usize = apply(&mut rf, &again, &picks, &mut second).unwrap();
@@ -186,7 +186,7 @@ mod tests {
         assert!(second.is_empty());
         let n3: usize = apply(&mut rf, &none, &picks, &mut outs).unwrap();
         assert_eq!(n3, 0);
-        assert_eq!(outs.len(), 26);
+        assert_eq!(outs.len(), 27);
     }
 
     #[test]

@@ -6,7 +6,7 @@
 "source": "chesthelper ch-gtg2",
 "map": "GerudoTrainingGround",
 "hash": "1883068192328530224",
-"check": "Gerudo Training Ground Maze Right Key Chest"
+"check": "Gerudo Training Ground Maze Near Exit to Lava Room Chest"
 },
 {
 "kind": "stands",
@@ -201,43 +201,43 @@
 "kind": "pair",
 "source": "the brief: Spirit Temple Lobby pots",
 "map": "SpiritTemple",
-"check": "Spirit Temple Lobby Remake Pot 1",
-"with": "Spirit Temple Lobby Remake Pot 3"
+"check": "Spirit Temple Lobby Pot 2",
+"with": "Spirit Temple Lobby Pot 4"
 },
 {
 "kind": "pair",
 "source": "the brief: Spirit Temple Lobby pots",
 "map": "SpiritTemple",
-"check": "Spirit Temple Lobby Remake Pot 3",
-"with": "Spirit Temple Lobby Remake Pot 1"
+"check": "Spirit Temple Lobby Pot 4",
+"with": "Spirit Temple Lobby Pot 2"
 },
 {
 "kind": "pair",
 "source": "the brief: Spirit Temple Lobby pots",
 "map": "SpiritTemple",
-"check": "Spirit Temple Lobby Remake Pot 2",
-"with": "Spirit Temple Lobby Remake Pot 4"
+"check": "Spirit Temple Lobby Pot 3",
+"with": "Spirit Temple Lobby Pot 5"
 },
 {
 "kind": "pair",
 "source": "the brief: Spirit Temple Lobby pots",
 "map": "SpiritTemple",
-"check": "Spirit Temple Lobby Remake Pot 4",
-"with": "Spirit Temple Lobby Remake Pot 2"
+"check": "Spirit Temple Lobby Pot 5",
+"with": "Spirit Temple Lobby Pot 3"
 },
 {
 "kind": "pair",
 "source": "the brief: Spirit Temple Lobby pots",
 "map": "SpiritTemple",
-"check": "Spirit Temple Lobby Remake Pot 5",
-"with": "Spirit Temple Lobby Remake Pot 6"
+"check": "Spirit Temple Lobby Pot 6",
+"with": "Spirit Temple Lobby Pot 7"
 },
 {
 "kind": "pair",
 "source": "the brief: Spirit Temple Lobby pots",
 "map": "SpiritTemple",
-"check": "Spirit Temple Lobby Remake Pot 6",
-"with": "Spirit Temple Lobby Remake Pot 5"
+"check": "Spirit Temple Lobby Pot 7",
+"with": "Spirit Temple Lobby Pot 6"
 }
 ]
 }

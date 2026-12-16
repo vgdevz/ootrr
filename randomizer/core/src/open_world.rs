@@ -17,7 +17,6 @@ pub mod valley;
 pub mod zelda;
 pub mod zora_tunic;
 
-use std::fs;
 use std::path::PathBuf as PB;
 
 use crate::bfevfl::Bf;
@@ -289,10 +288,7 @@ pub fn read(s: &Settings, bad: &mut Vec<String>) -> Opts {
 fn flow_edit(raw: &[u8], f: impl FnOnce(&mut Bf) -> Res<()>) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     f(&mut b)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("open world: the edited flow does not parse back"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 
@@ -343,15 +339,16 @@ pub fn stage(rf: &mut Romfs, o: &Opts, have: Have) -> Res<Vec<Out>> {
 
 pub fn worked(rf: &mut Romfs, pk: &crate::modpack::Pack, o: &Opts) -> Res<Vec<Out>> {
     let root: PB = pk.work.join("romfs");
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    let mut outs: Vec<Out> = if o.edits_files() { stage(rf, o, &have)? } else { Vec::new() };
-    outs.extend(crate::gerudo_card::stage(rf, &have)?);
-    fortress::stage(rf, &mut outs, &have)?;
-    valley::stage(rf, &mut outs, &have, o.bridge)?;
-    kak_gate::stage(rf, &mut outs, &have)?;
-    rolling_goron::stage(rf, &mut outs, &have)?;
-    outs.push(crate::malon_song::stage(rf, &have)?);
-    Ok(outs)
+    crate::staging::with_staged(&root, |have| {
+        let mut outs: Vec<Out> = if o.edits_files() { stage(rf, o, have)? } else { Vec::new() };
+        outs.extend(crate::gerudo_card::stage(rf, have)?);
+        fortress::stage(rf, &mut outs, have)?;
+        valley::stage(rf, &mut outs, have, o.bridge)?;
+        kak_gate::stage(rf, &mut outs, have)?;
+        rolling_goron::stage(rf, &mut outs, have)?;
+        outs.push(crate::malon_song::stage(rf, have)?);
+        Ok(outs)
+    })
 }
 
 /// Writes the event that makes and registers Epona (skips::OWN_EVENT): its new flow file with its
@@ -359,7 +356,6 @@ pub fn worked(rf: &mut Romfs, pk: &crate::modpack::Pack, o: &Opts) -> Res<Vec<Ou
 /// and before the analyzed events pass, which lists it as a child of the Ocarina event.
 pub fn write_epona_event(rf: &mut Romfs, pk: &crate::modpack::Pack, rst: &mut Option<crate::rsizetable::Rst>) -> Res<usize> {
     let root: PB = pk.work.join("romfs");
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
     let song: Vec<u8> = rf.read_zs(skips::EPONA_FILE)?;
     let raw: Vec<u8> = skips::own_bytes(&song)?;
     let z: Vec<u8> = crate::zs::compress_raw(&raw, crate::flow_locations::dict_id(&rf.read(skips::EPONA_FILE)?))?;
@@ -372,10 +368,12 @@ pub fn write_epona_event(rf: &mut Romfs, pk: &crate::modpack::Pack, rst: &mut Op
     t.set_size(skips::OWN_FILE, size)?;
     let mut n: usize = 1;
     for (table, analyzed) in [(crate::progressive::SETTING_TABLE, false), (crate::progressive::ANALYZED_TABLE, true)] {
-        let o: Out = edit_zs(rf, &have, table, |raw: &[u8]| {
-            let mut y: crate::byml::Byml = crate::byml::Byml::parse(raw)?;
-            skips::own_row(&mut y, analyzed)?;
-            y.write()
+        let o: Out = crate::staging::with_staged(&root, |have| {
+            edit_zs(rf, have, table, |raw: &[u8]| {
+                let mut y: crate::byml::Byml = crate::byml::Byml::parse(raw)?;
+                skips::own_row(&mut y, analyzed)?;
+                y.write()
+            })
         })?;
         pk.write_romfs(&o.path, &o.z)?;
         crate::staging::grow_out(rf, t, &o)?;
@@ -435,6 +433,7 @@ impl Gates {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use std::fs;
     use crate::bfevfl::{Flow, Kind};
     use crate::settings::Value;
 

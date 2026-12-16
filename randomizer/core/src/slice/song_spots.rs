@@ -16,7 +16,7 @@ pub fn is_song_item(i: &Item) -> bool {
 }
 
 pub fn pickup_spot(d: &Data, name: &str) -> bool {
-    crate::slice::skulls::is_skull(d, name) || d.pots.has(name) || d.cat.by_name(name).is_some_and(crate::slice::pickups::is_world) || name == crate::slice::treasure::LOC
+    crate::slice::skulls::is_skull(d, name) || crate::pot_slice::targets::is_loc(d, name) || d.cat.by_name(name).is_some_and(crate::slice::pickups::is_world) || name == crate::slice::treasure::LOC
 }
 
 pub fn gate(d: &Data, p: &Plan, name: &str, item: &str) -> Option<bool> {
@@ -110,7 +110,7 @@ mod tests {
         let free: &str = "LLR Freestanding PoH";
         let skull: &str = "KF GS Bean Patch";
         let pot: String = d.pots.state.keys().min().cloned().unwrap();
-        for n in [free, skull, pot.as_str(), crate::slice::treasure::LOC] {
+        for n in [free, skull, pot.as_str(), "Hyrule Field Enemy 4", crate::slice::treasure::LOC] {
             assert!(pickup_spot(&d, n), "{n}");
             assert_eq!(gate(&d, &with("own"), n, "Suns Song"), Some(false), "{n}");
             assert_eq!(gate(&d, &with("off"), n, "Suns Song"), Some(false), "{n}");

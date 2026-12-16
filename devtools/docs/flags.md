@@ -7,7 +7,7 @@ Searchable whole-game index of `GameData` flags built lazily on first open from 
 - **Search & Filter:** Filter by flag name, hex hash, decimal hash, type (`Bool`, `BoolExp`, `Int`, `Float`, `Enum`, `String`), or cross-reference source (`Has Writers`, `Has Readers`, `EventFlow`, `Banc Actors`).
 - **Flag Detail Inspector:** Click any flag to see its Murmur3 hash, type, default value, save-file status, `BoolExp` formula operands (clickable), and every static **Writer** and **Reader** across the entire game.
 - **Cross-Jumping:** Jump directly from any writer or reader row to the exact actor on the **3D Map**, the **Logic Graph** group, or the **EventFlow** graph.
-- **Deep Links:** Supports `#tab=flags&q=...&filter=...&flag=<name_or_hash>`. Clicking any GameData flag inside a Graph node's details card opens that flag directly here.
+- **Deep Links:** Supports `#tab=romfs&sub=flags&q=...&filter=...&flag=<name_or_hash>` (the Flags table lives under **`RomFS` -> `Flags`**; legacy `#tab=flags&...` links redirect). Clicking any GameData flag inside a Graph node's details card opens that flag directly here.
 
 ## Backend Endpoints
 

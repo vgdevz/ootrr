@@ -382,9 +382,11 @@ mod tests {
         let mut ours: Vec<u32> = crate::key_log::added_hashes(crate::boss_souls::Mode::Off);
         ours.extend(crate::slice::pickups::NEW_ROWS.iter().filter_map(|n| d.cat.by_name(n)).flat_map(|l| l.refs.iter().map(|r| r.hash as u32)));
         ours.push(crate::qol::dampe_race::HEART as u32);
+        ours.extend(crate::boss_kills::ALL.iter().map(|(_, n)| key(n)));
         // The gold twins of breakables: a saved flag per location, a saved row per twin and per revealed pickup.
         ours.extend(d.pots.locs.iter().filter_map(|l| crate::pot_slice::twin::flag_of(l.refs.iter().map(|r| r.hash))).map(|f| crate::ap::saved::hash(&f)));
-        let twins: std::collections::HashSet<u64> = d.pots.locs.iter().flat_map(|l| l.refs.iter().flat_map(|r| [crate::pot_slice::twin::twin_hash(r.hash), crate::pot_slice::twin::pick_hash(r.hash)])).collect();
+        // A shuffled holder that grew back on every visit gets a permanent row of its own.
+        let twins: std::collections::HashSet<u64> = d.pots.locs.iter().flat_map(|l| l.refs.iter().flat_map(|r| [crate::pot_slice::twin::twin_hash(r.hash), crate::pot_slice::twin::pick_hash(r.hash), r.hash])).collect();
         for ((k, x), (_, z)) in tables(a).iter().zip(tables(b).iter()) {
             let xa: &[Node] = x.as_arr().unwrap();
             let za: Vec<&Node> = z.as_arr().unwrap().iter().filter(|r| !hash_of(r).is_some_and(|h| ours.contains(&h)) && !matches!(r.get("Hash"), Some(Node::U64(h)) if twins.contains(h))).collect();

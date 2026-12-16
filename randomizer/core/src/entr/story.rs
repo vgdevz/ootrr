@@ -1,4 +1,4 @@
-use std::collections::BTreeSet as BS;
+use crate::bfevfl::idx;
 use std::path::Path as P;
 
 use crate::bfevfl::{Bf, Case, Cont, Event, Flow, Kind, Val};
@@ -32,7 +32,6 @@ const IS_BOOL: &str = "EventQueryIsGameDataBool";
 const CHALLENGE: &str = "ChallengeSystemActor";
 const PROGRESS: &str = "EventExecuteProgressChallengeStep";
 const TRUE: u32 = 0x8000_0001;
-const NONE: u16 = 0xFFFF;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Dest {
@@ -70,40 +69,15 @@ pub fn dest(rf: &mut Romfs, cat: &Cat, l: &Layout) -> Res<Option<Dest>> {
     Ok(Some(Dest { banc, start, boot: s("NextEventName").unwrap_or_default(), first }))
 }
 
-fn idx(n: usize) -> Res<u16> {
-    if n >= NONE as usize {
-        return Err(E::Format("entrance story: too many events in the flow"));
-    }
-    Ok(n as u16)
-}
-
 fn push(f: &mut Flow, e: Event) -> Res<u16> {
     let at: u16 = idx(f.events.len())?;
     f.events.push(e);
     Ok(at)
 }
 
-fn nexts(k: &Kind) -> Vec<u16> {
-    match k {
-        Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => vec![*next],
-        Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-        Kind::Fork { join, forks } => forks.iter().copied().chain([*join]).collect(),
-        Kind::Label { .. } => Vec::new(),
-    }
-}
-
 fn reach(f: &Flow, entry: &str) -> Res<Vec<usize>> {
     let e = f.entries.iter().find(|e| e.name == entry).ok_or_else(|| E::Msg(format!("entrance story: {} has no entry {entry}, the game files differ", f.name)))?;
-    let mut seen: BS<usize> = BS::new();
-    let mut todo: Vec<u16> = [e.main].into_iter().chain(e.subs.iter().copied()).collect();
-    while let Some(i) = todo.pop() {
-        let i: usize = i as usize;
-        if i >= f.events.len() || !seen.insert(i) {
-            continue;
-        }
-        todo.extend(nexts(&f.events[i].kind));
-    }
-    Ok(seen.into_iter().collect())
+    Ok(f.reach([e.main].into_iter().chain(e.subs.iter().copied())).into_iter().map(usize::from).collect())
 }
 
 fn is(f: &Flow, i: usize, who: &str, what: &str) -> bool {
@@ -240,6 +214,7 @@ pub fn stage(rf: &mut Romfs, seed: &SeedFile, late: &mut Vec<Out>, work: &P) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet as BS;
     use crate::entr::build::{moves, vals, Move};
     use crate::entr::layout::ages_fit;
     use crate::entr::mode;

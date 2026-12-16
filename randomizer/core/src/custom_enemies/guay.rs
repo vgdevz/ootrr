@@ -1,24 +1,20 @@
-use std::fs;
-use std::path::PathBuf as PB;
-
 use super::floormaster_mini::{file, rename, repoint, stem};
 use super::leevers::GLOBAL;
 use super::poe::{patch_land_room, patch_utility_anchor};
-use crate::ainb::{audit, retitle, Ainb};
+use crate::custom_enemies::readback as rb;
+use crate::ainb::{retitle, Ainb};
 use crate::byml::{Byml as By, Node as Nd};
+use crate::custom_enemies::pack::{bsa_file, common_file, land_asc_file, sched_file, set_int, table_file as gpt_file, verb_id};
 use crate::custom_enemies::pack::{self as pk, Made};
 use crate::error::{Error as E, Res};
 use crate::flow_locations::dict_id;
 use crate::modpack::Pack;
-use crate::pickup_pack::rows::{ACTOR_INFO, GAME_ACTOR_INFO};
-use crate::pickup_pack::sizes::{file_size, pack_size};
-use crate::pickup_pack::tag::{Table, TAG};
+use crate::pickup_pack::sizes::file_size;
 use crate::pickup_pack::PACK_DICT;
 use crate::romfs::Romfs as Rf;
-use crate::rsizetable::{self, Rst};
+use crate::rsizetable::Rst;
 use crate::sarc::{self, Entry};
 use crate::staging::Out;
-use crate::zs;
 
 pub const FLOCK_BASE: &str = "Enemy_Guay_Flock";
 pub const FLOCK_CLASS: &str = "Enemy_C_GuayFlock";
@@ -60,8 +56,8 @@ const SIGHT_PARAM: &str = "SightParam";
 const SIGHT_RANGE: f32 = 30.0;
 const VERT_MIN: f32 = -30.0;
 const TRACK_OFFSET_Y: f32 = 1.0;
-const MIN_OFFSET_Y: f32 = 2.0;
-const MAX_OFFSET_Y: f32 = 5.0;
+const MIN_OFFSET_Y: f32 = 0.5;
+const MAX_OFFSET_Y: f32 = 3.0;
 const SEQS_KEY: &str = "ActionSeqs";
 const AIN_KEY: &str = "AinPath";
 const COND_KEY: &str = "ConditionsRef";
@@ -101,11 +97,7 @@ fn patch_perc(raw: &[u8]) -> Res<Vec<u8>> {
     let intui: &mut Nd = root.iter_mut().find(|e| e.0 == INTUITION_PARAM).map(|e| &mut e.1).ok_or(E::Format("guay fix: perception lacks IntuitionParam"))?;
     intui.set(RANGE_KEY, Nd::F32(INTUITION_RANGE));
     intui.set(TRACK_RANGE_KEY, Nd::F32(INTUITION_TRACK));
-    let out: Vec<u8> = y.write()?;
-    if By::parse(&out)?.root != y.root {
-        return Err(E::Format("guay fix: perception file does not read back"));
-    }
-    Ok(out)
+    rb::byml(&y, E::Format("guay fix: perception file does not read back"))
 }
 
 fn patch_container(raw: &[u8], ain: &str) -> Res<Vec<u8>> {
@@ -123,11 +115,7 @@ fn patch_container(raw: &[u8], ain: &str) -> Res<Vec<u8>> {
     arr.truncate(1);
     arr[0].set(AIN_KEY, Nd::Str(ain.to_string()));
     arr[0].set(COND_KEY, Nd::Str(NONE_COND.to_string()));
-    let out: Vec<u8> = y.write()?;
-    if By::parse(&out)?.root != y.root {
-        return Err(E::Format("guay fix: ActionSeqContainer does not read back"));
-    }
-    Ok(out)
+    rb::byml(&y, E::Format("guay fix: ActionSeqContainer does not read back"))
 }
 
 fn patch_brain_no_disappear(raw: &[u8], replacement: i32, dst: &str) -> Res<Vec<u8>> {
@@ -143,16 +131,8 @@ fn patch_brain_no_disappear(raw: &[u8], replacement: i32, dst: &str) -> Res<Vec<
         return Err(E::Format("guay fix: brain module has no disappear BrainVerb setter"));
     }
     retitle(&mut a, stem(dst));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("guay fix: {dst} failed audit: {}", errs.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(E::Msg(format!("guay fix: {dst} does not read back")));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("guay fix: {dst} failed audit: "), "; ")?;
+    rb::graph(&a, rb::Keep::Ins, E::Msg(format!("guay fix: {dst} does not read back")))
 }
 
 fn patch_brain_root(raw: &[u8], dst_root: &str, pairs: &[(&str, &str)]) -> Res<Vec<u8>> {
@@ -168,16 +148,8 @@ fn patch_brain_root(raw: &[u8], dst_root: &str, pairs: &[(&str, &str)]) -> Res<V
         repoint(&mut a, file(old), file(new))?;
     }
     retitle(&mut a, stem(dst_root));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("guay fix: {dst_root} failed audit: {}", errs.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(E::Msg(format!("guay fix: {dst_root} does not read back")));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("guay fix: {dst_root} failed audit: "), "; ")?;
+    rb::graph(&a, rb::Keep::Ins, E::Msg(format!("guay fix: {dst_root} does not read back")))
 }
 
 fn util_file(class: &str) -> String {
@@ -200,40 +172,12 @@ fn brain_return_file(class: &str) -> String {
     format!("AI/{class}.brain.returntohomeposition.module.ainb")
 }
 
-fn land_asc_file(class: &str) -> String {
-    format!("Game/BSA/ActionSeqContainer/{class}_LandBattle.game__bsa__ActionSeqContainer.bgyml")
-}
-
 fn wander_asc_file(class: &str) -> String {
     format!("Game/BSA/ActionSeqContainer/{class}_Wander.game__bsa__ActionSeqContainer.bgyml")
 }
 
-fn sched_file(class: &str) -> String {
-    format!("BSA/SchedulerParam/{class}.game__bsa__SchedulerParam.bgyml")
-}
-
-fn bsa_file(name: &str) -> String {
-    format!("Component/BSAParam/{name}.game__component__BSAParam.bgyml")
-}
-
-fn gpt_file(name: &str) -> String {
-    format!("GameParameter/GameParameterTable/{name}.engine__actor__GameParameterTable.bgyml")
-}
-
 fn guay_param_file(name: &str) -> String {
     format!("GameParameter/Guay/{name}.game__enemy__Guay.bgyml")
-}
-
-fn common_file(name: &str) -> String {
-    format!("GameParameter/EnemyCommonParam/{name}.game__enemy__EnemyCommonParam.bgyml")
-}
-
-fn set_int(root: &mut Nd, key: &str, val: i32) {
-    let v: Nd = match root.get(key) {
-        Some(Nd::U32(_)) => Nd::U32(val as u32),
-        _ => Nd::I32(val),
-    };
-    root.set(key, v);
 }
 
 fn patch_guay_param(raw: &[u8]) -> Res<Vec<u8>> {
@@ -258,15 +202,6 @@ fn patch_gpt(raw: &[u8], guay_param_path: &str, common_path: &str) -> Res<Vec<u8
     c.set("Guay", Nd::Str(format!("?{guay_param_path}")));
     c.set("EnemyCommonParam", Nd::Str(format!("?{common_path}")));
     y.write()
-}
-
-fn verb_id(n: &Nd) -> Option<i64> {
-    match n.get("BrainVerb") {
-        Some(Nd::I32(v)) => Some(i64::from(*v)),
-        Some(Nd::U32(v)) => Some(i64::from(*v)),
-        Some(Nd::I64(v)) => Some(*v),
-        _ => None,
-    }
 }
 
 fn patch_scheduler(raw: &[u8], land_path: &str, wander_path: &str) -> Res<Vec<u8>> {
@@ -308,16 +243,8 @@ fn patch_utility(raw: &[u8], util_new: &str) -> Res<Vec<u8>> {
         .ok_or(E::Format("guay fix: utility root lacks BoolSelector reading QueryTimeDivision"))?;
     a.force_bool(sel, "Input", false)?;
     retitle(&mut a, stem(util_new));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("guay fix: {util_new} failed audit: {}", errs.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(E::Msg(format!("guay fix: {util_new} does not read back")));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("guay fix: {util_new} failed audit: "), "; ")?;
+    rb::graph(&a, rb::Keep::Ins, E::Msg(format!("guay fix: {util_new} does not read back")))
 }
 
 pub fn build_with_global(base: &[Entry], global: &[Entry], from: &str, class: &str) -> Res<Vec<Entry>> {
@@ -391,21 +318,13 @@ pub fn stage(rf: &mut Rf, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, cla
         return Ok(m);
     }
     let global: Vec<Entry> = sarc::parse(&rf.read_zs(GLOBAL)?)?;
-    let (iraw, iid): (Vec<u8>, u32) = pk::current(rf, have, ACTOR_INFO)?;
-    let (graw, gid): (Vec<u8>, u32) = pk::current(rf, have, GAME_ACTOR_INFO)?;
-    let (traw, tid): (Vec<u8>, u32) = pk::current(rf, have, TAG)?;
-    let mut info: By = By::parse(&iraw)?;
-    let mut game: By = By::parse(&graw)?;
-    let mut tag: Table = Table::parse(&traw)?;
+    let mut t: pk::Tables = pk::Tables::load(rf, have)?;
     for class in classes {
         let from: &str = base_of(class).ok_or_else(|| E::Msg(format!("guay copy: {class} is not one of the clones")))?;
         if rf.has(&pk::pack_of(class))? {
             return Err(E::Msg(format!("guay copy: the game already ships {class}")));
         }
-        let bz: Vec<u8> = match have(&pk::pack_of(from)) {
-            Some(z) => z,
-            None => rf.read(&pk::pack_of(from))?,
-        };
+        let bz: Vec<u8> = pk::read_z(rf, have, &pk::pack_of(from))?;
         let braw: Vec<u8> = rf.zs.decompress(&bz)?;
         let base: Vec<Entry> = sarc::parse(&braw)?;
         let pid: u32 = dict_id(&bz).unwrap_or(PACK_DICT);
@@ -432,23 +351,12 @@ pub fn stage(rf: &mut Rf, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, cla
             let len: usize = sarc::get(&es, &p).ok_or_else(|| E::Msg(format!("guay copy: missing {p}")))?.data.len();
             m.sizes.push((p.clone(), file_size(rst, &near, &p, len)?));
         }
-        for e in es.iter().filter(|e| rst.get(&e.name).is_some()) {
-            let was: usize = base.iter().chain(global.iter()).find(|b| b.name == e.name).map(|b| b.data.len()).unwrap_or(e.data.len());
-            if e.data.len() > was {
-                m.grown.push((e.name.clone(), was, e.data.len()));
-            }
-        }
-        m.sizes.push((pk::pack_of(class), pack_size(raw.len())?));
-        m.outs.push(Out { path: pk::pack_of(class), z: zs::compress_raw(&raw, Some(pid))?, old: 0, new: raw.len() });
-        pk::rows(&mut info, &mut game, from, class, braw.len(), raw.len())?;
-        pk::tags(&mut tag, from, class)?;
+        pk::grown(&mut m, rst, &es, &[&base, &global]);
+        pk::packed(&mut m, class, &raw, pid)?;
+        pk::rows(&mut t.info, &mut t.game, from, class, braw.len(), raw.len())?;
+        pk::tags(&mut t.tag, from, class)?;
     }
-    for (p, y, old, id) in [(ACTOR_INFO, &info, iraw.len(), iid), (GAME_ACTOR_INFO, &game, graw.len(), gid)] {
-        let out: Vec<u8> = y.write()?;
-        m.outs.push(Out { path: p.to_string(), z: zs::compress_raw(&out, Some(id))?, old, new: out.len() });
-    }
-    let tout: Vec<u8> = tag.write()?;
-    m.outs.push(Out { path: TAG.to_string(), z: zs::compress_raw(&tout, Some(tid))?, old: traw.len(), new: tout.len() });
+    t.outs(&mut m.outs)?;
     Ok(m)
 }
 
@@ -456,23 +364,15 @@ pub fn write(rf: &mut Rf, pack: &Pack, rst: &mut Option<Rst>, classes: &[&str]) 
     if classes.is_empty() {
         return Ok(0);
     }
-    let root: PB = pack.work.join("romfs");
-    if rst.is_none() {
-        *rst = Some(rsizetable::load(rf)?);
-    }
-    let t: &mut Rst = rst.as_mut().ok_or(E::Format("guay copy: no size table"))?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    let m: Made = stage(rf, &have, t, classes)?;
-    for o in &m.outs {
-        pack.write_romfs(&o.path, &o.z)?;
-    }
-    pk::sized(rf, t, &m)?;
-    Ok(m.outs.len())
+    pk::write_staged(rf, pack, rst, "guay copy: no size table", |rf, have, t| stage(rf, have, t, classes))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf as PB;
+    use crate::ainb::audit;
+    use crate::rsizetable;
     use crate::sarc;
 
     fn game() -> Option<Rf> {

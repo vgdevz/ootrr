@@ -156,7 +156,7 @@ pub fn run(a: &[String]) -> Res<()> {
     }
     println!("total msbt files: {files}  byte-identical rewrites: {same}  failures: {fails}");
     println!("elapsed: {:.1}s", t0.elapsed().as_secs_f32());
-    Ok(())
+    crate::failures::none(fails, "failures in the msbt check")
 }
 
 pub fn dump(a: &[String]) -> Res<()> {

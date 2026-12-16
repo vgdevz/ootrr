@@ -7,9 +7,7 @@
         "dungeon": "Spirit Temple",
         "locations": {
             "Spirit Temple Lobby Pot 1": "True",
-            "Spirit Temple Lobby Pot 2": "True",
-            "Spirit Temple Lobby Flying Pot 1": "True",
-            "Spirit Temple Lobby Flying Pot 2": "True"
+            "Spirit Temple Lobby Flying Pot 1": "True"
         },
         "exits": {
             "Desert Colossus From Spirit Lobby": "True",
@@ -43,7 +41,9 @@
                 child_only(Boomerang) or (logic_spirit_fence_gs and child_only(Kokiri_Sword)) or
                 (((Silver_Rupee_Spirit_Temple_Child_Early_Torches, 5) or logic_spirit_fence_gs) and
                     (child_only(Sticks) or Bombs or child_only(Slingshot) or can_use(Dins_Fire)))",
-            "Deku Shield Pot": "fix_broken_drops"
+            "Deku Shield Pot": "fix_broken_drops",
+            "Spirit Temple Child Anubis Room Pot 1": "True",
+            "Spirit Temple Child Anubis Room Pot 2": "True"
         }
     },
     {
@@ -62,7 +62,7 @@
         "region_name": "Early Adult Spirit Temple",
         "dungeon": "Spirit Temple",
         "locations": {
-            "Spirit Temple Compass Chest": "Hookshot and can_play(Zeldas_Lullaby)"
+            "Spirit Temple Zelda's Lullaby Wolfos Chest": "Hookshot and can_play(Zeldas_Lullaby)"
         },
         "exits": {
             "Spirit Temple Boulder Room": "
@@ -75,7 +75,7 @@
         "region_name": "Spirit Temple Boulder Room",
         "dungeon": "Spirit Temple",
         "locations": {
-            "Spirit Temple Early Adult Right Chest": "(Silver_Rupee_Spirit_Temple_Adult_Boulders, 5)",
+            "Spirit Temple Early Adult Side Silver Rupees Chest": "(Silver_Rupee_Spirit_Temple_Adult_Boulders, 5)",
             "Spirit Temple Adult Boulder Silver Rupee Ledge": "True",
             "Spirit Temple Adult Boulder Silver Rupee Front Left": "True",
             "Spirit Temple Adult Boulder Silver Rupee Front Right": "True",
@@ -99,7 +99,7 @@
         "region_name": "Child Spirit Temple Climb",
         "dungeon": "Spirit Temple",
         "locations": {
-            "Spirit Temple Child Climb North Chest": "
+            "Spirit Temple Child Side Lizalfos Chest": "
                 (is_child and has_projectile(child) and
                     spirit_keys(5)) or
                 (is_adult and has_projectile(adult) and
@@ -114,7 +114,7 @@
                     (spirit_keys(2) and free_bombchu_drops))) or
                 has_projectile(both)",
             "Spirit Temple Child Climb Pot": "True",
-            "Spirit Temple GS Sun on Floor Room": "
+            "Spirit Temple GS Lower Right Side Big Statue": "
                 (is_child and has_projectile(child) and
                     spirit_keys(5)) or
                 (is_adult and (has_projectile(adult) or can_take_damage) and
@@ -201,14 +201,15 @@
                 spirit_keys(3) or
                 Bombs or (spirit_keys(2) and free_bombchu_drops)",
             # High in the big statue room; the walkthrough reaches it from Pierre.
-            "Spirit Temple GS Lobby": "is_adult and can_use(Scarecrow) and spirit_keys(3)",
-            "Spirit Temple GS Hall After Sun Block Room": "
+            "Spirit Temple GS Scarecrow Ledge Big Statue Room": "is_adult and can_use(Scarecrow) and spirit_keys(3)",
+            "Spirit Temple GS After Sun Block Room": "
                 (is_child and Boomerang and
                     spirit_keys(5)) or
                 (is_adult and Hookshot and
                     (spirit_keys(3))) or
                 (Boomerang and Hookshot and
-                    (Bombs or (spirit_keys(2) and free_bombchu_drops)))"
+                    (Bombs or (spirit_keys(2) and free_bombchu_drops)))",
+            "Spirit Temple Big Statue Room Flying Pot 1": "                 spirit_keys(3) or                 Bombs or (spirit_keys(2) and free_bombchu_drops)"
         },
         "exits": {
             "Child Spirit Temple Climb": "is_child",
@@ -221,9 +222,9 @@
         "region_name": "Adult Spirit Temple Climb",
         "dungeon": "Spirit Temple",
         "locations": {
-            "Spirit Temple First Mirror Left Chest": "True",
-            "Spirit Temple First Mirror Right Chest": "True",
-            "Spirit Temple Statue Room Hand Chest": "can_play(Zeldas_Lullaby)",
+            "Spirit Temple Second Fake Sun Switch Chest": "True",
+            "Spirit Temple First Fake Sun Switch Chest": "True",
+            "Spirit Temple Statue Room Hand ZL Chest": "can_play(Zeldas_Lullaby)",
             "Spirit Temple Statue Room Northeast Chest": "
                 can_play(Zeldas_Lullaby) and
                 (Hookshot or Hover_Boots or logic_spirit_lobby_jump)",
@@ -239,7 +240,8 @@
         "region_name": "Spirit Temple Anubis Room",
         "dungeon": "Spirit Temple",
         "locations": {
-            "Spirit Temple Beamos Hall Pot": "True"
+            "Spirit Temple Beamos Hall Pot": "True",
+            "Spirit Temple Adult Anubis Room Pot": "True"
         },
         "exits": {
             "Spirit Temple Beyond Anubis Room": "Bombs and can_play(Zeldas_Lullaby)",
@@ -254,7 +256,7 @@
         "region_name": "Spirit Temple Beyond Anubis Room",
         "dungeon": "Spirit Temple",
         "locations": {
-            "Spirit Temple Near Four Armos Chest": "can_light_sun_switch",
+            "Spirit Temple Mirror Shield Sun Switch Chest": "can_light_sun_switch",
             "Spirit Temple Hallway Left Invisible Chest": "
                 logic_lens_spirit or can_use(Lens_of_Truth)",
             "Spirit Temple Hallway Right Invisible Chest": "
@@ -269,13 +271,17 @@
             # Behind a Lullaby door, fake doors the Hammer breaks and an eye to shoot.
             "Spirit Temple Boss Key Chest": "
                 can_play(Zeldas_Lullaby) and Bow and Hookshot and Megaton_Hammer",
-            "Spirit Temple Topmost Chest": "can_light_sun_switch",
+            "Spirit Temple Topmost Fake Sun Switch Chest": "can_light_sun_switch",
             "Spirit Temple Big Mirror Flying Pot 1": "True",
             "Spirit Temple Big Mirror Flying Pot 2": "True",
             "Spirit Temple Big Mirror Flying Pot 3": "True",
             "Spirit Temple Big Mirror Flying Pot 4": "True",
             "Spirit Temple Big Mirror Flying Pot 5": "True",
-            "Spirit Temple Big Mirror Flying Pot 6": "True"
+            "Spirit Temple Big Mirror Flying Pot 6": "True",
+            "Spirit Temple Upmost Big Mirror Flying Pot 1": "True",
+            "Spirit Temple Upmost Big Mirror Flying Pot 2": "True",
+            "Spirit Temple Upmost Big Mirror Flying Pot 3": "True",
+            "Spirit Temple Upmost Big Mirror Flying Pot 4": "True"
         },
         "exits": {
             "Spirit Temple Before Boss": "

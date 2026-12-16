@@ -1,6 +1,6 @@
 use crate::bfevfl::flow::NONE;
-use crate::bfevfl::{Case, Cont, Event, Flow, Kind, Val};
-use crate::error::{Error as E, Res};
+use crate::bfevfl::{Case, Cont, Flow, Kind, Val};
+use crate::error::Res;
 
 pub const PREFIX: &str = "OOTRRFullWallet";
 pub const FILL: i32 = 1000;
@@ -32,15 +32,9 @@ fn kv(k: &str, v: Val) -> (String, Val) {
     (k.to_string(), v)
 }
 
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let at: u16 = u16::try_from(f.events.len()).ok().filter(|i| *i != NONE).ok_or(E::Format("full wallets: the flow has too many events"))?;
-    f.events.push(Event { name: format!("{PREFIX}{at}"), kind });
-    Ok(at)
-}
-
 fn act(f: &mut Flow, who: &str, what: &str, items: Vec<(String, Val)>, next: u16) -> Res<u16> {
     let (a, x): (u16, u16) = crate::start_state::slot(f, who, what)?;
-    push(f, Kind::Action { next, actor: a, act: x, params: Some(Cont { items }) })
+    f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: Some(Cont { items }) })
 }
 
 pub fn ours(f: &Flow, at: u16) -> bool {
@@ -67,7 +61,7 @@ pub fn asked(f: &mut Flow, names: &[String], hit: u16, miss: u16) -> Res<u16> {
     let mut at: u16 = miss;
     for n in names.iter().rev() {
         let c: Cont = Cont { items: vec![kv("GameDataName", Val::Str(NAME.to_string())), kv("Index", Val::Int(-1)), kv("Value", Val::Str(n.clone()))] };
-        at = push(f, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: hit }, Case { val: 1, ev: at }], params: Some(c) })?;
+        at = f.push_as(PREFIX, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: hit }, Case { val: 1, ev: at }], params: Some(c) })?;
     }
     Ok(at)
 }

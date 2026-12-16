@@ -692,6 +692,7 @@ pub fn doc_warnings_with(d: &Json, cls: &[Class], world_regions: Option<&BS<Stri
 
 pub fn write(p: &P, d: &Json) -> Res<String> {
     let text: String = format!("{}\n", d.pretty());
+    let _g: std::sync::MutexGuard<'static, ()> = crate::data_lock::hold();
     let name: String = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| POSITIONS.to_string());
     let tmp: PB = p.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
     fs::write(&tmp, text.as_bytes())?;
@@ -1037,6 +1038,16 @@ mod tests {
         let p: Paths = find(std::slice::from_ref(&deep)).unwrap();
         assert_eq!(p.positions, d.join("data").join(POSITIONS));
         assert!(!shown(&p.classes).contains(".."));
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_positions_write_waits_for_the_data_lock() {
+        let d: PB = tmp("lock");
+        let p: PB = d.join(POSITIONS);
+        let q: PB = p.clone();
+        let v: String = crate::data_lock::waits(move || write(&q, &empty())).unwrap();
+        assert_eq!(v, version(&fs::read_to_string(&p).unwrap()));
         fs::remove_dir_all(&d).unwrap();
     }
 }

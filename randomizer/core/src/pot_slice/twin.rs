@@ -84,8 +84,11 @@ impl Kind {
     }
 }
 
+/// The twin class of an actor. A pot or grass that grows back on every visit gets the twin of its
+/// plain class: the game's actor keeps growing back once the item is taken.
 pub fn kind_of(gyaml: &str) -> Option<&'static Kind> {
-    KINDS.iter().find(|k| k.from == gyaml)
+    let g: &str = crate::pot_slice::data::plain(gyaml);
+    KINDS.iter().find(|k| k.from == g)
 }
 
 /// The placement hash of the gold twin of the actor `h`. It depends on nothing but `h`, so the

@@ -1,5 +1,6 @@
 use super::floormaster_mini::{file, rename, repoint, stem};
-use crate::ainb::{audit, retitle, Ainb};
+use crate::custom_enemies::readback as rb;
+use crate::ainb::{retitle, Ainb};
 use crate::byml::{Byml as By, Node as Nd};
 pub use crate::custom_enemies::pack::{actor_file, actor_param, actor_param_with, pack_of, placed_of, rows, size_new, stage_with, tags, work, write_with, Base, Build, Made};
 use crate::error::{Error, Res};
@@ -109,16 +110,8 @@ pub fn outdoors(raw: &[u8], dst: &str) -> Res<Vec<u8>> {
         a.force_bool(*i, name, false)?;
     }
     retitle(&mut a, stem(dst));
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(Error::Msg(format!("tektites: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(Error::Format("tektites: the written graph does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("tektites: "), "; ")?;
+    rb::graph(&a, rb::Keep::Ins, Error::Format("tektites: the written graph does not read back"))
 }
 
 fn patch_brain_root(raw: &[u8], lb_dst: &str, br_dst: &str) -> Res<Vec<u8>> {
@@ -132,16 +125,8 @@ fn patch_brain_root(raw: &[u8], lb_dst: &str, br_dst: &str) -> Res<Vec<u8>> {
     }
     repoint(&mut a, file(GRAPHS[0]), file(lb_dst))?;
     retitle(&mut a, stem(br_dst));
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(Error::Msg(format!("tektites: brain root: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(Error::Format("tektites: the written brain root does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("tektites: brain root: "), "; ")?;
+    rb::graph(&a, rb::Keep::Ins, Error::Format("tektites: the written brain root does not read back"))
 }
 
 fn patch_action_asc(raw: &[u8], act_dst: &str) -> Res<Vec<u8>> {
@@ -247,6 +232,7 @@ pub fn write(rf: &mut Romfs, pk: &Pack, rst: &mut Option<Rst>, classes: &[&str])
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ainb::audit;
     use crate::byml::{Byml, Node};
     use crate::difficulty::extras::EXT;
     use crate::pickup_pack::rows::{self, ACTOR_INFO, GAME_ACTOR_INFO};

@@ -1,9 +1,11 @@
 use std::collections::HashMap as Map;
 
 use super::floormaster_mini::stem;
+use crate::custom_enemies::readback as rb;
 use crate::ainb::build::Spec;
-use crate::ainb::{audit, retitle, Ainb};
+use crate::ainb::{retitle, Ainb};
 use crate::byml::{Byml, Node as Nd};
+use crate::custom_enemies::anchors;
 use crate::custom_enemies::pack::{self as pk, Made};
 use crate::difficulty::ambush::{self as am, vec3 as v3};
 use crate::enemy_rando::plan::{Add, Pick};
@@ -44,8 +46,6 @@ const FORCE_POS: &str = "ExecuteActorForceSetPos";
 const OR_QUERY: &str = "QueryLogicalDisjunction";
 const DUMMY: &str = "ExecuteGenericDummyAction";
 const SYMMETRY_PLUG: &str = "PointSymmetryMoving";
-const EXT: &str = ".bcett.byml.zs";
-const BANC: &str = "Banc/";
 const LINKED_MASK: u32 = 0x3fff_ffff;
 const HOME_VALID_PLUG: i16 = 1;
 const BOOL_INSZ: usize = 16;
@@ -187,16 +187,8 @@ pub fn patch_brain(raw: &[u8]) -> Res<(Vec<u8>, bool)> {
     let gate: usize = a.add_node(&gate_spec)?;
     a.params[par].plugs[slot].a = gate as u32;
     retitle(&mut a, stem(BRAIN_NEW));
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("enemy fix anubis: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins || back.outs != a.outs || back.qids != a.qids {
-        return Err(E::Format("enemy fix anubis: patched brain does not read back"));
-    }
-    Ok((out, true))
+    rb::sound(&a, format_args!("enemy fix anubis: "), "; ")?;
+    Ok((rb::graph(&a, rb::Keep::Links, E::Format("enemy fix anubis: patched brain does not read back"))?, true))
 }
 
 fn patch_ai_info(raw: &[u8]) -> Res<Vec<u8>> {
@@ -286,26 +278,12 @@ fn patch_banc(rf: &mut Romfs, o: &mut Out) -> Res<bool> {
     Ok(true)
 }
 
-fn attach_banc(rf: &mut Romfs, active: bool, outs: &mut Vec<Out>) -> Res<()> {
-    if !active {
-        return Ok(());
-    }
-    for o in outs.iter_mut() {
-        if o.path.starts_with(BANC) && o.path.ends_with(EXT) {
-            patch_banc(rf, o)?;
-        }
-    }
-    Ok(())
-}
-
 pub fn attach_banc_forced(rf: &mut Romfs, picks: &[Pick], forced: &[En], outs: &mut Vec<Out>) -> Res<()> {
-    let active: bool = picks.iter().any(|p: &Pick| p.to == KIND) || forced.iter().any(|e: &En| e.kind == KIND);
-    attach_banc(rf, active, outs)
+    anchors::attach_forced(rf, KIND, picks, forced, outs, patch_banc)
 }
 
 pub fn attach_banc_extras(rf: &mut Romfs, adds: &[&Add], outs: &mut Vec<Out>) -> Res<()> {
-    let active: bool = adds.iter().any(|a: &&Add| a.kind == KIND);
-    attach_banc(rf, active, outs)
+    anchors::attach_extras(rf, KIND, adds, outs, patch_banc)
 }
 
 #[cfg(test)]
@@ -313,6 +291,8 @@ mod tests {
     use std::path::PathBuf as PB;
 
     use super::*;
+    use crate::difficulty::extras::EXT;
+    use crate::ainb::audit;
     use crate::enemy_rando::data::{self as ed, Age, Placement, Scope, Source as Src};
     use crate::enemy_rando::write as ew;
     use crate::enemy_rando::swap_plando::parse as pe;

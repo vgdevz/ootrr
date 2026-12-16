@@ -1,9 +1,9 @@
+use crate::bfevfl::idx;
 use std::collections::{BTreeMap as BM, BTreeSet as BS};
-use std::fs;
 use std::path::Path as P;
 
 use crate::bfevfl::flow::NONE;
-use crate::bfevfl::{Bf, Event, Flow, Kind, Val};
+use crate::bfevfl::{Bf, Flow, Kind, Val};
 use crate::error::{Error as E, Res};
 use crate::romfs::Romfs;
 use crate::staging::Out;
@@ -43,16 +43,6 @@ fn text<'a>(f: &'a Flow, i: usize, k: &str) -> Option<&'a str> {
         Val::Str(s) => Some(s.as_str()),
         _ => None,
     }
-}
-
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).ok().filter(|x| *x != NONE).ok_or(E::Format("item reveal: the flow has too many events"))
-}
-
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
-    Ok(i)
 }
 
 pub fn scaled(x: i32) -> i32 {
@@ -127,8 +117,8 @@ pub fn camera_aside(f: &mut Flow) -> Res<usize> {
         }
     }
     for (c, w) in &sites {
-        let j: u16 = push(f, Kind::Join { next: NONE })?;
-        let k: u16 = push(f, Kind::Fork { join: j, forks: vec![*c, *w] })?;
+        let j: u16 = f.push_as(PREFIX, Kind::Join { next: NONE })?;
+        let k: u16 = f.push_as(PREFIX, Kind::Fork { join: j, forks: vec![*c, *w] })?;
         let m: BM<u16, u16> = BM::from([(*c, k)]);
         for (x, e) in f.events.iter_mut().enumerate() {
             if x != usize::from(k) {
@@ -164,12 +154,13 @@ pub fn patch_chest(b: &mut Bf) -> Res<()> {
 }
 
 pub fn stage_chest(rf: &mut Romfs, work: &P) -> Res<Out> {
-    let staged = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(work.to_path_buf(), |a, s| a.join(s))).ok() };
     let p: String = format!("Event/EventFlow/{CHEST_FLOW}.bfevfl.zs");
-    crate::qol::edit_zs(rf, &staged, &p, |raw| {
-        let mut b: Bf = Bf::parse(raw)?;
-        patch_chest(&mut b)?;
-        b.write()
+    crate::staging::with_staged(work, |staged| {
+        crate::qol::edit_zs(rf, staged, &p, |raw| {
+            let mut b: Bf = Bf::parse(raw)?;
+            patch_chest(&mut b)?;
+            b.write()
+        })
     })
 }
 
@@ -190,15 +181,6 @@ mod tests {
         Bf::parse(&rf.read_zs(&format!("Event/EventFlow/{name}.bfevfl.zs")).unwrap()).unwrap()
     }
 
-    fn targets(k: &Kind) -> Vec<u16> {
-        match k {
-            Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => vec![*next],
-            Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-            Kind::Fork { join, forks } => forks.iter().copied().chain([*join]).collect(),
-            Kind::Label { .. } => Vec::new(),
-        }
-    }
-
     fn reach(f: &Flow, from: u16, skip: &dyn Fn(usize) -> bool) -> BS<usize> {
         let mut seen: BS<usize> = BS::new();
         let mut todo: Vec<u16> = vec![from];
@@ -207,7 +189,7 @@ mod tests {
             if i >= f.events.len() || skip(i) || !seen.insert(i) {
                 continue;
             }
-            todo.extend(targets(&f.events[i].kind));
+            todo.extend(f.events[i].kind.nexts());
         }
         seen
     }

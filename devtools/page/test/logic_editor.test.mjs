@@ -145,6 +145,7 @@ function loadEditor(extra) {
     ["le-preview", "span"],
     ["le-pat", "input"],
     ["le-start", "input"],
+    ["le-apply-name", "button"],
     ["le-batch-area", "input"],
     ["le-apply-area", "button"],
     ["le-rename-area-btn", "button"],
@@ -395,9 +396,9 @@ test("Verify snapshots payload before await, updates live counter without map re
   assert.equal(dom.els.get("map-ver-cnt").textContent, "Verified: 3 / 3");
   assert.equal(dom.els.get("toast").textContent, "All checks on ShadowTemple_Adult verified");
   assert.deepEqual(posts, [
-    { edits: [{ file: "pots_catalog.json", idx: 0, verified: true }] },
-    { edits: [{ file: "pots_catalog.json", idx: 2, verified: true }] },
-    { edits: [{ file: "pots_catalog.json", idx: 1, verified: true }] }
+    { edits: [{ file: "pots_catalog.json", idx: 0, was: "Pot A", verified: true }] },
+    { edits: [{ file: "pots_catalog.json", idx: 2, was: "Pot Near", verified: true }] },
+    { edits: [{ file: "pots_catalog.json", idx: 1, was: "Pot Far", verified: true }] }
   ]);
 });
 
@@ -504,8 +505,8 @@ test("Batch Set Area, Rename Area Everywhere, and Dangling Rename banner", async
     url: "/api/editor/apply",
     body: {
       edits: [
-        { file: "locations.json", idx: 0, area: "Zora's River" },
-        { file: "pots_catalog.json", idx: 4, area: "Zora's River" }
+        { file: "locations.json", idx: 0, was: "ZR Spot 1", area: "Zora's River" },
+        { file: "pots_catalog.json", idx: 4, was: "ZR Spot 2", area: "Zora's River" }
       ]
     }
   });
@@ -524,4 +525,296 @@ test("Batch Set Area, Rename Area Everywhere, and Dangling Rename banner", async
     url: "/api/editor/rename-area",
     body: { from: "Zoras River", to: "Zora's River" }
   });
+});
+
+test("Batch Rename sends cascade:true and shows Archipelago note in banner", async () => {
+  const calls = [];
+  const initialRows = [
+    { file: "pots_remake.json", idx: 0, name: "KF Remake Pot 1", area: "Kokiri Forest", kind: "pot", hashes: ["1"], verified: false, status: "unverified" }
+  ];
+  const { dom, LE } = loadEditor({
+    fetch: async (url, opts) => {
+      calls.push({ url, body: opts && opts.body ? JSON.parse(opts.body) : null });
+      if (url === "/api/editor/apply") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            updated: 1,
+            files: ["pots_remake.json", "pots_remake_scan.json"],
+            dangling_refs: [],
+            ap_notice: "Renamed 1 location: Archipelago derives location IDs from names (stable_id), so rebuild ootrr.apworld and update any AP trackers or plando YAMLs using the old name."
+          })
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({ rows: initialRows, files: ["pots_remake.json"] }) };
+    }
+  });
+
+  LE._state.E.rows = initialRows;
+  LE._state.E.loaded = true;
+  LE._state.E.selected.add("pots_remake.json#0");
+
+  dom.els.get("le-pat").value = "KF House Remake Pot";
+  dom.els.get("le-start").value = "1";
+  dom.els.get("le-apply-name").dispatch("click");
+  await new Promise(r => setTimeout(r, 0));
+
+  assert.deepEqual(calls[0], {
+    url: "/api/editor/apply",
+    body: {
+      edits: [{ file: "pots_remake.json", idx: 0, was: "KF Remake Pot 1", name: "KF House Remake Pot 1" }],
+      cascade: true
+    }
+  });
+
+  const banner = dom.els.get("le-dangling-banner");
+  assert.equal(banner.style.display, "flex");
+  const bannerText = banner.children.map(c => c.textContent).join(" ");
+  assert.ok(bannerText.includes("Archipelago note:"));
+  assert.ok(bannerText.includes("stable_id"));
+});
+
+test("A batch edit refused as stale (409) tells the user to reload and shows the rows now on disk", async () => {
+  const calls = [];
+  const loaded = [
+    { file: "locations.json", idx: 0, name: "Pot A", area: "Kokiri Forest", kind: "pot", hashes: ["1"], verified: false, status: "unverified" },
+    { file: "locations.json", idx: 1, name: "Pot B", area: "Kokiri Forest", kind: "pot", hashes: ["2"], verified: false, status: "unverified" }
+  ];
+  const onDisk = [
+    { file: "locations.json", idx: 0, name: "Pot New", area: "Kokiri Forest", kind: "pot", hashes: ["3"], verified: false, status: "unverified" },
+    { file: "locations.json", idx: 1, name: "Pot A", area: "Kokiri Forest", kind: "pot", hashes: ["1"], verified: false, status: "unverified" },
+    { file: "locations.json", idx: 2, name: "Pot B", area: "Kokiri Forest", kind: "pot", hashes: ["2"], verified: false, status: "unverified" }
+  ];
+  const refusal = "locations.json changed on disk since this page read it: row 1 is now 'Pot A', not 'Pot B'. Nothing was saved, reload the page and make the edit again";
+  const { dom, LE } = loadEditor({
+    fetch: async (url, opts) => {
+      calls.push({ url, body: opts && opts.body ? JSON.parse(opts.body) : null });
+      if (url === "/api/editor/apply") return { ok: false, status: 409, json: async () => ({ error: refusal }) };
+      return { ok: true, status: 200, json: async () => ({ rows: onDisk, files: ["locations.json"] }) };
+    }
+  });
+  LE._state.E.rows = loaded;
+  LE._state.E.loaded = true;
+  LE._state.E.selected.add("locations.json#1");
+
+  dom.els.get("le-batch-area").value = "Lost Woods";
+  dom.els.get("le-apply-area").dispatch("click");
+  await new Promise(r => setTimeout(r, 0));
+  await new Promise(r => setTimeout(r, 0));
+
+  assert.deepEqual(calls[0], {
+    url: "/api/editor/apply",
+    body: { edits: [{ file: "locations.json", idx: 1, was: "Pot B", area: "Lost Woods" }] }
+  });
+  assert.equal(dom.els.get("le-status").textContent, "Save failed: " + refusal);
+  assert.equal(calls.filter(c => c.url === "/api/editor/catalog").length, 1);
+  assert.deepEqual(LE._state.E.rows.map(r => r.name), ["Pot New", "Pot A", "Pot B"]);
+});
+
+test("A verify refused as stale (409) changes no row, asks for a reload and marks the catalog as not loaded", async () => {
+  const posts = [];
+  const rows = [
+    { file: "locations.json", idx: 0, name: "Check 1", hashes: ["501"], verified: false, retired: false, ev: [], grade: "", conf: "forced", status: "forced" }
+  ];
+  const { LE } = loadEditor({
+    fetch: async (url, opts) => {
+      if (url === "/api/editor/apply") {
+        posts.push(JSON.parse(opts.body));
+        return { ok: false, status: 409, json: async () => ({ error: "row 0 moved" }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ rows, files: ["locations.json"] }) };
+    }
+  });
+  LE._state.E.rows = rows;
+  LE._state.E.loaded = true;
+
+  const res = await LE.verifyCatalogRow(rows[0], true, false);
+  assert.deepEqual(posts, [{ edits: [{ file: "locations.json", idx: 0, was: "Check 1", verified: true }] }]);
+  assert.equal(res.ok, false);
+  assert.equal(res.error, "row 0 moved. The data files changed on disk, reload the page and make the edit again");
+  assert.equal(rows[0].verified, false);
+  assert.equal(LE._state.E.loaded, false);
+  assert.equal(LE._state.MV.statusMsg, "Verify failed: " + res.error);
+});
+
+test("An edit refused for another reason keeps its message and the loaded catalog", async () => {
+  const rows = [
+    { file: "locations.json", idx: 0, name: "Check 1", hashes: ["501"], verified: false, retired: false, ev: [], grade: "", conf: "forced", status: "forced" }
+  ];
+  const { LE } = loadEditor({
+    fetch: async url => {
+      if (url === "/api/editor/apply") return { ok: false, status: 422, json: async () => ({ error: "locations.json already has a location named 'X'" }) };
+      return { ok: true, status: 200, json: async () => ({ rows, files: ["locations.json"] }) };
+    }
+  });
+  LE._state.E.rows = rows;
+  LE._state.E.loaded = true;
+  const res = await LE.verifyCatalogRow(rows[0], true, false);
+  assert.equal(res.error, "locations.json already has a location named 'X'");
+  assert.equal(LE._state.E.loaded, true);
+});
+
+test("Region picker filters World regions and buildEditForm preserves was, syncs World logic, and opens Logic Window", async () => {
+  const openedTargets = [];
+  const { dom, LE } = loadEditor({
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        regions: [
+          { file: "logic/World/Overworld/Kokiri Forest.json", region: "Kokiri Forest", scene: "Kokiri Forest", dungeon: "" },
+          { file: "logic/World/Overworld/Lost Woods.json", region: "Lost Woods", scene: "Lost Woods", dungeon: "" }
+        ]
+      })
+    })
+  });
+  dom.window.LogicWindow = { openFor: t => openedTargets.push(t) };
+  LE._state.E.regions = [
+    { file: "logic/World/Overworld/Kokiri Forest.json", name: "Kokiri Forest", scene: "Kokiri Forest", dungeon: "" },
+    { file: "logic/World/Overworld/Lost Woods.json", name: "Lost Woods", scene: "Lost Woods", dungeon: "" }
+  ];
+
+  const picker = LE.helpers.buildRegionPicker("logic/World/Overworld/Kokiri Forest.json", "Kokiri Forest");
+  assert.equal(picker.getValue().region, "Kokiri Forest");
+  picker.filterInp.value = "lost";
+  picker.filterInp.dispatch("input");
+  const texts = picker.sel.children.map(o => o.textContent);
+  assert.ok(texts.some(t => t.includes("Lost Woods")));
+  assert.ok(!texts.some(t => t === "Kokiri Forest (Overworld/Kokiri Forest.json)"));
+
+  const row = {
+    file: "locations.json",
+    idx: 3,
+    name: "KF House Pot 1",
+    area: "Kokiri Forest",
+    kind: "pot",
+    conf: "forced",
+    grade: "",
+    verified: false,
+    vanilla: "Rupee (1)",
+    vanilla_json: "Rupee (1)",
+    item: "Obj_Rupee_Green",
+    logic_file: "logic/World/Overworld/Kokiri Forest.json",
+    logic_region: "Kokiri Forest",
+    logic_rule: "is_child"
+  };
+  const form = LE.helpers.buildEditForm(row);
+  const collected = form.collect();
+  assert.equal(collected.was, "KF House Pot 1");
+  assert.equal(collected.sync_logic, true);
+  assert.equal(collected.sync_vanilla, true);
+  assert.equal(collected.region, "Kokiri Forest");
+  assert.equal(collected.rule, "is_child");
+
+  const stack = [...form.nodes];
+  let lwBtn = null;
+  let rmChk = null;
+  while (stack.length) {
+    const n = stack.shift();
+    if (!n || typeof n !== "object") continue;
+    if (n.tagName === "BUTTON" && n.textContent === "Open Logic Window") lwBtn = n;
+    if (n.tagName === "LABEL" && (n.children || []).some(c => typeof c === "object" && c.textContent === "Remove logic entry")) {
+      rmChk = n.children.find(c => typeof c === "object" && c.tagName === "INPUT");
+    }
+    if (n.children) stack.push(...n.children);
+  }
+  assert.ok(lwBtn);
+  lwBtn.dispatch("click");
+  assert.deepEqual(JSON.parse(JSON.stringify(openedTargets)), [{ kind: "location", id: "KF House Pot 1", label: "KF House Pot 1", region: "Kokiri Forest" }]);
+
+  assert.ok(rmChk);
+  rmChk.checked = true;
+  rmChk.dispatch("change");
+  assert.equal(form.collect().remove_logic, true);
+});
+
+test("buildCreatePanel validates remake required fields and syncs World logic with was on remove_from", async () => {
+  const posts = [];
+  const { LE } = loadEditor({
+    fetch: async (url, opts) => {
+      if (url === "/api/editor/create") {
+        posts.push(JSON.parse(opts.body));
+        return { ok: true, status: 200, json: async () => ({ file: "locations.json", idx: 1, name: "KF New Pot", files: ["locations.json", "logic/World/Overworld/Kokiri Forest.json"] }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ rows: [], files: ["locations.json"] }) };
+    }
+  });
+  LE._state.E.regions = [
+    { file: "logic/World/Overworld/Kokiri Forest.json", name: "Kokiri Forest", scene: "Kokiri Forest", dungeon: "" }
+  ];
+
+  const panel = LE.helpers.buildCreatePanel({
+    actors: [{ map: "KokiriForest_Child", area: "Kokiri Forest", gyaml: "Obj_Pot_01", hash: "777", file: "Banc/KokiriForest/KokiriForest_Child_Dynamic.bcett.byml.zs", catalog: [{ file: "locations.json", idx: 0, name: "Old Pot" }] }],
+    area: "Kokiri Forest"
+  });
+
+  const walk = root => {
+    const out = [];
+    const st = [root];
+    while (st.length) {
+      const x = st.shift();
+      if (!x || typeof x !== "object") continue;
+      out.push(x);
+      if (x.children) st.push(...x.children);
+    }
+    return out;
+  };
+
+  const all = walk(panel);
+  const selects = all.filter(n => n.tagName === "SELECT");
+  const inputs = all.filter(n => n.tagName === "INPUT");
+  const textareas = all.filter(n => n.tagName === "TEXTAREA");
+  const buttons = all.filter(n => n.tagName === "BUTTON");
+
+  const fFile = selects[0];
+  const createBtn = buttons.find(b => b.textContent === "Create Location Entry");
+  assert.equal(createBtn.disabled, false);
+
+  fFile.value = "pots_remake.json";
+  fFile.dispatch("change");
+  const regInp = inputs.find(i => i.placeholder && i.placeholder.includes("Required logic region"));
+  assert.ok(regInp);
+  regInp.value = "";
+  regInp.dispatch("input");
+  assert.equal(createBtn.disabled, true);
+
+  fFile.value = "locations.json";
+  fFile.dispatch("change");
+  assert.equal(createBtn.disabled, false);
+
+  const afterAll = walk(panel);
+  const afterInputs = afterAll.filter(n => n.tagName === "INPUT");
+  const afterTextareas = afterAll.filter(n => n.tagName === "TEXTAREA");
+  const nameInp = afterInputs[0];
+  nameInp.value = "KF New Pot";
+  afterTextareas[0].value = "is_child";
+  const rmChk = afterInputs.find(i => i.parentNode && i.parentNode.className === "cross-rm-row");
+  assert.ok(rmChk);
+  rmChk.checked = true;
+
+  createBtn.dispatch("click");
+  await new Promise(r => setTimeout(r, 0));
+
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].sync_logic, true);
+  assert.equal(posts[0].sync_vanilla, true);
+  assert.deepEqual(posts[0].remove_from, [{ idx: 0, was: "Old Pot", hash: "777" }]);
+  assert.equal(posts[0].logic.region, "Kokiri Forest");
+  assert.equal(posts[0].logic.rule, "is_child");
+});
+
+test("onLogicWinSaved invalidates cached catalog and refreshes active map actors", async () => {
+  let refreshed = 0;
+  const { dom, LE } = loadEditor({
+    fetch: async () => ({ ok: true, status: 200, json: async () => ({ rows: [], files: [] }) })
+  });
+  LE._state.E.loaded = true;
+  dom.window.mapview = {
+    S: { map: { name: "KokiriForest_Child" }, rows: [] },
+    async refreshMapActors() { refreshed += 1; }
+  };
+  await LE.onLogicWinSaved({ file: "World/Overworld/Kokiri Forest.json" });
+  assert.equal(LE._state.E.loaded, false);
+  assert.equal(refreshed, 1);
 });

@@ -13,25 +13,34 @@ use crate::zs;
 
 pub const BOMB_PACK: &str = "Pack/Actor/Item_Bomb.pack.zs";
 pub const BOMB_GRAPH: &str = "AI/Item_Bomb.root.ainb";
+pub const FLOWER_GRAPH: &str = "AI/Obj_BombFlower_Fruit.root.ainb";
 pub const BOMB_COPIES: [&str; 4] = ["Pack/Actor/Npc_Hylia_ImperialSoldier_Bomb.pack.zs", "Pack/Actor/Obj_BombFlower_A_01.pack.zs", "Pack/Actor/Obj_BombFlower_A_04.pack.zs", "Pack/Actor/Obj_BombFlower_Fruit_For_Break_Obj_DeathMtTrail_BrokenRock_A_01.pack.zs"];
 pub const CHU_PACK: &str = "Pack/Actor/Item_Bombchu.pack.zs";
 pub const CHU_GRAPH: &str = "AI/Item_Bombchu_Remake.root.ainb";
 pub const STICK_PACK: &str = "Pack/Actor/Weapon_DekuStick.pack.zs";
 pub const STICK_GRAPH: &str = "AI/Weapon_DekuStick.root.ainb";
 pub const DEATH: &str = "OneShotDeathRequestDeath";
+pub const SET_FRAME: &str = "ExecuteASSetAndSetFrame";
+pub const AS_PLAY: &str = "ExecuteASPlay";
+pub const BLINK_CMD: &str = "Bomb_Blink";
+pub const CHU_PARTIAL: &str = "Material";
 pub const STICK_TERROR: &str = "ExecutePerceptionAdvancedEmitTerror";
 pub const CHU_ROOT: &str = "ExecuteBombchuScheduler";
 pub const DEATH_REASON: i32 = 10;
 pub const FPS: f32 = 60.0;
 pub const FLOOR: f32 = 60.0;
+pub const WARN_FRAMES: f32 = 60.0;
 pub const BOMB_FRAMES: f32 = 240.0;
+pub const BOMB_WARN_FRAME: f32 = BOMB_FRAMES - WARN_FRAMES;
 pub const CHU_FLOOR: f32 = 210.0;
 pub const CHU_FRAMES: f32 = 315.0;
+pub const CHU_PLAY_RATE: f32 = CHU_FLOOR / CHU_FRAMES;
+pub const CHU_WARN_FRAME: f32 = CHU_FLOOR - WARN_FRAMES * CHU_PLAY_RATE;
 pub const STICK_FLOOR: f32 = 600.0;
 pub const STICK_FRAMES: f32 = 1440.0;
 pub const HEAP_EXTRA: i32 = 0x1000;
 pub const LABEL: &str = "random fuses";
-pub const NOTE: &str = "Each bomb, Bombchu and Deku Stick you light gets its own random fuse. A bomb blows up after 1 to 4 seconds instead of 4, a Bombchu after 3.5 to 5.25 seconds (never shorter than normal, so the Bombchu Bowling alley stays playable), and a lit Deku Stick burns for 10 to 24 seconds before it goes out (a stick that burned for only 1 second could not carry a flame to a torch). Bomb flowers are unchanged. Experimental, untested in the game.";
+pub const NOTE: &str = "Each bomb, bomb flower, Bombchu and Deku Stick you light gets its own random fuse. Bombs and bomb flowers blow up after 1 to 4 seconds instead of 4, Bombchus after 3.5 to 5.25 seconds (never shorter than normal, so the Bombchu Bowling alley stays playable), and lit Deku Sticks burn for 10 to 24 seconds before going out. Bombs, bomb flowers and Bombchus jump to their rapid-pulse warning about a second before exploding.";
 
 pub fn packs() -> [(&'static str, &'static str); 3] {
     [(BOMB_PACK, BOMB_GRAPH), (CHU_PACK, CHU_GRAPH), (STICK_PACK, STICK_GRAPH)]
@@ -56,6 +65,34 @@ fn timer(a: &mut Ainb, tag: &str, floor: f32, top: f32, finish: usize) -> Res<us
 
 fn death(a: &mut Ainb, tag: &str) -> Res<usize> {
     a.add_node(&Spec::node(DEATH, &format!("{tag} death")).prop(1, "ExecuteEveryFrame", flag(false)).constant(0, "DeathReson", DEATH_REASON.to_le_bytes().to_vec()))
+}
+
+fn blink_jump(a: &mut Ainb, tag: &str, floor: f32, top: f32, warn_frame: f32, partial: &str) -> Res<usize> {
+    let cmd_off: u32 = a.pool.add(BLINK_CMD);
+    let part_off: u32 = a.pool.add(partial);
+    let set: usize = a.add_node(
+        &Spec::node(SET_FRAME, &format!("{tag} blink"))
+            .constant(2, "SetFrame", warn_frame.to_le_bytes().to_vec())
+            .constant(3, "ASCommand", cmd_off.to_le_bytes().to_vec())
+            .constant(3, "Partial", part_off.to_le_bytes().to_vec()),
+    )?;
+    let done: usize = a.add_node(&Spec::node(IDLE, &format!("{tag} done")))?;
+    let pulse: usize = a.add_node(
+        &Spec::node(TIMER, &format!("{tag} pulse"))
+            .prop(1, "IsCountUpdateOnReset", flag(false))
+            .prop(1, "IsLoop", flag(false))
+            .prop(1, "NoChangeWhenChildIsBusy", flag(false))
+            .prop(1, "SelectChildOnEnterOnly", flag(false))
+            .prop(2, "CountFrames", 1.0f32.to_le_bytes().to_vec())
+            .prop(2, "RandomAddCountFrames", 0.0f32.to_le_bytes().to_vec())
+            .spare(2, "CurrentFrame")
+            .spare(2, "FinishFrame")
+            .kid(set, "NotFinish")
+            .kid(done, "Finish"),
+    )?;
+    let wait_floor: f32 = (floor - WARN_FRAMES).max(0.0);
+    let wait_top: f32 = (top - WARN_FRAMES).max(wait_floor);
+    timer(a, tag, wait_floor, wait_top, pulse)
 }
 
 fn sole(a: &Ainb, name: &str, what: &str) -> Res<usize> {
@@ -103,10 +140,24 @@ pub fn bomb(raw: &[u8]) -> Res<Vec<u8>> {
     }
     let site: usize = sole(&a, DEATH, "bomb")?;
     let parent: usize = parallel_above(&a, site, 3, "bomb")?;
-    let kill: usize = death(&mut a, "ootrr bomb")?;
-    let top: usize = timer(&mut a, "ootrr bomb", FLOOR, BOMB_FRAMES, kill)?;
+    let top: usize = blink_jump(&mut a, "ootrr bomb", FLOOR, BOMB_FRAMES, BOMB_WARN_FRAME, "")?;
     into_parallel(&mut a, parent, top)?;
     checked(a, "bomb")
+}
+
+pub fn flower(raw: &[u8]) -> Res<Vec<u8>> {
+    let mut a: Ainb = Ainb::parse(raw)?;
+    if !a.find_els(TIMER).is_empty() {
+        return Err(Error::Msg(format!("{LABEL}: the bomb flower graph is already patched")));
+    }
+    let blink: Vec<usize> = a.find_els(AS_PLAY).into_iter().filter(|&i| a.prop_str(i, "ASCommand") == Some(BLINK_CMD)).collect();
+    let [site] = blink.as_slice() else {
+        return Err(Error::Msg(format!("{LABEL}: the bomb flower graph has {} {BLINK_CMD} nodes, not one", blink.len())));
+    };
+    let parent: usize = parallel_above(&a, *site, 2, "bomb flower")?;
+    let top: usize = blink_jump(&mut a, "ootrr flower", FLOOR, BOMB_FRAMES, BOMB_WARN_FRAME, "")?;
+    into_parallel(&mut a, parent, top)?;
+    checked(a, "bomb flower")
 }
 
 pub fn chu(raw: &[u8]) -> Res<Vec<u8>> {
@@ -118,8 +169,14 @@ pub fn chu(raw: &[u8]) -> Res<Vec<u8>> {
     if a.el_type(top_root) != PARALLEL || !a.find_els(CHU_ROOT).iter().all(|i| a.parent_of(*i).is_ok_and(|p| p.0 == top_root)) {
         return Err(Error::Msg(format!("{LABEL}: the Bombchu graph no longer starts with a parallel that holds its scheduler")));
     }
-    let kill: usize = death(&mut a, "ootrr chu")?;
-    let top: usize = timer(&mut a, "ootrr chu", CHU_FLOOR, CHU_FRAMES, kill)?;
+    let blinks: Vec<usize> = a.find_els(AS_PLAY).into_iter().filter(|&i| a.prop_str(i, "ASCommand") == Some(BLINK_CMD)).collect();
+    if blinks.is_empty() {
+        return Err(Error::Msg(format!("{LABEL}: the Bombchu graph has no {BLINK_CMD} play nodes")));
+    }
+    for i in blinks {
+        a.set_prop_f32(i, "PlayRate", CHU_PLAY_RATE)?;
+    }
+    let top: usize = blink_jump(&mut a, "ootrr chu", CHU_FLOOR, CHU_FRAMES, CHU_WARN_FRAME, CHU_PARTIAL)?;
     into_parallel(&mut a, top_root, top)?;
     checked(a, "Bombchu")
 }
@@ -174,6 +231,10 @@ pub fn stage(rf: &mut Romfs, have: Have) -> Res<Vec<Out>> {
         if sarc::get(&es, BOMB_GRAPH).is_none() || !sarc::set(&mut es, BOMB_GRAPH, bomb.clone()) {
             return Err(Error::Msg(format!("{LABEL}: {pack} has no copy of the bomb graph, the game files may have changed")));
         }
+        if let Some(fe) = sarc::get(&es, FLOWER_GRAPH) {
+            let fg: Vec<u8> = flower(&fe.data)?;
+            sarc::set(&mut es, FLOWER_GRAPH, fg);
+        }
         let out: Vec<u8> = sarc::write(&es)?;
         outs.push(Out { path: pack.to_string(), old: raw.len(), new: out.len(), z: zs::compress_raw(&out, zs::dict_of(&z))? });
     }
@@ -215,6 +276,7 @@ mod tests {
     #[test]
     fn garbage_is_refused() {
         assert!(bomb(b"nope").is_err());
+        assert!(flower(b"nope").is_err());
         assert!(chu(b"nope").is_err());
         assert!(stick(b"nope").is_err());
         assert!(edit_pack(b"nope").is_err());
@@ -233,8 +295,9 @@ mod tests {
         }).collect();
         let outs: Vec<Out> = stage(&mut rf, &|_| None).unwrap();
         assert_eq!(outs.len(), 4 + BOMB_COPIES.len());
-        let added: [usize; 3] = [3, 3, 3];
-        let spans: [(f32, f32); 3] = [(FLOOR, BOMB_FRAMES), (CHU_FLOOR, CHU_FRAMES), (STICK_FLOOR, STICK_FRAMES)];
+        let added: [usize; 3] = [5, 5, 3];
+        let timers: [usize; 3] = [2, 2, 1];
+        let spans: [(f32, f32); 3] = [(0.0, BOMB_FRAMES - FLOOR), (CHU_FLOOR - WARN_FRAMES, CHU_FRAMES - CHU_FLOOR), (STICK_FLOOR, STICK_FRAMES - STICK_FLOOR)];
         for (i, (pack, name)) in packs().iter().enumerate() {
             let o: &Out = outs.iter().find(|o| o.path == *pack).unwrap();
             assert!(o.new > o.old);
@@ -242,17 +305,21 @@ mod tests {
             assert!(audit(&a).is_empty());
             let t: String = show(&a);
             assert!(t.contains(&format!("prop f32 CountFrames = {}", spans[i].0)), "{t}");
-            assert!(t.contains(&format!("prop f32 RandomAddCountFrames = {}", spans[i].1 - spans[i].0)), "{t}");
-            assert_eq!(a.find_els(TIMER).len(), 1);
+            assert!(t.contains(&format!("prop f32 RandomAddCountFrames = {}", spans[i].1)), "{t}");
+            assert_eq!(a.find_els(TIMER).len(), timers[i]);
             assert_eq!(a.els.len(), before[i].els.len() + added[i]);
         }
         let bomb_a: Ainb = graph_of(&mut rf, &outs[0].z, BOMB_GRAPH);
-        assert_eq!(bomb_a.find_els(DEATH).len(), 2);
-        assert!(show(&bomb_a).matches("DeathReson = 10").count() >= 2);
+        assert_eq!(bomb_a.find_els(SET_FRAME).len(), 2);
+        assert!(show(&bomb_a).contains(&format!("in f32 SetFrame = {BOMB_WARN_FRAME}")));
         let chu_a: Ainb = graph_of(&mut rf, &outs[1].z, CHU_GRAPH);
         let r: usize = root(&chu_a).unwrap();
         assert_eq!(chu_a.el_type(r), PARALLEL);
         assert_eq!(chu_a.find_els(CHU_ROOT).len(), 1);
+        assert_eq!(chu_a.find_els(SET_FRAME).len(), 1);
+        for i in chu_a.find_els(AS_PLAY).into_iter().filter(|&i| chu_a.prop_str(i, "ASCommand") == Some(BLINK_CMD)) {
+            assert!((chu_a.prop_f32(i, "PlayRate").unwrap() - CHU_PLAY_RATE).abs() < 1e-5);
+        }
         assert_eq!(root(&before[1]), Some(r));
         assert!(show(&graph_of(&mut rf, &outs[2].z, STICK_GRAPH)).contains("DeathReson = 10"));
         let patched: Vec<u8> = bomb(&before_raw(&mut rf)).unwrap();
@@ -304,7 +371,18 @@ mod tests {
             let was: Vec<Entry> = sarc::parse(&rf.read_zs(p).unwrap()).unwrap();
             assert_eq!(sarc::get(&now, BOMB_GRAPH).unwrap().data, ours, "{p}");
             let changed: Vec<&str> = now.iter().filter(|e| sarc::get(&was, &e.name).is_none_or(|w| w.data != e.data)).map(|e| e.name.as_str()).collect();
-            assert_eq!(changed, vec![BOMB_GRAPH], "{p}");
+            let mut want_changed: Vec<&str> = vec![BOMB_GRAPH];
+            if sarc::get(&was, FLOWER_GRAPH).is_some() {
+                want_changed.push(FLOWER_GRAPH);
+                let fa: Ainb = Ainb::parse(&sarc::get(&now, FLOWER_GRAPH).unwrap().data).unwrap();
+                assert!(audit(&fa).is_empty());
+                assert_eq!(fa.find_els(TIMER).len(), 2);
+                assert!(show(&fa).contains(&format!("in f32 SetFrame = {BOMB_WARN_FRAME}")));
+            }
+            want_changed.sort();
+            let mut got_changed: Vec<&str> = changed;
+            got_changed.sort();
+            assert_eq!(got_changed, want_changed, "{p}");
             for a in now.iter().filter(|e| e.name.starts_with("Actor/") && !e.name.starts_with("Actor/Item_Bomb.")) {
                 let y: crate::byml::Byml = crate::byml::Byml::parse(&a.data).unwrap();
                 let Some(info) = y.root.get("Components").and_then(|c| c.get("AIInfoRef")).and_then(|v| v.as_str()) else { continue };

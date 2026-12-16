@@ -2,13 +2,15 @@ use crate::byml::Byml;
 use crate::chest_slot::LIST;
 use crate::error::Res;
 use crate::flow_locations::dict_id;
-use crate::pots::{add_kept, one_time};
+use crate::pots::add_kept;
 use crate::romfs::Romfs;
 use crate::staging::{rewrite, Out};
 use crate::zs;
 
+/// Permanent rows for the holders that keep their item. A holder that grew back on every visit
+/// saved none and gets a new one (`apply::give_one` made it its plain class).
 pub fn stage(rf: &mut Romfs, more: &mut Vec<Out>, hashes: &[u64]) -> Res<()> {
-    edit(rf, more, hashes, one_time)
+    edit(rf, more, hashes, add_kept)
 }
 
 /// Permanent rows for ground spots whose actor saved none (pickups::NEW_ROWS), added when the
@@ -70,7 +72,7 @@ fn with(rf: &mut Romfs, more: &mut Vec<Out>, f: impl FnOnce(&mut Byml) -> Res<us
 mod tests {
     use super::*;
     use crate::byml::Node;
-    use crate::pots::TABLE;
+    use crate::pots::{one_time, TABLE};
 
     #[test]
     fn the_row_edit_makes_each_collected_row_permanent_through_the_shared_helper() {

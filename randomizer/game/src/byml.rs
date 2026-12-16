@@ -5,6 +5,9 @@ use crate::error::{Error, Res};
 
 const MAX_DEPTH: usize = 64;
 const MAX_NODES: usize = 1 << 24;
+const ROOM_MIN: usize = 1 << 24;
+const ROOM_PER: usize = 64;
+const NODE_COST: usize = 32;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Node {
@@ -104,6 +107,7 @@ struct Rd<'a> {
     keys: Vec<String>,
     strs: Vec<String>,
     left: Cell<usize>,
+    room: Cell<usize>,
     skip: bool,
 }
 
@@ -111,6 +115,15 @@ impl<'a> Rd<'a> {
     fn bytes(&self, o: usize, n: usize) -> Res<&'a [u8]> {
         let e: usize = o.checked_add(n).ok_or_else(cut)?;
         self.b.get(o..e).ok_or_else(cut)
+    }
+
+    fn spend(&self, n: usize) -> Res<()> {
+        let room: usize = self.room.get();
+        if n > room {
+            return Err(Error::Format("byml: content far larger than the file"));
+        }
+        self.room.set(room - n);
+        Ok(())
     }
 
     fn num(&self, o: usize, n: usize) -> Res<u32> {
@@ -144,6 +157,7 @@ impl<'a> Rd<'a> {
             let a: usize = o + self.num(o + 4 + 4 * i, 4)? as usize;
             let tail: &[u8] = self.b.get(a..).ok_or_else(cut)?;
             let z: usize = tail.iter().position(|c| *c == 0).ok_or_else(cut)?;
+            self.spend(z.saturating_add(NODE_COST))?;
             let s: String = String::from_utf8(tail[..z].to_vec())
                 .map_err(|_| Error::Format("byml: bad utf8"))?;
             out.push(s);
@@ -160,16 +174,22 @@ impl<'a> Rd<'a> {
             return Err(Error::Format("byml: too many nodes"));
         }
         self.left.set(left - 1);
+        self.spend(NODE_COST)?;
         let o: usize = v as usize;
         match t {
-            0xA0 => self
-                .strs
-                .get(o)
-                .map(|s| Node::Str(s.clone()))
-                .ok_or(Error::Format("byml: string index out of range")),
+            0xA0 => {
+                let s: &String = self
+                    .strs
+                    .get(o)
+                    .ok_or(Error::Format("byml: string index out of range"))?;
+                self.spend(s.len())?;
+                Ok(Node::Str(s.clone()))
+            }
             0xA1 => {
                 let n: usize = self.num(o, 4)? as usize;
-                Ok(Node::Bin(self.bytes(o + 4, n)?.to_vec()))
+                let d: &[u8] = self.bytes(o + 4, n)?;
+                self.spend(n)?;
+                Ok(Node::Bin(d.to_vec()))
             }
             0xC0 => {
                 if self.bytes(o, 1)?[0] != 0xC0 {
@@ -200,6 +220,7 @@ impl<'a> Rd<'a> {
                         .keys
                         .get(k)
                         .ok_or(Error::Format("byml: key index out of range"))?;
+                    self.spend(name.len())?;
                     out.push((name.clone(), self.node(ty, s, d + 1)?));
                 }
                 Ok(Node::Map(out))
@@ -547,6 +568,7 @@ impl Byml {
             keys: Vec::new(),
             strs: Vec::new(),
             left: Cell::new(MAX_NODES),
+            room: Cell::new(ROOM_MIN.saturating_add(b.len().saturating_mul(ROOM_PER))),
             skip,
         };
         let version: u16 = r.num(2, 2)? as u16;
@@ -785,5 +807,82 @@ mod tests {
         b.extend_from_slice(&[0xC0, 1, 0, 0, 0xC0, 0, 0, 0]);
         b.extend_from_slice(&16u32.to_le_bytes());
         assert!(Byml::parse(&b).is_err());
+    }
+
+    fn long_table(n: usize) -> Vec<u8> {
+        let mut b: Vec<u8> = vec![0xC2, 1, 0, 0];
+        b.extend_from_slice(&12u32.to_le_bytes());
+        b.extend_from_slice(&((13 + n) as u32).to_le_bytes());
+        b.extend(std::iter::repeat_n(b'a', n));
+        b.push(0);
+        while !b.len().is_multiple_of(4) {
+            b.push(0);
+        }
+        b
+    }
+
+    fn raw(keys: bool, table: &[u8], body: &[u8]) -> Vec<u8> {
+        let at: u32 = if table.is_empty() { 0 } else { 16 };
+        let mut b: Vec<u8> = b"YB".to_vec();
+        b.extend_from_slice(&7u16.to_le_bytes());
+        b.extend_from_slice(&(if keys { at } else { 0 }).to_le_bytes());
+        b.extend_from_slice(&(if keys { 0 } else { at }).to_le_bytes());
+        b.extend_from_slice(&((16 + table.len()) as u32).to_le_bytes());
+        b.extend_from_slice(table);
+        b.extend_from_slice(body);
+        b
+    }
+
+    #[test]
+    fn nodes_that_share_one_long_string_cannot_multiply_the_file() {
+        let mut body: Vec<u8> = vec![0xC0, 0, 4, 0];
+        body.extend(std::iter::repeat_n(0xA0u8, 1024));
+        body.extend(std::iter::repeat_n(0u8, 4096));
+        let b: Vec<u8> = raw(false, &long_table(1 << 16), &body);
+        assert_eq!(b.len(), 70_692);
+        assert!(matches!(Byml::parse(&b), Err(Error::Format(_))));
+        let ok: Byml = Byml::parse(&raw(false, &long_table(64), &body)).unwrap();
+        assert_eq!(ok.root.as_arr().unwrap().len(), 1024);
+        assert_eq!(ok.root.as_arr().unwrap()[1023].as_str().unwrap().len(), 64);
+    }
+
+    #[test]
+    fn map_entries_that_share_one_long_key_cannot_multiply_the_file() {
+        let mut body: Vec<u8> = vec![0xC1, 0, 4, 0];
+        for _ in 0..1024 {
+            body.extend_from_slice(&[0, 0, 0, 0xD1, 0, 0, 0, 0]);
+        }
+        assert!(matches!(Byml::parse(&raw(true, &long_table(1 << 16), &body)), Err(Error::Format(_))));
+        let ok: Byml = Byml::parse(&raw(true, &long_table(64), &body)).unwrap();
+        assert!(matches!(&ok.root, Node::Map(m) if m.len() == 1024 && m[7].0.len() == 64));
+    }
+
+    #[test]
+    fn table_entries_that_share_one_long_string_cannot_multiply_the_file() {
+        let n: u32 = 1024;
+        let mut t: Vec<u8> = vec![0xC2, 0, 4, 0];
+        for _ in 0..=n {
+            t.extend_from_slice(&(8 + 4 * n).to_le_bytes());
+        }
+        t.extend(std::iter::repeat_n(b'a', 1 << 16));
+        t.extend_from_slice(&[0; 4]);
+        assert!(matches!(Byml::parse(&raw(false, &t, &[0xC0, 0, 0, 0])), Err(Error::Format(_))));
+    }
+
+    #[test]
+    fn arrays_that_share_their_children_cannot_multiply_the_file() {
+        let chain = |n: u32| -> Vec<u8> {
+            let mut body: Vec<u8> = Vec::new();
+            for i in 0..n {
+                let next: u32 = 16 + 16 * (i + 1);
+                body.extend_from_slice(&[0xC0, 2, 0, 0, 0xC0, 0xC0, 0, 0]);
+                body.extend_from_slice(&next.to_le_bytes());
+                body.extend_from_slice(&next.to_le_bytes());
+            }
+            body.extend_from_slice(&[0xC0, 0, 0, 0]);
+            raw(false, &[], &body)
+        };
+        assert!(matches!(Byml::parse(&chain(20)), Err(Error::Format(_))));
+        assert!(Byml::parse(&chain(8)).is_ok());
     }
 }

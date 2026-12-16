@@ -1,6 +1,7 @@
 use crate::error::{Error, Res};
 
-const MAX_FILES: usize = 1 << 20;
+const ROOM_MIN: usize = 1 << 24;
+const ROOM_PER: usize = 4;
 const HASH_MUL: u32 = 0x65;
 const DEF_ALIGN: usize = 8;
 
@@ -17,6 +18,10 @@ struct Rd<'a> {
 
 fn cut() -> Error {
     Error::Format("sarc: truncated or out of range")
+}
+
+fn big() -> Error {
+    Error::Format("sarc: entries add up to far more than the archive holds")
 }
 
 impl<'a> Rd<'a> {
@@ -54,9 +59,6 @@ pub fn parse(b: &[u8]) -> Res<Vec<Entry>> {
         return Err(Error::Format("sarc: missing SFAT"));
     }
     let count: usize = r.u16(sfat + 6)? as usize;
-    if count > MAX_FILES {
-        return Err(Error::Format("sarc: too many files"));
-    }
     let nodes: usize = sfat + 12;
     let sfnt: usize = nodes + 16 * count;
     if r.bytes(sfnt, 4)? != b"SFNT" {
@@ -64,6 +66,7 @@ pub fn parse(b: &[u8]) -> Res<Vec<Entry>> {
     }
     let names: usize = sfnt + 8;
     let mut out: Vec<Entry> = Vec::with_capacity(count);
+    let mut room: usize = ROOM_MIN.saturating_add(b.len().saturating_mul(ROOM_PER));
     for i in 0..count {
         let p: usize = nodes + 16 * i;
         let hash: u32 = r.u32(p)?;
@@ -77,11 +80,13 @@ pub fn parse(b: &[u8]) -> Res<Vec<Entry>> {
             let at: usize = names + (attr & 0xFF_FFFF) as usize * 4;
             let tail: &[u8] = b.get(at..).ok_or_else(cut)?;
             let z: usize = tail.iter().position(|c| *c == 0).ok_or_else(cut)?;
+            room = room.checked_sub(z).ok_or_else(big)?;
             String::from_utf8(tail[..z].to_vec()).map_err(|_| Error::Format("sarc: bad utf8"))?
         } else {
             format!("{hash:08X}")
         };
         let d: &[u8] = r.bytes(data_off.checked_add(s).ok_or_else(cut)?, e - s)?;
+        room = room.checked_sub(d.len()).ok_or_else(big)?;
         out.push(Entry { name, data: d.to_vec() });
     }
     Ok(out)
@@ -404,6 +409,51 @@ mod tests {
         let n: usize = c.len();
         c[n - 1] ^= 1;
         assert!(explain(&a, &c).starts_with("bytes differ"));
+    }
+
+    fn shared(n: usize, len: usize, long: bool) -> Vec<u8> {
+        let label: Vec<u8> = if long { vec![b'n'; len] } else { b"n".to_vec() };
+        let names: usize = (label.len() + 4) & !3;
+        let data_off: usize = 0x14 + 12 + 16 * n + 8 + names;
+        let mut out: Vec<u8> = b"SARC".to_vec();
+        out.extend(0x14u16.to_le_bytes());
+        out.extend([0xFF, 0xFE]);
+        out.extend(((data_off + len) as u32).to_le_bytes());
+        out.extend((data_off as u32).to_le_bytes());
+        out.extend(0x100u16.to_le_bytes());
+        out.extend(0u16.to_le_bytes());
+        out.extend_from_slice(b"SFAT");
+        out.extend(12u16.to_le_bytes());
+        out.extend((n as u16).to_le_bytes());
+        out.extend(0x65u32.to_le_bytes());
+        for i in 0..n {
+            out.extend((i as u32).to_le_bytes());
+            out.extend(0x0100_0000u32.to_le_bytes());
+            out.extend(0u32.to_le_bytes());
+            out.extend((if long { 0 } else { len as u32 }).to_le_bytes());
+        }
+        out.extend_from_slice(b"SFNT");
+        out.extend(8u16.to_le_bytes());
+        out.extend(0u16.to_le_bytes());
+        out.extend(&label);
+        out.resize(data_off, 0);
+        out.resize(data_off + len, 7);
+        out
+    }
+
+    #[test]
+    fn nodes_that_share_one_range_cannot_multiply_the_archive() {
+        let b: Vec<u8> = shared(256, 1 << 18, false);
+        assert!(b.len() < 270_000);
+        assert!(matches!(parse(&b), Err(Error::Format(_))));
+        let k: Vec<u8> = shared(256, 1 << 18, true);
+        assert!(matches!(parse(&k), Err(Error::Format(_))));
+        let ok: Vec<Entry> = parse(&shared(2, 1 << 18, false)).unwrap();
+        assert_eq!(ok.len(), 2);
+        assert_eq!(ok[0].data, ok[1].data);
+        assert_eq!(ok[1].data.len(), 1 << 18);
+        let many: Vec<Entry> = parse(&shared(4096, 8, false)).unwrap();
+        assert_eq!(many.len(), 4096);
     }
 
     #[test]

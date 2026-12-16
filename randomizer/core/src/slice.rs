@@ -68,6 +68,6 @@ pub mod treasure;
 pub mod unsupported;
 pub mod watch;
 
-pub use edit::{build, build_for, BuildCounts, Built, ChestLine};
+pub use edit::{build, build_for, build_for_with, BuildCounts, Built, ChestLine};
 pub use generate::{generate, generate_with, plando_options, Counts, GenOpts, Generated};
 pub use scan::scan;

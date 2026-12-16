@@ -133,9 +133,9 @@ pub fn hook(b: &mut Bf, c: &Chore) -> Res<usize> {
         if !matches!(&f.events[at].kind, Kind::Switch { .. }) || !flag_of(&f.events[at].kind).is_some_and(|x| x == GOTO || x == STONE) {
             return Err(Error::Msg(format!("kokiri chores: {} {} is no longer a story switch, the game files differ", c.flow, g.at)));
         }
-        let (pre, post): (u16, u16) = (guard::idx(named(f, g.pre)?)?, guard::idx(named(f, g.post)?)?);
+        let (pre, post): (u16, u16) = (crate::bfevfl::idx(named(f, g.pre)?)?, crate::bfevfl::idx(named(f, g.post)?)?);
         let q: u16 = ask(f, BOOL_QUERY, c.paid, post, pre, format!("{}{k}Paid", c.prefix))?;
-        let led: usize = guard::retarget(f, guard::idx(at)?, q);
+        let led: usize = guard::retarget(f, crate::bfevfl::idx(at)?, q);
         if led == 0 {
             return Err(Error::Msg(format!("kokiri chores: nothing leads to {} {}, the game files differ", c.flow, g.at)));
         }

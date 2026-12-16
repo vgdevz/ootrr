@@ -110,6 +110,8 @@ test("rcParseHash validates optional kind parameter", () => {
   const ctx = loadRecolor();
   assert.deepEqual(JSON.parse(JSON.stringify(ctx.rcParseHash("tab=recolor&kind=Enemy_Beamos"))), { kind: "Enemy_Beamos" });
   assert.deepEqual(JSON.parse(JSON.stringify(ctx.rcParseHash("tab=recolor&kind=--bad!"))), { kind: "" });
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.rcParseHash("tab=actor_mod&sub=color&kind=Enemy_Beamos"))), { kind: "Enemy_Beamos" });
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.rcParseHash("tab=actor_mod&sub=scale"))), { kind: "" });
 });
 
 test("rcApiJson serializes /api/recolor/game calls and retries 409 already running", async () => {

@@ -289,13 +289,13 @@ pub fn grants(d: &Data, seed: &SeedFile, p: &Plan) -> Res<Grants> {
             .and_then(struct_of)
             .ok_or_else(|| E::Msg(format!("{item} at {loc} belongs to no dungeon this build can credit")))?;
         // Ground spots, skulltulas, shops and NPCs credit their dungeon items themselves
-        // (crate::debug_names key and location credits, crate::shelf::hook::Credit).
-        // A boss heart stands as the dungeon item's own pickup (crate::debug_names::key_credits).
+        // (crate::dungeon_credit::gets key and location credits, crate::shelf::hook::Credit).
+        // A boss heart stands as the dungeon item's own pickup (crate::dungeon_credit::gets::key_credits).
         let Some(l) = d.cat.by_name(loc).filter(|c| c.kind == "chest") else {
             continue;
         };
         // A chest whose get runs a story event, and the Treasure Chest Game prize, keep their
-        // event and credit after it (crate::debug_names::stage_credit_chests).
+        // event and credit after it (crate::dungeon_credit::gets::stage_credit_chests).
         if loc == crate::slice::treasure::LOC || l.refs.iter().any(|r| d.events.keep.contains(&r.hash)) {
             wrapped.extend(l.refs.iter().map(|r| r.hash));
             continue;
@@ -455,7 +455,7 @@ mod tests {
     }
 
     /// A chest whose get runs a story event, or the Treasure Chest Game prize: grants leaves it to
-    /// crate::debug_names::stage_credit_chests.
+    /// crate::dungeon_credit::gets::stage_credit_chests.
     fn story_chest(d: &Data, loc: &str) -> bool {
         loc == crate::slice::treasure::LOC || d.cat.by_name(loc).is_some_and(|c| c.kind == "chest" && c.refs.iter().any(|r| d.events.keep.contains(&r.hash)))
     }
@@ -510,7 +510,7 @@ mod tests {
                 }
             }
             let gr: Grants = grants(d, &g.seed_file, &p).unwrap();
-            let picks: Vec<crate::debug_names::KeyCredit> = crate::debug_names::key_credits(d, &g.seed_file);
+            let picks: Vec<crate::dungeon_credit::gets::KeyCredit> = crate::dungeon_credit::gets::key_credits(d, &g.seed_file);
             for (loc, item) in &g.seed_file.placements {
                 let Some(i) = d.item(item).filter(|i| Kind::of(&i.kind).is_some_and(|k| gr.sweep.contains(&k))) else {
                     continue;
@@ -523,14 +523,14 @@ mod tests {
                 };
                 let want: Option<&str> = i.dungeon.as_deref().and_then(struct_of);
                 // A ground, skulltula or boss heart spot stands as the item's own pickup, which
-                // credits its dungeon after the get (crate::debug_names::key_credits).
+                // credits its dungeon after the get (crate::dungeon_credit::gets::key_credits).
                 if c.kind != "chest" {
                     let k: Option<crate::gift_keys::Item> = crate::gift_keys::Item::of(&i.kind);
                     assert!(picks.iter().any(|x| Some(x.item) == k && Some(x.dungeon) == want), "{item} at {loc} has no pickup credit");
                     continue;
                 }
                 // A chest that keeps its story event, and the Treasure Chest Game prize, credit
-                // after that event (crate::debug_names::stage_credit_chests); every other chest
+                // after that event (crate::dungeon_credit::gets::stage_credit_chests); every other chest
                 // through its own get.
                 let story: bool = story_chest(d, loc);
                 for r in &c.refs {
@@ -681,7 +681,7 @@ mod tests {
                 continue;
             };
             // A ground, skulltula or boss heart spot stands as the item's own pickup, credited by
-            // crate::debug_names::key_credits (checked in check()).
+            // crate::dungeon_credit::gets::key_credits (checked in check()).
             if c.kind != "chest" {
                 away += c.refs.iter().flat_map(|r| r.files.iter()).filter(|f| crate::dungeon_grant::scene_of(f) != Some(want)).count();
                 continue;

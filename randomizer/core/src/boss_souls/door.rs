@@ -1,10 +1,11 @@
+use crate::bfevfl::idx;
 use std::path::Path as P;
 
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Bf, Case, Cont, Event, Flow, Kind, Val};
 use crate::boss_souls::of_tag;
 use crate::error::{Error as E, Res};
-use crate::open_world::guard::{flow_mut, idx, query_slot, retarget, text};
+use crate::open_world::guard::{flow_mut, query_slot, retarget, text};
 use crate::romfs::Romfs;
 use crate::staging::Out;
 
@@ -58,7 +59,6 @@ mod tests {
     use std::path::PathBuf as PB;
 
     use super::*;
-    use crate::boss_souls::ganon_door::reach;
 
     fn root() -> Option<PB> {
         let p: PB = ootrr_game::test_romfs::path();
@@ -101,10 +101,10 @@ mod tests {
         assert_eq!(text(&f.events[g].kind, "GameDataName"), Some(of_tag("Barinade").unwrap().flag));
         assert_eq!(cases, &vec![Case { val: 0, ev: i as u16 }, Case { val: 1, ev: plain }], "true goes on to the game's own door, false to the plain door");
         let main: u16 = f.entries.iter().find(|e| e.name == ENTRY).unwrap().main;
-        assert!(reach(f, main).contains(&(g as u16)));
-        let soulless: BS<u16> = reach(f, plain);
+        assert!(f.reach([main]).contains(&(g as u16)));
+        let soulless: BS<u16> = f.reach([plain]);
         assert!(boss_work(f, &soulless).is_empty(), "the plain door touches Barinade or the quest: {:?}", boss_work(f, &soulless));
-        assert!(!boss_work(f, &reach(f, i as u16)).is_empty(), "the game's own door path still brings Barinade in");
+        assert!(!boss_work(f, &f.reach([i as u16])).is_empty(), "the game's own door path still brings Barinade in");
         assert!(crate::dungeon_credit::sound(f).is_empty());
         assert_eq!(f.events.len(), o.events.len() + 1);
         assert!(o.events.iter().zip(f.events.iter()).all(|(x, y)| x.name == y.name));

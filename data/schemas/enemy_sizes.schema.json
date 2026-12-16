@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Enemy sizes",
+  "description": "Random Enemy Sizes table: the roll weight of each size tier and, per placeable base kind, the sized clone and stat multipliers for each tier other than M (M is the base kind itself).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "weights", "kinds"],
+  "properties": {
+    "version": { "const": 1 },
+    "kinds_from": { "type": "string", "minLength": 1 },
+    "weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["XS", "S", "M", "L", "XL"],
+      "properties": {
+        "XS": { "$ref": "#/$defs/weight" },
+        "S": { "$ref": "#/$defs/weight" },
+        "M": { "$ref": "#/$defs/weight" },
+        "L": { "$ref": "#/$defs/weight" },
+        "XL": { "$ref": "#/$defs/weight" }
+      }
+    },
+    "kinds": {
+      "type": "object",
+      "propertyNames": { "pattern": "^Enemy_[A-Za-z0-9_]+$" },
+      "additionalProperties": { "$ref": "#/$defs/kind" }
+    }
+  },
+  "$defs": {
+    "weight": { "type": "integer", "minimum": 0 },
+    "mult": { "type": "number", "exclusiveMinimum": 0 },
+    "kind": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "XS": { "$ref": "#/$defs/size" },
+        "S": { "$ref": "#/$defs/size" },
+        "L": { "$ref": "#/$defs/size" },
+        "XL": { "$ref": "#/$defs/size" }
+      }
+    },
+    "size": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor", "scale", "hp_mult", "damage_mult", "speed_mult", "turn_speed_mult", "attack_interval_mult", "sight_mult", "overrides"],
+      "properties": {
+        "actor": { "type": "string", "pattern": "^Enemy_C_(XS|S|L|XL)_[A-Za-z0-9_]+$" },
+        "scale": { "$ref": "#/$defs/mult" },
+        "hp_mult": { "$ref": "#/$defs/mult" },
+        "damage_mult": { "$ref": "#/$defs/mult" },
+        "speed_mult": { "$ref": "#/$defs/mult" },
+        "turn_speed_mult": { "$ref": "#/$defs/mult" },
+        "attack_interval_mult": { "$ref": "#/$defs/mult" },
+        "sight_mult": { "$ref": "#/$defs/mult" },
+        "hand_tuned": { "type": "boolean" },
+        "overrides": { "$ref": "#/$defs/overrides" }
+      }
+    },
+    "overrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["color_frame", "hp", "damage", "pins"],
+      "properties": {
+        "color_frame": { "type": ["number", "null"] },
+        "hp": { "type": ["integer", "null"], "minimum": 1 },
+        "damage": { "type": ["integer", "null"], "minimum": 1 },
+        "pins": { "type": "object" }
+      }
+    }
+  }
+}

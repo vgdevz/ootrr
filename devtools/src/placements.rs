@@ -272,4 +272,16 @@ mod tests {
         assert_eq!(on_disk(&p), file(&[A]));
         fs::remove_dir_all(&d).unwrap();
     }
+
+    #[test]
+    fn an_edit_and_a_batch_wait_for_the_data_lock() {
+        let d: PB = dir("lock", &file(&[A, B, C]));
+        let (p1, p2): (PB, PB) = (path(&d), path(&d));
+        let v: String = version(&p1);
+        let gone: Fail = crate::data_lock::waits(move || ask(&p1, "{\"op\":\"delete\",\"id\":\"zz\",\"version\":\"x\"}")).unwrap_err();
+        assert_eq!(gone.status, 409);
+        let out: Json = crate::data_lock::waits(move || ask(&p2, &format!("{{\"op\":\"batch\",\"version\":\"{v}\",\"ops\":[]}}"))).unwrap();
+        assert_eq!(out.get("changed"), Some(&Json::Bool(false)));
+        fs::remove_dir_all(&d).unwrap();
+    }
 }

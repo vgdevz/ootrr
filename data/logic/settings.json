@@ -69,6 +69,7 @@
   "hints": "always",
   "jabu_open": false,
   "keysanity": false,
+  "limited_ammo": false,
   "lacs_condition": "vanilla",
   "lacs_hearts": 20,
   "lacs_medallions": 6,

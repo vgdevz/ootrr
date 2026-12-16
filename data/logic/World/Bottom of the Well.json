@@ -43,14 +43,16 @@
             "Bottom of the Well Basement Pot 12": "True",
             "Bottom of the Well Left Underwater Pot": "can_play(Zeldas_Lullaby)",
             "Bottom of the Well Front Left Pot 2": "True",
-            "Bottom of the Well Basement Near Pond Pot": "True",
+            "Bottom of the Well Basement Near Pond Pot 1": "True",
             "Bottom of the Well Basement Silver Rupee Wood Beam Front": "True",
             "Bottom of the Well Basement Silver Rupee Wood Beam Back": "True",
             "Bottom of the Well Basement Silver Rupee Ladders Bottom": "True",
             "Bottom of the Well Basement Silver Rupee Ladders Middle": "True",
             "Bottom of the Well Basement Silver Rupee Ladders Top": "True",
             "Stick Pot": "True",
-            "Nut Pot": "True"
+            "Nut Pot": "True",
+            "Bottom of the Well Basement Near Pond Pot 2": "True",
+            "Bottom of the Well Basement Below Fire Keese Room Pot": "True"
         },
         "exits": {
             "Bottom of the Well Left Side": "(Silver_Rupee_Bottom_of_the_Well_Basement, 5)",
@@ -72,7 +74,10 @@
             "Bottom of the Well Fire Keese Chest": "True",
             "Bottom of the Well Fire Keese Pot": "True",
             "Bottom of the Well Invisible Gap Chest": "True",
-            "Bottom of the Well GS Like Like Cage": "child_only(Boomerang)"
+            "Bottom of the Well GS Like Like Cage": "child_only(Boomerang)",
+            "Bottom of the Well Underwater Middle Right Pot": "True",
+            "Bottom of the Well Fire Keese Room Pot": "True",
+            "Bottom of the Well Like Like Room Pot 2": "True"
         },
         "exits": {
             "Bottom of the Well Left Side": "True",

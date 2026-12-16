@@ -2,7 +2,7 @@ use std::collections::{BTreeSet as Set, HashMap as Map};
 
 use crate::difficulty::enemy_bound::{self as eb, Verdict as Vd};
 use crate::difficulty::gates as gt;
-use crate::enemy_rando::data::{Data as Ed, Gate as Eg, Opens as Op, Scope as Sc, Source as Sr};
+use crate::enemy_rando::data::{Age as Ag, Data as Ed, Gate as Eg, Opens as Op, Placement as Pl, Scope as Sc, Source as Sr};
 use crate::enemy_rando::plan::{Add as Ad, Pick as Pk};
 use crate::error::{Error as E, Res};
 use crate::logic_json::Json;
@@ -176,6 +176,27 @@ pub fn souled_mode(d: &Ed, picks: &[Pk], mode: crate::enemy_souls::Mode) -> Map<
 
 fn traced(g: &Eg) -> Option<&Op> {
     g.opens.as_ref().filter(|o| g.is_gate && !(o.locations.is_empty() && o.exits.is_empty() && o.entries.is_empty()))
+}
+
+pub fn per_placement_term(d: &Ed, p: &Pl, by: &Map<&str, &str>) -> Res<String> {
+    per_placement_term_with(d, p, by, &Map::new())
+}
+
+pub fn per_placement_term_with(d: &Ed, p: &Pl, by: &Map<&str, &str>, held: &Map<String, String>) -> Res<String> {
+    let kind: &str = by.get(p.id.as_str()).copied().unwrap_or(p.kind.as_str());
+    let Some(kill) = d.kind(kind).and_then(|k| k.can_kill.as_ref()) else {
+        return Err(E::Msg(format!("enemy rules: {} holds a check but its final kind {kind} has no kill helper to ask of the logic", p.id)));
+    };
+    let term: &str = held.get(&p.id).map(String::as_str).unwrap_or(kill.as_str());
+    let mut out: String = match p.age {
+        Ag::Child => format!("is_child and {term}"),
+        Ag::Adult => format!("is_adult and {term}"),
+        Ag::Both => term.to_string(),
+    };
+    if let Some(r) = p.requires.as_deref() {
+        out = format!("{out} and ({r})");
+    }
+    Ok(out)
 }
 
 pub fn terms(picks: &[Pk], d: &Ed) -> Res<Vec<Term>> {

@@ -1,19 +1,16 @@
-use std::fs;
-use std::path::PathBuf as PB;
-
 use super::floormaster_mini::{file, rename, repoint, stem};
-use crate::ainb::{audit, retitle, Ainb};
+use crate::custom_enemies::readback as rb;
+use crate::ainb::{retitle, Ainb};
 use crate::byml::{Byml, Node};
-use crate::cow_clone::rows::heap;
 use crate::difficulty::hook::SWITCH;
-use crate::custom_enemies::leevers::{current, sized, Made};
-use crate::custom_enemies::tektites;
+pub use crate::custom_enemies::pack::{actor_file, pack_of, table_file};
+use crate::custom_enemies::pack::{self, current, work, Made};
 use crate::difficulty::respawn;
 use crate::error::{Error as E, Res};
 use crate::flow_locations::dict_id;
 use crate::modpack::Pack;
-use crate::pickup_pack::rows::{self, ACTOR_INFO, GAME_ACTOR_INFO, HEAP, ROW_ID};
-use crate::pickup_pack::sizes::{file_size, pack_size, FILE_MARGIN};
+use crate::pickup_pack::rows::{ACTOR_INFO, GAME_ACTOR_INFO};
+use crate::pickup_pack::sizes::{file_size, FILE_MARGIN};
 use crate::pickup_pack::tag::{Table, TAG};
 use crate::pickup_pack::PACK_DICT;
 use crate::romfs::Romfs;
@@ -82,18 +79,6 @@ pub fn among_thieves(map: &str) -> bool {
     crate::enemy_rando::data::data().map_or(true, |d| d.placements.iter().any(|p| p.kind.contains(FAMILY) && map.starts_with(p.map.as_str())))
 }
 
-pub fn pack_of(name: &str) -> String {
-    tektites::pack_of(name)
-}
-
-pub fn actor_file(name: &str) -> String {
-    tektites::actor_file(name)
-}
-
-pub fn table_file(name: &str) -> String {
-    format!("GameParameter/GameParameterTable/{name}.engine__actor__GameParameterTable.bgyml")
-}
-
 pub fn boss_file(name: &str) -> String {
     format!("Game/DungeonBossCommonParam/{name}_01.game__enemy__DungeonBossCommonParam.bgyml")
 }
@@ -120,13 +105,6 @@ pub fn death_table_of(name: &str) -> String {
 
 pub fn death_table() -> String {
     death_table_of(CLASS)
-}
-
-fn work(p: &str) -> String {
-    match p.strip_suffix(".bgyml") {
-        Some(s) => format!("Work/{s}.gyml"),
-        None => format!("Work/{p}"),
-    }
 }
 
 fn get<'a>(es: &'a [Entry], p: &str) -> Res<&'a Entry> {
@@ -292,16 +270,8 @@ pub fn spin(raw: &[u8]) -> Res<Vec<u8>> {
     }
     a.params[p].plugs[pos].a = other as u32;
     retitle(&mut a, stem(SPIN_CLONE));
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("gerudo fighter: the spin attack graph: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params {
-        return Err(E::Format("gerudo fighter: the written spin attack graph does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("gerudo fighter: the spin attack graph: "), "; ")?;
+    rb::graph(&a, rb::Keep::Params, E::Format("gerudo fighter: the written spin attack graph does not read back"))
 }
 
 fn action_root(raw: &[u8]) -> Res<Vec<u8>> {
@@ -315,16 +285,8 @@ fn action_root(raw: &[u8]) -> Res<Vec<u8>> {
     }
     repoint(&mut a, file(SPIN), file(SPIN_CLONE))?;
     retitle(&mut a, stem(ACTION_ROOT_CLONE));
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("gerudo fighter: action.root: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params {
-        return Err(E::Format("gerudo fighter: the written action.root does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("gerudo fighter: action.root: "), "; ")?;
+    rb::graph(&a, rb::Keep::Params, E::Format("gerudo fighter: the written action.root does not read back"))
 }
 
 fn bsa(raw: &[u8]) -> Res<Vec<u8>> {
@@ -356,37 +318,11 @@ pub fn build(base: &[Entry], donor: &[Entry]) -> Res<Vec<Entry>> {
 }
 
 pub fn rows(info: &mut Byml, game: &mut Byml, base_len: usize, len: usize) -> Res<usize> {
-    let mut a: Node = rows::need(info, BASE, ACTOR_INFO)?.clone();
-    let h: i32 = heap(rows::own_heap(info, BASE)?, base_len, len)?;
-    let v: Node = match a.get(HEAP) {
-        Some(Node::U32(_)) => Node::U32(h.max(0) as u32),
-        _ => Node::I32(h),
-    };
-    a.set(HEAP, v);
-    a.set(ROW_ID, Node::Str(CLASS.to_string()));
-    let mut g: Node = rows::need(game, BASE, GAME_ACTOR_INFO)?.clone();
-    g.set(ROW_ID, Node::Str(CLASS.to_string()));
-    if rows::find(info, CLASS).is_some() || rows::find(game, CLASS).is_some() {
-        return Err(E::Msg(format!("gerudo fighter: the actor tables already hold {CLASS}")));
-    }
-    let i: usize = rows::insert(info, a)?;
-    let j: usize = rows::insert(game, g)?;
-    if i != j {
-        return Err(E::Msg(format!("gerudo fighter: {CLASS} sits at {i} in the actor table and at {j} in the game actor table")));
-    }
-    Ok(i)
+    pack::rows_as("gerudo fighter", info, game, BASE, CLASS, base_len, len)
 }
 
 pub fn tags(t: &mut Table) -> Res<()> {
-    let own: Vec<String> = t.tags_of(BASE);
-    if own.is_empty() {
-        return Err(E::Msg(format!("gerudo fighter: {BASE} has no tag row, the game files differ")));
-    }
-    if t.find(CLASS).is_some() {
-        return Err(E::Msg(format!("gerudo fighter: the tag table already holds {CLASS}")));
-    }
-    t.insert(CLASS, &own)?;
-    Ok(())
+    pack::tags_as("gerudo fighter", t, BASE, CLASS)
 }
 
 pub fn parent_of(p: &str) -> String {
@@ -408,10 +344,7 @@ pub fn stage(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst) 
     if rf.has(&pack_of(CLASS))? {
         return Err(E::Msg(format!("gerudo fighter: the game already ships {CLASS}")));
     }
-    let bz: Vec<u8> = match have(&pack_of(BASE)) {
-        Some(z) => z,
-        None => rf.read(&pack_of(BASE))?,
-    };
+    let bz: Vec<u8> = pack::read_z(rf, have, &pack_of(BASE))?;
     let braw: Vec<u8> = rf.zs.decompress(&bz)?;
     let base: Vec<Entry> = sarc::parse(&braw)?;
     let pid: u32 = dict_id(&bz).unwrap_or(PACK_DICT);
@@ -426,8 +359,7 @@ pub fn stage(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst) 
         let floor: u32 = rst.get(&parent_of(&p)).map_or(0, |n| n.saturating_add(rsizetable::align(len as u64) as u32));
         m.sizes.push((p.clone(), learned.max(floor)));
     }
-    m.sizes.push((pack_of(CLASS), pack_size(raw.len())?));
-    m.outs.push(Out { path: pack_of(CLASS), z: zs::compress_raw(&raw, Some(pid))?, old: 0, new: raw.len() });
+    pack::packed(&mut m, CLASS, &raw, pid)?;
     let (iraw, iid): (Vec<u8>, u32) = current(rf, have, ACTOR_INFO)?;
     let (graw, gid): (Vec<u8>, u32) = current(rf, have, GAME_ACTOR_INFO)?;
     let mut info: Byml = Byml::parse(&iraw)?;
@@ -459,30 +391,24 @@ pub fn sources() -> Vec<String> {
 }
 
 pub fn placed(rf: &mut Romfs, outs: &[Out]) -> Res<Vec<&'static str>> {
-    tektites::placed_of(rf, outs, &[CLASS])
+    pack::placed_of(rf, outs, &[CLASS])
 }
 
 pub fn write(rf: &mut Romfs, pk: &Pack, rst: &mut Option<Rst>, classes: &[&str]) -> Res<usize> {
     if !classes.contains(&CLASS) {
         return Ok(0);
     }
-    let root: PB = pk.work.join("romfs");
-    if rst.is_none() {
-        *rst = Some(rsizetable::load(rf)?);
-    }
-    let t: &mut Rst = rst.as_mut().ok_or(E::Format("gerudo fighter: no size table"))?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    let m: Made = stage(rf, &have, t)?;
-    for o in &m.outs {
-        pk.write_romfs(&o.path, &o.z)?;
-    }
-    sized(rf, t, &m)?;
-    Ok(m.outs.len())
+    pack::write_staged(rf, pk, rst, "gerudo fighter: no size table", stage)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf as PB;
+    use crate::ainb::audit;
+    use crate::pickup_pack::rows;
+    use crate::custom_enemies::leevers::sized;
+    use std::fs;
 
     fn root() -> Option<PB> {
         let p: PB = std::env::var_os("OOTRR_ROMFS").map(PB::from)?;

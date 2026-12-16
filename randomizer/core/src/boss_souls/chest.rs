@@ -1,3 +1,4 @@
+use crate::bfevfl::idx16;
 use std::collections::{BTreeMap as BM, BTreeSet as BS};
 
 use crate::bfevfl::flow::NONE;
@@ -5,7 +6,7 @@ use crate::bfevfl::{Bf, Cont, Entry, Flow, Kind as Ev, Val};
 use crate::boss_souls::carrier::{self, Carrier};
 use crate::boss_souls::{of_item, of_tag, Boss};
 use crate::byml::{Byml, Node};
-use crate::dungeon_credit::{action_slot, idx, push, set_bool, sound, DROP, HOLDER, SET};
+use crate::dungeon_credit::{action_slot, push, set_bool, sound, DROP, HOLDER, SET};
 use crate::dungeon_grant::{merge, OURS, ROOT_ENTRY};
 use crate::dungeon_text::NAMES;
 use crate::error::{Error as E, Res};
@@ -120,7 +121,7 @@ pub fn credit(f: &mut Flow, b: &Boss) -> Res<()> {
     }
     let pad: u16 = f.entries.iter().find(|e| e.name == ROOT_ENTRY).map(|e| e.pad).ok_or(E::Format("boss souls: the chest flow has no Success_ entry"))?;
     let (a, set): (u16, u16) = action_slot(f, HOLDER, SET)?;
-    let first: u16 = idx(f.events.len())?;
+    let first: u16 = idx16(f.events.len())?;
     let give: u16 = first + 1;
     let c: Cont = Cont { items: vec![("ContentName".to_string(), Val::Str(crate::boss_souls::tbox::content(b.tag))), ("IsMiniGame".to_string(), Val::Bool(0))] };
     push(f, Ev::Action { next: give, actor: a, act: set, params: Some(set_bool(b.flag.to_string())) })?;
@@ -144,10 +145,7 @@ fn flow_file(raw: &[u8], used: &BS<&'static str>) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     let f: &mut Flow = b.flows.first_mut().ok_or(E::Format("boss souls: the flow file has no flow"))?;
     edit_flow(f, used)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(E::Format("boss souls: the written flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 

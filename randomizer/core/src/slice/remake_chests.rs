@@ -11,7 +11,7 @@ pub const NEW: [&str; 11] = [
     "Gerudo Training Ground Heavy Block Fifth Chest",
     "Ice Cavern Push Block Room Chest",
     "Jabu Jabus Belly Basement 2 Octoroks Chest",
-    "Water Temple Compass Room Chest",
+    "Water Temple East Second Floor Bombable Wall Room Chest",
 ];
 
 pub const PAIRED: [&str; 29] = [
@@ -29,7 +29,7 @@ pub const PAIRED: [&str; 29] = [
     "Gerudo Training Ground Heavy Block Second Chest",
     "Gerudo Training Ground Heavy Block Third Chest",
     "Gerudo Training Ground Eye Statue Chest",
-    "Gerudo Training Ground Maze Right Key Chest",
+    "Gerudo Training Ground Maze Near Exit to Lava Room Chest",
     "Ganons Castle Light Trial First Left Chest",
     "Ganons Castle Light Trial Second Right Chest",
     "Ganons Castle Light Trial Third Left Chest",
@@ -38,12 +38,12 @@ pub const PAIRED: [&str; 29] = [
     "Shadow Temple Invisible Blades Visible Chest",
     "Shadow Temple Invisible Blades Invisible Chest",
     "Shadow Temple Falling Spikes Lower Chest",
-    "Shadow Temple Wind Hint Chest",
-    "Spirit Temple Child Climb North Chest",
-    "Spirit Temple Statue Room Hand Chest",
-    "Spirit Temple Near Four Armos Chest",
-    "Water Temple Central Pillar Chest",
-    "Water Temple Torches Chest",
+    "Shadow Temple Wind Hint Invisible Chest",
+    "Spirit Temple Child Side Lizalfos Chest",
+    "Spirit Temple Statue Room Hand ZL Chest",
+    "Spirit Temple Mirror Shield Sun Switch Chest",
+    "Water Temple Central Structure Basement Chest",
+    "Water Temple East Basement Torches Chest",
 ];
 
 pub const OFF: &str = "chest shuffle is off";

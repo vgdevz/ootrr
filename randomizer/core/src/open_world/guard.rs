@@ -1,3 +1,4 @@
+use crate::bfevfl::idx;
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Actor, Bf, Case, Cont, Event, Flow, Kind, Val};
 use crate::error::{Error, Res};
@@ -17,13 +18,6 @@ pub fn text<'a>(k: &'a Kind, key: &str) -> Option<&'a str> {
         Val::Str(s) => Some(s.as_str()),
         _ => None,
     }
-}
-
-pub fn idx(n: usize) -> Res<u16> {
-    if n >= NONE as usize {
-        return Err(Error::Format("open world: too many events"));
-    }
-    Ok(n as u16)
 }
 
 pub fn flow_mut<'a>(b: &'a mut Bf, name: &str) -> Res<&'a mut Flow> {

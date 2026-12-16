@@ -1,6 +1,7 @@
 import { h, fill, debounce } from "./dom.js";
 import { get, q } from "./api.js";
 import { state, touch } from "./store.js";
+import { effective } from "./rules.js";
 import { colour_editor } from "./cosmetics.js";
 import { music_editor, music_changed } from "./music.js";
 import { pick_folder, pick_package } from "./picker.js";
@@ -97,6 +98,8 @@ export const FIELDS = [
     tip: "Show a Randomizer line under the title logo. Turn it off if another mod changes the title screen." },
   { id: "hud_icon", page: COSMETICS, section: "Buttons", label: "OOTRR icon on the item button",
     tip: "Show an OOTRR icon in place of the amiibo icon on the item button. Turn it off if another mod changes the menus. Untested in game." },
+  { id: "flair", page: COSMETICS, section: "Flair", label: "Show Flair Scores",
+    tip: "Show Randomness and Difficulty scores on the HUD, Pause, Game Over and ending screens. Turn Subtitles off in the game options to hide them during play. Untested in game." },
   { id: "colors", page: COSMETICS, section: "Colors", label: "Part colors",
     tip: "Recolor the tunics, swords, shields, Navi, hair and more. Pick a color or roll one, and lock the parts you want to keep." },
   { id: "cosseed", page: COSMETICS, section: "Colors", label: "Cosmetic seed", tip: "Leave it empty for new random music, sounds and colors each build. Type a cosmetic seed from the build notes to repeat them." },
@@ -113,7 +116,7 @@ function set_status(el, kind, title) {
 }
 
 // Fields that are one checkbox: drawn as the box with its label beside it.
-const CHECKS = new Set(["install", "delete_others", "spoiler_log", "race_seed", "music", "fanfares", "battle_music", "now_playing", "title_logo", "hud_icon"]);
+const CHECKS = new Set(["install", "delete_others", "spoiler_log", "race_seed", "music", "fanfares", "battle_music", "now_playing", "title_logo", "hud_icon", "flair"]);
 
 function row(f, terms, control, extra, badge) {
   const tip = tip_button(f.label, () => f.tip);
@@ -492,12 +495,14 @@ export function field_el(f, terms = []) {
     return row(f, terms, box);
   }
   if (f.id === "battle_music") {
-    const box = h("input", { type: "checkbox", id: "f_battle_music", checked: cos.battle !== false });
+    const need = !!(state.schema && effective(state.schema, state.vals).no_bottles_in_combat);
+    const box = h("input", { type: "checkbox", id: "f_battle_music", checked: need || cos.battle !== false, disabled: need, title: need ? "Kept on while No bottles in combat is on" : null });
     box.addEventListener("change", () => {
+      if (need) return;
       cos.battle = box.checked;
       touch();
     });
-    return row(f, terms, box);
+    return row(f, terms, box, need ? [h("div", { class: "why" }, "Kept on while No bottles in combat is on.")] : []);
   }
   if (f.id === "now_playing") {
     const box = h("input", { type: "checkbox", id: "f_now_playing", checked: cos.now_playing === true });
@@ -511,6 +516,14 @@ export function field_el(f, terms = []) {
     const box = h("input", { type: "checkbox", id: "f_hud_icon", checked: cos.icon !== false });
     box.addEventListener("change", () => {
       cos.icon = box.checked;
+      touch();
+    });
+    return row(f, terms, box);
+  }
+  if (f.id === "flair") {
+    const box = h("input", { type: "checkbox", id: "f_flair", checked: cos.flair === true });
+    box.addEventListener("change", () => {
+      cos.flair = box.checked;
       touch();
     });
     return row(f, terms, box);

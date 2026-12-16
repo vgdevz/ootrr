@@ -15,6 +15,9 @@ use crate::slice::data::{Data, State};
 use crate::slice::logic::world;
 use crate::world::World;
 
+/// The refill tables of pots that hand out what Link lacks (before a boss, in the Shadow Temple
+/// and elsewhere). Such a pot is shuffled like any other: the gold twin keeps the game's pot and
+/// its refill, and a pot that holds its item itself loses the table (`apply` removes it).
 pub const SUPPLY: &str = "Drop_ResourceSupply_BeforeBoss";
 
 #[derive(Debug, Clone, PartialEq)]
@@ -23,6 +26,9 @@ pub struct Peek {
     pub drop: String,
     pub table: String,
     pub presence: bool,
+    /// The presence is the actor's own "crushed" flag (the red ice pots of the Ice Cavern): it is
+    /// gone for good once broken, as a one time holder is.
+    pub crushed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -44,6 +50,9 @@ pub fn peek(y: &Byml, hash: u64) -> Vec<Peek> {
             drop: text(a, "Drop__DropActor"),
             table: text(a, "Drop__DropTable"),
             presence: a.get("Presence").is_some(),
+            crushed: a.get("Presence").is_some_and(|p| {
+                p.get("IsNegation") == Some(&Node::Bool(true)) && p.get("FlagName").and_then(|v| v.as_str()).is_some_and(|f| f.ends_with("_IsCrushed"))
+            }),
         })
         .collect()
 }
@@ -68,10 +77,14 @@ pub fn judge(d: &Data, l: &Loc, k: Kind, found: &[Peek], missing: bool, rows: &[
     if missing || found.is_empty() {
         return State::Mismatch;
     }
-    if found.iter().any(|f| !k.gyaml(&f.gyaml) || f.presence || f.table.starts_with(SUPPLY)) {
+    // Grass and rocks keep their refill tables (the boss door grass of the Deku Tree).
+    let wild: bool = matches!(k, Kind::Rock | Kind::Grass);
+    if found.iter().any(|f| !k.fits(&f.gyaml) || (f.presence && !f.crushed) || (wild && f.table.starts_with(SUPPLY))) {
         return State::Special;
     }
-    if rows.iter().any(|r| *r != Some(k.reset())) {
+    // Pots and grass that grow back save no row; they get one when they hold an item (`apply`).
+    let grows: bool = found.iter().all(|f| crate::pot_slice::data::respawns(&f.gyaml));
+    if rows.iter().any(|r| *r != Some(k.reset()) && !(grows && r.is_none())) {
         return State::Special;
     }
     if found.iter().any(|f| f.drop != l.item) {
@@ -212,7 +225,7 @@ mod tests {
     }
 
     fn pk(g: &str, drop: &str, table: &str, presence: bool) -> Peek {
-        Peek { gyaml: g.to_string(), drop: drop.to_string(), table: table.to_string(), presence }
+        Peek { gyaml: g.to_string(), drop: drop.to_string(), table: table.to_string(), presence, crushed: false }
     }
 
     fn data() -> Data {
@@ -231,10 +244,18 @@ mod tests {
         assert_eq!(judge(&d, &l, Kind::Pot, &[], false, &row), State::Mismatch);
         assert_eq!(judge(&d, &l, Kind::Pot, &[pk("Obj_Pot_A_06_Dream", "", "", false)], false, &row), State::Special);
         assert_eq!(judge(&d, &l, Kind::Pot, &[pk("Obj_Pot_A_01", "", "", true)], false, &row), State::Special);
-        assert_eq!(judge(&d, &l, Kind::Pot, &[pk("Obj_Pot_A_01", "", "Drop_ResourceSupply_BeforeBoss_HeartMagic", false)], false, &row), State::Special);
+        assert_eq!(judge(&d, &l, Kind::Pot, &[pk("Obj_Pot_A_01", "", "Drop_ResourceSupply_BeforeBoss_HeartMagic", false)], false, &row), State::Eligible);
         assert_eq!(judge(&d, &l, Kind::Pot, &ok, false, &[None]), State::Special);
         assert_eq!(judge(&d, &l, Kind::Pot, &ok, false, &[Some(24)]), State::Special);
         assert_eq!(judge(&d, &l, Kind::Pot, &[pk("Obj_Pot_A_01", "Obj_Heart", "", false)], false, &row), State::Mismatch);
+        // A pot that grows back has no row, and a red ice pot hides behind its own crushed flag.
+        let grows: Vec<Peek> = vec![pk("Obj_Pot_A_07_Respawn", "", "", false)];
+        assert_eq!(judge(&d, &l, Kind::Pot, &grows, false, &[None]), State::Eligible);
+        assert_eq!(judge(&d, &l, Kind::Pot, &grows, false, &row), State::Eligible);
+        assert_eq!(judge(&d, &l, Kind::Pot, &grows, false, &[Some(24)]), State::Special);
+        let mut ice: Peek = pk("Obj_Pot_A_04", "", "", true);
+        ice.crushed = true;
+        assert_eq!(judge(&d, &l, Kind::Pot, &[ice], false, &row), State::Eligible);
         assert_eq!(judge(&d, &l, Kind::Flying, &ok, false, &[Some(280)]), State::Special);
         l.conf = Conf::Pool;
         assert_eq!(judge(&d, &l, Kind::Pot, &ok, false, &row), State::Pooled);

@@ -47,8 +47,8 @@ mod tests {
     #[test]
     fn the_lobby_skulltula_wants_pierre() {
         let d: Data = Data::load().unwrap();
-        assert!(reach(&d, &[], "Spirit Temple GS Lobby"));
-        assert!(!reach(&d, &["Scarecrow Song"], "Spirit Temple GS Lobby"));
+        assert!(reach(&d, &[], "Spirit Temple GS Scarecrow Ledge Big Statue Room"));
+        assert!(!reach(&d, &["Scarecrow Song"], "Spirit Temple GS Scarecrow Ledge Big Statue Room"));
     }
 
     // In the three Anubis room the Lullaby raises the platform before the pit door.

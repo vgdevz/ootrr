@@ -2,13 +2,15 @@ use std::collections::{BTreeMap as Tree, HashMap as Map, HashSet as Set};
 use std::fs;
 use std::path::Path as P;
 
+use crate::horde;
+
 use ootrr_core::byml::{Byml, Node as Nd};
 use ootrr_core::difficulty::ambush::vec3 as v3;
 use ootrr_core::enemy_rando::data::{self as ed, Anchor, Kind, Origin};
 use ootrr_core::enemy_rando::plan::MAX_EXTRAS_PER_ROOM as ROOM_CAP;
 use ootrr_core::difficulty::extras::{gyaml, pos, room};
 use ootrr_core::difficulty::ground::{self, Ground};
-use ootrr_core::difficulty::horde;
+use ootrr_core::difficulty::horde::map_of;
 use ootrr_core::difficulty::moving_ground::{self as mg, Movers as Mv};
 use ootrr_core::error::{Error as E, Res};
 use ootrr_core::json::{self, Json as J};
@@ -244,7 +246,7 @@ fn candidates(rf: &mut Romfs, d: &ed::Data, extra: i64, movers: Option<&Tree<Str
             continue;
         }
         let dir: &str = o.path.split('/').nth(1).unwrap_or("");
-        let stem: String = horde::map_of(&o.path).unwrap_or_else(|| dir.to_string());
+        let stem: String = map_of(&o.path).unwrap_or_else(|| dir.to_string());
         if !grounds.contains_key(&stem) {
             let loaded: Option<Ground> = ground::load(rf, &stem)?;
             grounds.insert(stem.clone(), loaded);

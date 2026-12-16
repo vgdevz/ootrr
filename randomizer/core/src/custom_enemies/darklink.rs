@@ -1,15 +1,14 @@
-use std::fs;
-use std::path::PathBuf as PB;
-
 use super::floormaster_mini::stem;
-use crate::ainb::{audit, retitle, Ainb};
+use crate::custom_enemies::readback as rb;
+use crate::ainb::{retitle, Ainb};
 use crate::byml::{Byml, Node};
-use crate::custom_enemies::leevers::{sized, Made};
+pub use crate::custom_enemies::pack::perception_file;
+use crate::custom_enemies::pack::Made;
 use crate::custom_enemies::{pack as pk, tektites};
 use crate::error::{Error as E, Res};
 use crate::modpack::Pack;
 use crate::romfs::Romfs;
-use crate::rsizetable::{self, Rst};
+use crate::rsizetable::Rst;
 use crate::sarc::Entry;
 use crate::staging::Out;
 
@@ -44,10 +43,6 @@ pub fn beside_original(map: &str) -> Res<bool> {
     Ok(crate::enemy_rando::data::data()?.placements.iter().any(|p| p.kind == BASE && map.starts_with(p.map.as_str())))
 }
 
-pub fn perception_file(name: &str) -> String {
-    format!("Component/PerceptionReceiverParam/{name}.game__component__PerceptionReceiverParam.bgyml")
-}
-
 pub fn sources() -> Vec<String> {
     vec![tektites::pack_of(BASE)]
 }
@@ -72,11 +67,7 @@ pub fn perception(raw: &[u8]) -> Res<Vec<u8>> {
     let s: &mut Node = y.root.get_mut(SIGHT).ok_or(E::Format("dark link copy: the perception file has no sight parameters, the game files differ"))?;
     change(s, SIGHT_RANGE, Node::F32(WAS_SIGHT_RANGE), Node::F32(RANGE))?;
     change(s, SIGHT_ANGLE, Node::F32(WAS_SIGHT_ANGLE), Node::F32(ANGLE))?;
-    let out: Vec<u8> = y.write()?;
-    if Byml::parse(&out)?.root != y.root {
-        return Err(E::Format("dark link copy: the perception file does not read back"));
-    }
-    Ok(out)
+    rb::byml(&y, E::Format("dark link copy: the perception file does not read back"))
 }
 
 pub fn brain(raw: &[u8]) -> Res<Vec<u8>> {
@@ -97,16 +88,8 @@ pub fn brain(raw: &[u8]) -> Res<Vec<u8>> {
     }
     v.copy_from_slice(&1u32.to_le_bytes());
     retitle(&mut a, stem(BRAIN_NEW));
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("dark link copy: the brain: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.props != a.props {
-        return Err(E::Format("dark link copy: the written brain does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("dark link copy: the brain: "), "; ")?;
+    rb::graph(&a, rb::Keep::Props, E::Format("dark link copy: the written brain does not read back"))
 }
 
 pub fn bsa(raw: &[u8]) -> Res<Vec<u8>> {
@@ -150,27 +133,19 @@ pub fn placed(rf: &mut Romfs, outs: &[Out]) -> Res<Vec<&'static str>> {
     tektites::placed_of(rf, outs, &[CLASS])
 }
 
-pub fn write(rf: &mut Romfs, pk: &Pack, rst: &mut Option<Rst>, classes: &[&str]) -> Res<usize> {
+pub fn write(rf: &mut Romfs, pack: &Pack, rst: &mut Option<Rst>, classes: &[&str]) -> Res<usize> {
     if !classes.contains(&CLASS) {
         return Ok(0);
     }
-    let root: PB = pk.work.join("romfs");
-    if rst.is_none() {
-        *rst = Some(rsizetable::load(rf)?);
-    }
-    let t: &mut Rst = rst.as_mut().ok_or(E::Format("dark link copy: no size table"))?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    let m: Made = stage(rf, &have, t)?;
-    for o in &m.outs {
-        pk.write_romfs(&o.path, &o.z)?;
-    }
-    sized(rf, t, &m)?;
-    Ok(m.outs.len())
+    pk::write_staged(rf, pack, rst, "dark link copy: no size table", stage)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf as PB;
+    use crate::ainb::audit;
+    use crate::rsizetable;
     use crate::enemy_rando::data::{data, Data, Kind};
     use crate::sarc;
 

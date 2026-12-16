@@ -1027,14 +1027,16 @@ mod tests {
             return;
         };
         let mut got: BS<(String, String)> = BS::new();
-        for r in all_rows(&s).iter().filter(|r| g(r, "check").contains("Lobby Remake Pot")) {
-            for p in r.get("same_spot").and_then(Json::as_arr).unwrap().iter().filter(|p| g(p, "how") == "within 0.15 on the same map" && g(p, "with").contains("Lobby Remake Pot")) {
+        // The remake lobby pots are Spirit Temple Lobby Pot 2 to 7 (Pot 1 is the N64 pot).
+        let remake = |n: &str| (2..=7).any(|i| n == format!("Spirit Temple Lobby Pot {i}"));
+        for r in all_rows(&s).iter().filter(|r| remake(g(r, "check"))) {
+            for p in r.get("same_spot").and_then(Json::as_arr).unwrap().iter().filter(|p| g(p, "how") == "within 0.15 on the same map" && remake(g(p, "with"))) {
                 let mut k: [&str; 2] = [g(r, "check"), g(p, "with")];
                 k.sort();
                 got.insert((k[0].to_string(), k[1].to_string()));
             }
         }
-        let want: BS<(String, String)> = [(1, 3), (2, 4), (5, 6)].iter().map(|(a, b)| (format!("Spirit Temple Lobby Remake Pot {a}"), format!("Spirit Temple Lobby Remake Pot {b}"))).collect();
+        let want: BS<(String, String)> = [(1, 3), (2, 4), (5, 6)].iter().map(|(a, b)| (format!("Spirit Temple Lobby Pot {}", a + 1), format!("Spirit Temple Lobby Pot {}", b + 1))).collect();
         assert_eq!(got, want);
     }
 
@@ -1195,8 +1197,8 @@ mod tests {
             return;
         };
         for i in 1..=6 {
-            let k: Vec<&str> = risks(row_of(&s, &format!("Spirit Temple Lobby Remake Pot {i}")));
-            assert!(k.iter().any(|x| x.starts_with(PAIR_OF) && x.contains("Lobby Remake Pot")), "{i} {k:?}");
+            let k: Vec<&str> = risks(row_of(&s, &format!("Spirit Temple Lobby Pot {}", i + 1)));
+            assert!(k.iter().any(|x| x.starts_with(PAIR_OF) && x.contains("Lobby Pot")), "{i} {k:?}");
         }
     }
 

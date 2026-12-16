@@ -1,4 +1,4 @@
-use crate::bfevfl::{Bf, Case, Cont, Event, Flow, Kind, Val};
+use crate::bfevfl::{Bf, Case, Cont, Flow, Kind, Val};
 use crate::error::{Error, Res};
 use crate::romfs::Romfs;
 use crate::staging::Out;
@@ -17,12 +17,6 @@ pub const REWARDS: [(i32, &str); 5] = [
 ];
 const PREFIX: &str = "OOTRRSkullDad";
 const NONE: u16 = 0xFFFF;
-
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = u16::try_from(f.events.len()).ok().filter(|&i| i != NONE).ok_or(Error::Format("skull dad: too many events in the flow"))?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
-    Ok(i)
-}
 
 fn cont(items: Vec<(&str, Val)>) -> Cont {
     Cont { items: items.into_iter().map(|(k, v)| (k.to_string(), v)).collect() }
@@ -55,19 +49,19 @@ fn talk(f: &mut Flow) -> Res<u16> {
         ("IsNotOpenIfSkipedMostRecent", no),
         ("MaintainPerformanceState", Val::Int(0)),
     ]);
-    push(f, Kind::Action { next: NONE, actor: a, act: x, params: Some(c) })
+    f.push_as(PREFIX, Kind::Action { next: NONE, actor: a, act: x, params: Some(c) })
 }
 
 fn at_least(f: &mut Flow, n: i32, yes: u16, no: u16) -> Res<u16> {
     let (a, q): (u16, u16) = query_slot(f, "GameDataActor", "EventQueryIsGameDataInt")?;
     let c: Cont = cont(vec![("GameDataName", Val::Str(TOKENS.to_string())), ("Index", Val::Int(-1)), ("Value", Val::Int(n))]);
-    push(f, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: no }, Case { val: 1, ev: yes }, Case { val: 2, ev: yes }], params: Some(c) })
+    f.push_as(PREFIX, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: no }, Case { val: 1, ev: yes }, Case { val: 2, ev: yes }], params: Some(c) })
 }
 
 fn has(f: &mut Flow, flag: &str, yes: u16, no: u16) -> Res<u16> {
     let (a, q): (u16, u16) = query_slot(f, "GameDataActor", "EventQueryIsGameDataBool")?;
     let c: Cont = cont(vec![("GameDataName", Val::Str(flag.to_string())), ("Index", Val::Int(-1))]);
-    push(f, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: yes }, Case { val: 1, ev: no }], params: Some(c) })
+    f.push_as(PREFIX, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: yes }, Case { val: 1, ev: no }], params: Some(c) })
 }
 
 pub fn patch(b: &mut Bf) -> Res<()> {

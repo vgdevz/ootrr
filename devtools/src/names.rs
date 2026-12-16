@@ -324,7 +324,7 @@ impl Names {
                 by_hash.entry(h.clone()).or_default().push(i);
             }
         }
-        Ok(Names { entries, filters: filters(), logic: Logic::load()?, golds, by_hash })
+        Ok(Names { entries, filters: filters(), logic: Logic::load_from(dir)?, golds, by_hash })
     }
 
     pub fn here(&self, s: &Scope) -> Vec<usize> {

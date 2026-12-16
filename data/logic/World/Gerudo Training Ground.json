@@ -20,10 +20,12 @@
             "Gerudo Training Ground Maze Path First Chest": "(Small_Key_Gerudo_Training_Ground, 4)",
             "Gerudo Training Ground Maze Path Second Chest": "(Small_Key_Gerudo_Training_Ground, 6)",
             "Gerudo Training Ground Maze Path Third Chest": "(Small_Key_Gerudo_Training_Ground, 7)",
-            "Gerudo Training Ground Maze Path Final Chest": "(Small_Key_Gerudo_Training_Ground, 9)",
+            "Gerudo Training Ground Maze Ice Arrows Chest": "(Small_Key_Gerudo_Training_Ground, 9)",
             # In the Beamos room, shoot the Gerudo symbol above the door to the lava room.
             "Wall Fairy": "has_bottle and can_use(Bow)",
-            "Gerudo Training Ground Beamos Wonderitem": "can_use(Bow)"
+            "Gerudo Training Ground Beamos Wonderitem": "can_use(Bow)",
+            "Gerudo Training Ground Right Side First Room Pot 1": "True",
+            "Gerudo Training Ground Right Side First Room Pot 2": "True"
         },
         "exits": {
             "Gerudo Fortress": "True",
@@ -95,7 +97,7 @@
         "locations": {
             "Gerudo Training Ground Maze Right Central Chest": "True",
             "Gerudo Training Ground Maze Right Side Chest": "True",
-            "Gerudo Training Ground Maze Right Key Chest": "True"
+            "Gerudo Training Ground Maze Near Exit to Lava Room Chest": "True"
         },
         "exits": {
             "Gerudo Training Ground Lava Room Front": "can_use(Hookshot)",

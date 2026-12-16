@@ -14,7 +14,7 @@ pub const SETTING: &str = "chests_match_contents";
 /// chests, the minigame chests, A_03 and A_04) keep their model.
 pub const PAIRS: [(&str, &str); 2] = [("Obj_TBox_A_01", "Obj_TBox_A_02"), ("Obj_TBox_A_01_NoBake", "Obj_TBox_A_02_NoBake")];
 
-pub const NOTE: &str = "Chest size matches contents: chests holding progression items, songs, stones, medallions, boss keys, keys away from their own dungeon and shields or capacity upgrades you do not start with are big, the rest are small. Boss hearts that fall back to a chest and summoned chests (Jabu Boomerang, Iron Boots, Ice Arrows, Silver Gauntlets, Dampe race) follow the same rule. Story-scene chests, invisible chests and other special models keep their size. Experimental, untested in the game.";
+pub const NOTE: &str = "Chest size matches contents: chests holding progression items, songs, stones, medallions, souls, boss keys, keys away from their own dungeon and shields or capacity upgrades you do not start with are big, the rest are small. Boss hearts that fall back to a chest and summoned chests (Jabu Boomerang, Iron Boots, Ice Arrows, Silver Gauntlets, Dampe race) follow the same rule. Story-scene chests, invisible chests and other special models keep their size. Experimental, untested in the game.";
 
 pub const AREAS: [&str; 2] = ["DropKeepAwayArea_TBox_A_01", "DropKeepAwayArea_TBox_A_02"];
 
@@ -61,13 +61,9 @@ pub struct Ctx {
     pub owned: Vec<&'static str>,
 }
 
-/// Major items get big chests: progression items, songs, stones and medallions, boss keys,
-/// small keys / key rings / silver rupees found outside their own dungeon, and the gear in
-/// GEAR the player does not start with. Hearts, Bombchus (unless in logic), maps, compasses,
-/// tokens and the rest are minor. `at` is "<location name>|<location area>", see [at].
 pub fn major(i: &Item, at: &str, ctx: &Ctx) -> bool {
     match i.kind.as_str() {
-        "BossKey" | "GanonBossKey" | "Song" | "DungeonReward" => true,
+        "BossKey" | "GanonBossKey" | "Song" | "DungeonReward" | "BossSoul" | "EnemySoul" => true,
         k if KEYS.contains(&k) => !home(&i.name, at),
         "Item" if GEAR.contains(&i.name.as_str()) => !ctx.owned.contains(&i.name.as_str()),
         "Item" => i.adv && i.name != "Heart Container" && !i.name.starts_with("Piece of Heart") && (ctx.chus || !i.name.starts_with("Bombchus")),
@@ -350,6 +346,23 @@ mod tests {
         assert!(major(&item("Deku Shield", "Item", false), x, &c));
         assert!(!major(&item("Deku Shield", "Item", false), x, &Ctx { owned: vec!["Deku Shield"], ..Ctx::default() }));
         assert!(major(&item("Hylian Shield", "Item", false), x, &Ctx { owned: vec!["Deku Shield"], ..Ctx::default() }));
+        assert!(major(&item("Gohma Soul", "BossSoul", false), x, &c));
+        assert!(major(&item("Deku Tree Soul", "EnemySoul", false), x, &c));
+        assert!(!major(&item("Compass (Forest Temple)", "Compass", false), x, &c));
+    }
+
+    #[test]
+    fn every_boss_enemy_and_region_soul_is_major() {
+        let d: Data = Data::load().unwrap();
+        let c: Ctx = Ctx::default();
+        let x: &str = "KF Midos Top Left Chest|Kokiri Forest";
+        let mut n: usize = 0;
+        for b in crate::boss_souls::all() {
+            let i: &Item = d.item(b.item).unwrap_or_else(|| panic!("{} is not an item", b.item));
+            assert!(major(i, x, &c), "{} {}", i.name, i.kind);
+            n += 1;
+        }
+        assert!(n > crate::boss_souls::BOSSES.len() + crate::enemy_souls::souls::REGIONS.len(), "{n}");
     }
 
     #[test]

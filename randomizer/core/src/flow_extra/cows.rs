@@ -245,7 +245,7 @@ mod tests {
 
     /// The plan and logic world `crate::slice::generate::allowed` judges a cow's item with. Every
     /// item may go to a cow: its once grant is the generic pouch get, and a dungeon item there
-    /// credits its dungeon through a location credit (crate::debug_names), so only the setting and
+    /// credits its dungeon through a location credit (crate::dungeon_credit::gets), so only the setting and
     /// safety rules and the build checks remain.
     fn rules(d: &Data, s: &Settings) -> (Plan, World) {
         let p: Plan = plan_of(s).unwrap();
@@ -411,8 +411,8 @@ mod tests {
         }
     }
 
-    fn credit_of(loc: &str) -> crate::debug_names::LocCredit {
-        crate::debug_names::LocCredit { loc: loc.to_string(), item: crate::gift_keys::Item::Small, dungeon: "ShadowTemple" }
+    fn credit_of(loc: &str) -> crate::dungeon_credit::gets::LocCredit {
+        crate::dungeon_credit::gets::LocCredit { loc: loc.to_string(), item: crate::gift_keys::Item::Small, dungeon: "ShadowTemple" }
     }
 
     fn credited(r: &P, locs: &[&str], credit: &str, set: &[(&str, &str)]) -> Vec<Fin> {
@@ -420,10 +420,10 @@ mod tests {
         let mut rf: Romfs = Romfs::open(r).unwrap();
         let cs: Vec<crate::flow_locations::Choice> = locs.iter().map(|l| crate::flow_locations::Choice { location: l.to_string(), item: NEW.to_string() }).collect();
         let mut fl: HM<String, Flow> = crate::flow_extra::sim::edited_many(&mut rf, &cs).unwrap();
-        let c: crate::debug_names::LocCredit = credit_of(credit);
-        for (stem, spot) in crate::debug_names::spots_of(&d, &c).unwrap() {
+        let c: crate::dungeon_credit::gets::LocCredit = credit_of(credit);
+        for (stem, spot) in crate::dungeon_credit::gets::spots_of(&d, &c).unwrap() {
             let f: &mut Flow = fl.get_mut(&stem).unwrap();
-            assert!(crate::debug_names::credit_flow(f, &spot, &c).unwrap(), "{credit} has no credit hook");
+            assert!(crate::dungeon_credit::gets::credit_flow(f, &spot, &c).unwrap(), "{credit} has no credit hook");
         }
         let entry: &str = if crate::cow_clone::by_location(credit).is_some() { crate::cow_clone::flow::PUSH } else if credit == "KF Links House Cow" { "PushToBottleMilk_LinkHouse" } else { "PushToBottleMilk_LinkHouse0" };
         let mut s: Sim = sim(r, fl).unwrap();

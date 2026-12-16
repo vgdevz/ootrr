@@ -172,6 +172,10 @@ pub fn plan(b: &Json) -> Hr<Plan> {
     let (seed, race): (SeedFile, Option<ootrr_core::race::RaceFile>) = ootrr_core::race::open(body::text(b, "seed_text")?)?;
     let pl: Place = place_with(b, Some(&seed.seed))?;
     let cos: Cosmetics = cosmetics(b)?;
+    let l: ootrr_core::settings::Loaded = seed.settings()?;
+    if !cos.battle_music && l.settings.flag(ootrr_core::difficulty::NO_BOTTLES).unwrap_or(false) {
+        return Err(refuse("Battle music: keep Battle music on while No bottles in combat is on, so ordinary fights know you are in combat."));
+    }
     let merge: PB = match body::opt_text(b, "merge_dir")? {
         None | Some("") => pl.load.clone(),
         Some(m) => {
@@ -213,6 +217,7 @@ pub fn cosmetics(b: &Json) -> Hr<Cosmetics> {
     }
     let title: bool = b.get("title_logo").and_then(|x| x.as_bool()) != Some(false);
     let icon: bool = b.get("hud_icon").and_then(|x| x.as_bool()) != Some(false);
+    let flair: bool = b.get("flair").and_then(|x| x.as_bool()) == Some(true);
     let mut pairs: Vec<(String, String)> = Vec::new();
     if let Some(v) = b.get("color_parts") {
         let o: &[(String, Json)] = v.as_obj().ok_or_else(|| refuse("Colors: the part colors must be a list of part names and colors."))?;
@@ -247,7 +252,7 @@ pub fn cosmetics(b: &Json) -> Hr<Cosmetics> {
     let battle_music: bool = b.get("battle_music").and_then(|x| x.as_bool()) != Some(false);
     let fanfares: bool = b.get("fanfares").and_then(|x| x.as_bool()) != Some(false);
     let now_playing: bool = music != Music::Silent && b.get("now_playing").and_then(|x| x.as_bool()) == Some(true);
-    Ok(Cosmetics { music, sfx, colors, seed: seed_text, title, icon, parts, custom_music, music_cache, n64_rom, music_picks, music_blocked, battle_music, fanfares, now_playing })
+    Ok(Cosmetics { music, sfx, colors, seed: seed_text, title, icon, flair, parts, custom_music, music_cache, n64_rom, music_picks, music_blocked, battle_music, fanfares, now_playing })
 }
 
 /// The folder of WAV/Ogg songs for the music shuffle and the music editor, checked: it exists,
@@ -399,7 +404,30 @@ pub fn run(jobs: &Arc<Jobs>, b: &Json) -> Hr<Json> {
             }
         }
         c.begin("Read the game files and edit the chests");
-        match slice::build_for(&p.seed, &romfs, &p.load, &p.name, p.host) {
+        let flair_scores: Option<(u8, u8)> = if p.cos.flair {
+            match p.seed.settings() {
+                Ok(l) => Some(ootrr_core::settings::scores::totals(l.settings.values())),
+                Err(e) => {
+                    c.mark("failed");
+                    c.finish("failed", &e.to_string());
+                    return;
+                }
+            }
+        } else {
+            None
+        };
+        let mut flair_hook = |rf: &mut ootrr_core::romfs::Romfs, work: &std::path::Path, outs: &mut Vec<ootrr_core::staging::Out>| -> ootrr_core::error::Res<()> {
+            if let Some((r, d)) = flair_scores {
+                ootrr_core::flair::stage(rf, work, outs, r, d)?;
+            }
+            Ok(())
+        };
+        let built_res: ootrr_core::error::Res<slice::Built> = if flair_scores.is_some() {
+            slice::build_for_with(&p.seed, &romfs, &p.load, &p.name, p.host, Some(&mut flair_hook))
+        } else {
+            slice::build_for(&p.seed, &romfs, &p.load, &p.name, p.host)
+        };
+        match built_res {
             Ok(mut built) => {
                 c.begin(if hash.is_some() { "Draw the Randomizer line and the seed hash on the title logo" } else if title { "Draw the Randomizer line under the title logo" } else { "Leave the title logo as the game's" });
                 match if title { ootrr_core::title_logo::apply_with(&built.root, &romfs, hash.as_deref()) } else { Ok(Vec::new()) } {
@@ -429,6 +457,14 @@ pub fn run(jobs: &Arc<Jobs>, b: &Json) -> Hr<Json> {
                             c.finish("failed", &e.to_string());
                             return;
                         }
+                    }
+                }
+                if p.cos.flair {
+                    c.begin("Draw the Flair icons into the menu textures");
+                    if let Err(e) = ootrr_core::flair::hud::apply_bntx(&built.root, &romfs) {
+                        c.mark("failed");
+                        c.finish("failed", &e.to_string());
+                        return;
                     }
                 }
                 if p.cos.any() {
@@ -724,6 +760,35 @@ mod tests {
         assert!(plan(&base()).unwrap().cos.title);
         assert!(plan(&base().with("title_logo", true.into())).unwrap().cos.title);
         assert!(!plan(&base().with("title_logo", false.into())).unwrap().cos.title);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn no_bottles_in_combat_refuses_turning_battle_music_off() {
+        let d: PB = tmp("no_bottles");
+        let g: PB = game(&d);
+        let m: PB = d.join("mods");
+        fs::create_dir_all(&m).unwrap();
+        let mut st: Settings = Settings::default();
+        st.set(ootrr_core::difficulty::NO_BOTTLES, ootrr_core::settings::Value::Bool(true)).unwrap();
+        let s: String = SeedFile::new("s", &st, "oot-remake:test", BTreeMap::new()).unwrap().to_text();
+        let base = || req(&s, &g, &m, "x");
+        let err: Fail = match plan(&base().with("battle_music", false.into())) {
+            Err(e) => e,
+            Ok(_) => panic!("expected refusal"),
+        };
+        assert_eq!(err.status, 422);
+        assert_eq!(err.msg, "Battle music: keep Battle music on while No bottles in combat is on, so ordinary fights know you are in combat.");
+        assert!(plan(&base()).unwrap().cos.battle_music);
+        assert!(plan(&base().with("battle_music", true.into())).unwrap().cos.battle_music);
+        let silent: Plan = plan(&base().with("music", "none".into())).unwrap();
+        assert_eq!(silent.cos.music, Music::Silent);
+        assert!(silent.cos.battle_music);
+        let jobs: Arc<Jobs> = Jobs::new();
+        assert_eq!(run(&jobs, &base().with("battle_music", false.into())).unwrap_err().status, 422);
+        assert_eq!(jobs.running(), 0);
+        let plain: String = seed_text();
+        assert!(!plan(&req(&plain, &g, &m, "x").with("battle_music", false.into())).unwrap().cos.battle_music);
         let _ = fs::remove_dir_all(&d);
     }
 }

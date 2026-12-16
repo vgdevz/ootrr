@@ -35,6 +35,7 @@
 //!
 //! The keeper handles a grant on a later frame, so these entries run a few frames after it.
 
+use crate::bfevfl::idx16;
 use std::collections::{BTreeMap as BM, BTreeSet as BS};
 
 use crate::bfevfl::flow::NONE;
@@ -115,12 +116,8 @@ pub fn shared(jobs: &[Job]) -> Vec<Vec<String>> {
     jobs.iter().filter(|j| j.once() && j.counters.len() > 1).map(|j| j.counters.clone()).collect()
 }
 
-pub(super) fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).map_err(|_| E::Format("shelf tiers: index does not fit in 16 bits"))
-}
-
 fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
+    let i: u16 = idx16(f.events.len())?;
     f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
     Ok(i)
 }
@@ -142,16 +139,7 @@ fn query(f: &mut Flow, who: &str, q: &str) -> Res<(u16, u16)> {
             f.actors[i].queries.len() - 1
         }
     };
-    Ok((idx(i)?, idx(j)?))
-}
-
-fn targets(k: &Kind) -> Vec<u16> {
-    match k {
-        Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => vec![*next],
-        Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-        Kind::Fork { join, forks } => forks.iter().copied().chain([*join]).collect(),
-        Kind::Label { .. } => Vec::new(),
-    }
+    Ok((idx16(i)?, idx16(j)?))
 }
 
 pub(super) fn retarget(k: &mut Kind, from: u16, to: u16) -> usize {
@@ -182,7 +170,7 @@ pub(super) fn reach(f: &Flow, from: u16) -> BS<u16> {
             continue;
         }
         if let Some(e) = f.events.get(i as usize) {
-            todo.extend(targets(&e.kind));
+            todo.extend(e.kind.nexts());
         }
     }
     seen
@@ -393,7 +381,7 @@ pub fn apply_with(f: &mut Flow, sold: &[Sold], shared: &[Vec<String>], credits: 
     if !sold.is_empty() {
         let pick: u16 = pick_entry(f, sold)?;
         let give: u16 = give_entry(f, sold)?;
-        let at: u16 = idx(CHECK.0)?;
+        let at: u16 = idx16(CHECK.0)?;
         let before: u16 = call(f, PICK, at)?;
         let mut moved: usize = 0;
         for e in f.events.iter_mut().take(n) {
@@ -481,7 +469,7 @@ pub fn audit(a: &Flow, b: &Flow) -> Vec<String> {
         if x == y {
             continue;
         }
-        let (tx, ty): (Vec<u16>, Vec<u16>) = (targets(&x.kind), targets(&y.kind));
+        let (tx, ty): (Vec<u16>, Vec<u16>) = (x.kind.nexts(), y.kind.nexts());
         let same_but_targets: bool = x.name == y.name && tx.len() == ty.len() && {
             let mut z: Kind = y.kind.clone();
             for (p, q) in tx.iter().zip(&ty) {
@@ -648,7 +636,7 @@ pub fn bomb_bag(f: &mut Flow, bag: crate::bombchu_bag::Bag) -> Res<bool> {
     // A deal shelf is known to the shop by the item it sells, which sorts as an ordinary item and
     // meets none of the questions above. Those names are asked in front of the category question:
     // with the bag the selection goes on as before, without it the keeper says the bag line.
-    let sel: u16 = idx(AVAILABLE.0)?;
+    let sel: u16 = idx16(AVAILABLE.0)?;
     let n: usize = f.events.len();
     let mut deal: u16 = sel;
     let sets: Vec<&[&str]> = if chu_bags == bags { vec![bags] } else { vec![chu_bags, bags] };
@@ -768,7 +756,7 @@ pub fn bottle_deals(f: &mut Flow, bs: &[Bottle]) -> Res<usize> {
     let n: usize = f.events.len();
     for (i, name) in [AVAILABLE, CHECK] {
         let plain: u16 = sort_switch(f, i, name)?;
-        let to: u16 = idx(i)?;
+        let to: u16 = idx16(i)?;
         let mut head: u16 = to;
         for b in bs.iter().rev() {
             let talk: u16 = is_set(f, b.talking, plain, head)?;
@@ -840,7 +828,7 @@ fn declined(f: &Flow) -> Res<u16> {
 /// shelves instead. Every entry that reaches [`ROOM`] preloads that call, for a No.
 fn no_dead_end(f: &mut Flow) -> Res<()> {
     let back: u16 = declined(f)?;
-    let room: u16 = idx(ROOM.0)?;
+    let room: u16 = idx16(ROOM.0)?;
     if f.entries.iter().any(|e| reach(f, e.main).contains(&room) && !e.subs.contains(&back)) {
         return Err(E::Format("tier sales: a shop entry that asks for pouch room cannot go back to the shelves, the game files differ"));
     }
@@ -872,7 +860,7 @@ pub fn tier_sales(f: &mut Flow, sold: &[Sold]) -> Res<usize> {
         return Err(E::Msg(format!("tier sales: the shop flow has no entry {AVAILABLE_ENTRY}, the game files differ")));
     }
     let n: usize = f.events.len();
-    let (pick, room): (u16, u16) = (idx(AVAILABLE.0)?, idx(ROOM.0)?);
+    let (pick, room): (u16, u16) = (idx16(AVAILABLE.0)?, idx16(ROOM.0)?);
     if sort_switch(f, CHECK.0, CHECK.1)? != room || f.events.get(ROOM.0).is_none_or(|e| e.name != ROOM.1) {
         return Err(E::Format("tier sales: the purchase question does not lead to the pouch room question, the game files differ"));
     }
@@ -929,10 +917,7 @@ pub fn edit_with(raw: &[u8], sold: &[Sold], shared: &[Vec<String>], credits: &[C
             return Err(E::Msg(format!("shelf tiers: the edited shop flow fails its audit, {m}")));
         }
     }
-    let out: Vec<u8> = bf.write()?;
-    if Bf::parse(&out)? != bf {
-        return Err(E::Format("shelf tiers: the written shop flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = bf.write_checked()?;
     Ok(out)
 }
 
@@ -1048,7 +1033,7 @@ mod tests {
             assert!(matches!(&f.events[*s as usize].kind, Kind::Sub { next: n, entry, .. } if *n == next && entry == GIVE));
         }
         let n: usize = Bf::parse(&raw).unwrap().flows[0].events.len();
-        let into: Vec<usize> = (0..n).filter(|&i| targets(&f.events[i].kind).contains(&(CHECK.0 as u16))).collect();
+        let into: Vec<usize> = (0..n).filter(|&i| f.events[i].kind.nexts().contains(&(CHECK.0 as u16))).collect();
         assert!(into.iter().all(|&i| matches!(&f.events[i].kind, Kind::Sub { entry, .. } if entry == PICK)), "{into:?}");
         assert!(edit(&out, &sold, &[], false).is_err());
     }
@@ -1302,9 +1287,9 @@ mod tests {
         // into the wait.
         let after: BS<u16> = reach(&a, GRANTS[1].2);
         let Kind::Fork { join, forks } = &a.events[GRANTS[1].2 as usize].kind else { panic!("the grant does not lead to the fork") };
-        assert!(after.contains(&(at as u16)) && targets(&a.events[*join as usize].kind) == vec![at as u16]);
+        assert!(after.contains(&(at as u16)) && a.events[*join as usize].kind.nexts() == vec![at as u16]);
         assert_eq!(forks.iter().filter(|x| reach(&a, **x).iter().any(|i| counts(&a, *i))).count(), 1, "one branch of the fork counts a sale");
-        assert_eq!((0..a.events.len()).filter(|&i| targets(&a.events[i].kind).contains(&save)).collect::<Vec<_>>(), vec![at], "nothing else leads to the save");
+        assert_eq!((0..a.events.len()).filter(|&i| a.events[i].kind.nexts().contains(&save)).collect::<Vec<_>>(), vec![at], "nothing else leads to the save");
 
         let slots: Vec<Vec<String>> = vec![vec!["Child.4".into(), "Short.4".into(), "Adult.4".into()]];
         let f: Flow = Bf::parse(&edit(&raw, &[], &slots, false).unwrap()).unwrap().flows[0].clone();
@@ -1492,7 +1477,7 @@ mod tests {
             let (x, y) = (&f.events[usize::from(say)].kind, &a.events[usize::from(old)].kind);
             assert_eq!(x.params().unwrap().get(MESSAGE), Some(&Val::Str(format!("EventFlowMsg/Npc_Kokiri_001_Shop_Child:{}", crate::shelf::text::NO_BAG))));
             assert_eq!(x.params().unwrap().get("ChangeMstxtForActor"), y.params().unwrap().get("ChangeMstxtForActor"));
-            assert_eq!(targets(x), targets(y), "both lines go on to the same event");
+            assert_eq!(x.nexts(), y.nexts(), "both lines go on to the same event");
         }
     }
 

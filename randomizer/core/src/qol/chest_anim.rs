@@ -1,3 +1,4 @@
+use crate::bfevfl::idx;
 use std::collections::{BTreeMap as BM, BTreeSet as BS, VecDeque};
 
 use crate::bfevfl::flow::NONE;
@@ -38,15 +39,6 @@ pub fn files() -> [&'static str; 4] {
     [SMALL_FLOW, BIG_FLOW, SETTING_TABLE, ANALYZED_TABLE]
 }
 
-fn targets(k: &Kind) -> Vec<u16> {
-    match k {
-        Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => vec![*next],
-        Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-        Kind::Fork { join, forks } => forks.iter().copied().chain([*join]).collect(),
-        Kind::Label { .. } => Vec::new(),
-    }
-}
-
 pub(crate) fn remap(k: &Kind, m: &BM<u16, u16>) -> Kind {
     let f = |x: u16| -> u16 { if x == NONE { NONE } else { m.get(&x).copied().unwrap_or(x) } };
     let cs = |c: &[Case]| -> Vec<Case> { c.iter().map(|c| Case { val: c.val, ev: f(c.ev) }).collect() };
@@ -61,22 +53,6 @@ pub(crate) fn remap(k: &Kind, m: &BM<u16, u16>) -> Kind {
     }
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).ok().filter(|x| *x != NONE).ok_or(Error::Format("chest animation: the flow has too many events"))
-}
-
-fn reach(f: &Flow, roots: impl IntoIterator<Item = u16>) -> BS<u16> {
-    let mut seen: BS<u16> = BS::new();
-    let mut todo: Vec<u16> = roots.into_iter().collect();
-    while let Some(i) = todo.pop() {
-        if i == NONE || (i as usize) >= f.events.len() || !seen.insert(i) {
-            continue;
-        }
-        todo.extend(targets(&f.events[i as usize].kind));
-    }
-    seen
-}
-
 fn local_entry(k: &Kind) -> Option<&str> {
     match k {
         Kind::Sub { flow, entry, .. } | Kind::SubSwitch { flow, entry, .. } if flow.is_empty() => Some(entry.as_str()),
@@ -85,7 +61,7 @@ fn local_entry(k: &Kind) -> Option<&str> {
 }
 
 pub(crate) fn entry_events(f: &Flow, e: &Entry) -> BS<u16> {
-    reach(f, std::iter::once(e.main).chain(e.subs.iter().copied()))
+    f.reach(std::iter::once(e.main).chain(e.subs.iter().copied()))
 }
 
 /// Copies the part of the small chest flow that runs from `Success_` (every local entry it
@@ -179,7 +155,7 @@ pub fn reroute(f: &mut Flow) -> Res<usize> {
         return Ok(0);
     }
     let at: usize = f.entries.iter().position(|e| e.name == ROOT).ok_or(Error::Format("chest animation: the big chest flow has no Success_ entry"))?;
-    let live: BS<u16> = reach(f, f.entries.iter().map(|e| e.main));
+    let live: BS<u16> = f.reach(f.entries.iter().map(|e| e.main));
     let params: Option<Cont> = f
         .events
         .iter()

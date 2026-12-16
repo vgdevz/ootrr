@@ -340,7 +340,7 @@ fn every_key_in_a_keysanity_mod_wears_its_dungeon_s_colour() {
 fn the_freestanding_keys_at_home_are_coloured_too() {
     let Some(root) = real() else { return };
     let d: Data = Data::load().unwrap();
-    let homes: [(&str, &str); 2] = [("Bottom of the Well Freestanding Key", "Small Key (Bottom of the Well)"), ("Shadow Temple Freestanding Key", "Small Key (Shadow Temple)")];
+    let homes: [(&str, &str); 2] = [("Bottom of the Well Freestanding Key", "Small Key (Bottom of the Well)"), ("Shadow Temple Bombable Skull Freestanding Key", "Small Key (Shadow Temple)")];
     let (mut m, g): (Mod, Generated) = build(&root, &d, &wide("keysanity", "keysanity"), "home spots 2", &homes);
     audit(&mut m, &d, &g);
     for (_, item) in homes {

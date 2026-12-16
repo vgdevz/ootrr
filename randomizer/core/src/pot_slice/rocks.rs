@@ -15,6 +15,9 @@ pub const KEY: &str = "rock_spots";
 pub const ON: &str = "on";
 pub const ROCK: &str = "Obj_LiftRock_A_01";
 pub const GRASS: &str = "Obj_Plant_Grass_A_01";
+/// The grass that drops by the foliage table (beside the Lake Hylia tree). It saves a row as the
+/// plain grass does, but has no gold twin, so it holds its item itself.
+pub const TALL_GRASS: &str = "Obj_Plant_Grass_A_03";
 pub const TABLE: &str = "Drop__DropTable";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,7 +96,7 @@ pub(crate) fn named(fields: &[(String, Lj)], region: &str) -> bool {
     fields.iter().any(|(k, v)| k == "region_name" && v.as_str() == Some(region))
 }
 
-fn put(files: &mut [Lj], s: &Spot) -> Res<usize> {
+pub(crate) fn put(files: &mut [Lj], s: &Spot) -> Res<usize> {
     let mut n: usize = 0;
     for f in files.iter_mut() {
         let Lj::Arr(regions) = f else {
@@ -218,7 +221,7 @@ mod tests {
         let grass = |a: &str, g: &str| n.get(&("grass".to_string(), a.to_string(), g.to_string())).copied().unwrap_or(0);
         // 134 rows, KF Outside Mido's House Ring Rock 5 retired (it cannot be lifted).
         assert_eq!(ls.iter().filter(|l| l.kind == "rock").count(), 133);
-        assert_eq!(ls.iter().filter(|l| l.kind == "grass").count(), 84);
+        assert_eq!(ls.iter().filter(|l| l.kind == "grass").count(), 108);
         assert_eq!((rock("Kokiri Forest", "child"), rock("Kokiri Forest", "adult")), (14, 10));
         assert_eq!((rock("Death Mountain Crater", "child"), rock("Death Mountain Crater", "adult")), (14, 17));
         assert_eq!((rock("Death Mountain Trail", "child"), rock("Death Mountain Trail", "adult")), (6, 5));
@@ -226,11 +229,11 @@ mod tests {
         assert_eq!((rock("Gerudo Valley", "child"), rock("Gerudo Valley", "adult")), (3, 7));
         assert_eq!((rock("Hyrule Field", "child"), rock("Hyrule Field", "adult")), (9, 6));
         assert_eq!((rock("Zora River", "child"), rock("Zora River", "adult")), (8, 8));
-        assert_eq!((grass("Deku Tree", "both"), grass("Bottom of the Well", "both")), (18, 9));
-        assert_eq!((grass("Hyrule Field", "child"), grass("Hyrule Field", "adult")), (7, 10));
-        assert_eq!((grass("Lake Hylia", "child"), grass("Lake Hylia", "adult")), (4, 8));
+        assert_eq!((grass("Deku Tree", "both"), grass("Bottom of the Well", "both")), (28, 10));
+        assert_eq!((grass("Hyrule Field", "child"), grass("Hyrule Field", "adult")), (7, 12));
+        assert_eq!((grass("Lake Hylia", "child"), grass("Lake Hylia", "adult")), (5, 9));
         assert_eq!((grass("Kokiri Forest", "child"), grass("Sacred Forest Meadow", "adult")), (0, 7));
-        assert!(ls.iter().all(|l| l.ev.first().map(String::as_str) == Some("census") && l.ev.iter().skip(1).all(|e| e == "verified") && l.conf == crate::catalog::Conf::Forced));
+        assert!(ls.iter().all(|l| matches!(l.ev.first().map(String::as_str), Some("census" | "new")) && l.ev.iter().skip(1).all(|e| e == "verified") && l.conf == crate::catalog::Conf::Forced));
         let hashes: HS<u64> = ls.iter().map(|l| l.refs[0].hash).collect();
         assert_eq!(hashes.len(), ls.len());
     }
@@ -390,7 +393,7 @@ mod tests {
             ("KF Behind Saria's House Ledge Rock 1", "Rupees (50)", "Obj_Rupee_Purple"),
             ("SFM Maze Grass 2", "Rupees (20)", "Obj_Rupee_Red"),
             ("DMT Above DC Adult Rock", "Recovery Heart", "Obj_Heart"),
-            ("Colossus Child Rock 10", "Bombs (5)", "Obj_Bomb"),
+            ("Colossus High Hill Ring Rock (Unobtainable for Child) 1", "Bombs (5)", "Obj_Bomb"),
         ];
         let m: BM<String, String> = want.iter().map(|(l, i, _)| (l.to_string(), i.to_string())).collect();
         let seed: SeedFile = SeedFile::new("s", &Settings::default(), "g", m).unwrap();

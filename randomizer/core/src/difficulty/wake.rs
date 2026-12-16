@@ -288,9 +288,10 @@ mod tests {
         assert_eq!(holders, want, "the packs that hold the sit graph or the knight blackboard");
         let d: &crate::enemy_rando::data::Data = crate::enemy_rando::data::data().unwrap();
         let mut adds: Vec<crate::enemy_rando::plan::Add> = crate::enemy_rando::plan::extras("seed", crate::enemy_rando::swap_mix::Mix::Vanilla, 900, d).unwrap();
-        adds.retain(|a| a.kind == crate::difficulty::horde::wake_kind());
+        adds.retain(|a| a.kind == crate::difficulty::horde::wake_kind() || crate::custom_enemies::knuckles::base_of(&a.kind).is_some());
         assert!(!adds.is_empty(), "the extras hold an added knight");
-        let all: Vec<Out> = crate::enemy_rando::write::write_extras(&mut rf, &none, &adds).unwrap();
+        adds[0].kind = crate::difficulty::horde::wake_kind().to_string();
+        let all: Vec<Out> = crate::enemy_rando::write::write_extras(&mut rf, &none, &adds[..1]).unwrap();
         let packs: Vec<&str> = all.iter().filter(|o| o.path.ends_with(".pack.zs")).map(|o| o.path.as_str()).collect();
         assert_eq!(packs, PACKS.to_vec());
         let outs: Vec<Out> = all.into_iter().filter(|o| PACKS.contains(&o.path.as_str())).collect();

@@ -17,7 +17,7 @@
 //! quest is not yet past that step.
 
 use crate::bfevfl::flow::NONE;
-use crate::bfevfl::{Bf, Case, Cont, Event, Flow, Kind, Val};
+use crate::bfevfl::{Bf, Case, Cont, Flow, Kind, Val};
 use crate::error::{Error, Res};
 use crate::romfs::Romfs;
 use crate::start_state::{query_slot, slot};
@@ -113,12 +113,6 @@ pub fn exp_after(quest: &str, step: &str) -> String {
     format!("{quest}_IsAfter_{step}_Exp")
 }
 
-fn push(f: &mut Flow, name: String, kind: Kind) -> Res<u16> {
-    let at: u16 = guard::idx(f.events.len())?;
-    f.events.push(Event { name, kind });
-    Ok(at)
-}
-
 /// A switch on a bool (`BOOL_QUERY`) or an expression (`EXP_QUERY`): case 0 (true) goes to `yes`,
 /// case 1 (false) to `no`.
 pub fn ask(f: &mut Flow, query: &str, name: &str, yes: u16, no: u16, label: String) -> Res<u16> {
@@ -129,7 +123,7 @@ pub fn ask(f: &mut Flow, query: &str, name: &str, yes: u16, no: u16, label: Stri
         items.push(("Index".to_string(), Val::Int(-1)));
     }
     items.push(("GameDataName".to_string(), Val::Str(name.to_string())));
-    push(f, label, Kind::Switch { actor, query: q, cases, params: Some(Cont { items }) })
+    f.push(label, Kind::Switch { actor, query: q, cases, params: Some(Cont { items }) })
 }
 
 /// Adds the late gift branch in front of every entry `l` names. Returns how many entry starts were
@@ -149,7 +143,7 @@ pub fn hook(b: &mut Bf, l: &Late) -> Res<usize> {
     for (n, old) in mains.iter().copied().enumerate() {
         let tag: String = format!("{}{n}", l.prefix);
         let give: u16 = match l.give {
-            Give::Sub(flow, entry) => push(f, format!("{tag}Give"), Kind::Sub { next: NONE, params: None, flow: flow.to_string(), entry: entry.to_string() })?,
+            Give::Sub(flow, entry) => f.push(format!("{tag}Give"), Kind::Sub { next: NONE, params: None, flow: flow.to_string(), entry: entry.to_string() })?,
             Give::Scene(scene) => {
                 let (actor, act): (u16, u16) = slot(f, MOVER, MOVE)?;
                 let items: Vec<(String, Val)> = vec![
@@ -158,7 +152,7 @@ pub fn hook(b: &mut Bf, l: &Late) -> Res<usize> {
                     ("EventName".to_string(), Val::Str(scene.to_string())),
                     ("FadeInTypeEventEnd".to_string(), Val::Int(0)),
                 ];
-                push(f, format!("{tag}Give"), Kind::Action { next: NONE, actor, act, params: Some(Cont { items }) })?
+                f.push(format!("{tag}Give"), Kind::Action { next: NONE, actor, act, params: Some(Cont { items }) })?
             }
         };
         let owed: u16 = ask(f, BOOL_QUERY, l.done, old, give, format!("{tag}Done"))?;
@@ -199,7 +193,7 @@ pub fn generate(b: &mut Bf) -> Res<()> {
         ("Value".to_string(), Val::Bool(TRUE)),
         ("GameDataName".to_string(), Val::Str(flag.to_string())),
     ];
-    let set: u16 = push(f, format!("{GENERATE_PREFIX}Set"), Kind::Action { next: old, actor, act, params: Some(Cont { items }) })?;
+    let set: u16 = f.push(format!("{GENERATE_PREFIX}Set"), Kind::Action { next: old, actor, act, params: Some(Cont { items }) })?;
     let top: u16 = ask(f, BOOL_QUERY, CHILD, old, set, format!("{GENERATE_PREFIX}Adult"))?;
     f.entries[i].main = top;
     Ok(())
@@ -232,7 +226,7 @@ pub fn mark_clear(b: &mut Bf) -> Res<()> {
         ("Value".to_string(), Val::Bool(TRUE)),
         ("GameDataName".to_string(), Val::Str(super::fortress::MARK.to_string())),
     ];
-    let set: u16 = push(f, format!("{CLEAR_PREFIX}Set"), Kind::Action { next, actor, act, params: Some(Cont { items }) })?;
+    let set: u16 = f.push(format!("{CLEAR_PREFIX}Set"), Kind::Action { next, actor, act, params: Some(Cont { items }) })?;
     if let Kind::Action { next, .. } = &mut f.events[at].kind {
         *next = set;
     }
@@ -290,6 +284,7 @@ pub fn stage_late(rf: &mut Romfs, late: &mut Vec<crate::staging::Out>, work: &st
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bfevfl::Event;
     use crate::bfevfl::Entry;
     use std::path::PathBuf as PB;
 

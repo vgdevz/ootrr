@@ -144,10 +144,7 @@ pub fn stage_merged(rf: &mut Romfs, d: &Data, cs: &[Choice], gs: &[Grant], cows:
             let f: &mut Flow = b.flows.first_mut().ok_or(E::Format("flow_locations: the file holds no flow"))?;
             crate::starter_bags::follow(f, *index, tier)?;
         }
-        let out: Vec<u8> = b.write()?;
-        if Bf::parse(&out)? != b {
-            return Err(E::Format("flow_locations: the written flow does not parse back to the edited model"));
-        }
+        let out: Vec<u8> = b.write_checked()?;
         let dict: Option<u32> = if w.reqs.is_empty() && w.ops.is_empty() && w.cow_grants.is_empty() && w.ammo.is_empty() && w.shown.is_empty() && w.bags.is_empty() { id } else { Some(id.unwrap_or(FRAME_DICT)) };
         files.push(StagedFile { path, z: zs::compress_raw(&out, dict)?, old: raw.len(), new: out.len() });
     }

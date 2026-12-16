@@ -57,14 +57,22 @@ export function redraw(btn) {
   place(btn);
 }
 
+export function wire_tip(b, content) {
+  b.addEventListener("mouseenter", () => {
+    if (!held) show(b, content);
+  });
+  b.addEventListener("mouseleave", () => leave(b));
+  b.addEventListener("focus", () => {
+    if (!held || owner !== b) show(b, content);
+  });
+  b.addEventListener("blur", () => leave(b));
+  b.addEventListener("click", () => (held && owner === b ? hide() : show(b, content, true)));
+  return b;
+}
+
 export function tip_button(label, content) {
   const b = h("button", { type: "button", class: "qb", "aria-label": `About ${label}` }, "?");
-  b.addEventListener("mouseenter", () => show(b, content));
-  b.addEventListener("mouseleave", () => leave(b));
-  b.addEventListener("focus", () => show(b, content));
-  b.addEventListener("blur", () => leave(b));
-  b.addEventListener("click", () => (owner === b ? hide() : show(b, content)));
-  return b;
+  return wire_tip(b, content);
 }
 
 function scrolled() {
@@ -79,6 +87,7 @@ export function start() {
     if (e.key === "Escape") hide();
   });
   document.addEventListener("pointerdown", (e) => {
-    if (held && !box().contains(e.target)) hide();
+    const own = owner && owner.matches("button") && owner.contains(e.target);
+    if (held && !own && !box().contains(e.target)) hide();
   }, true);
 }

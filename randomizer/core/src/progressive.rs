@@ -1,3 +1,4 @@
+use crate::bfevfl::idx16;
 use std::collections::{BTreeMap as BM, BTreeSet as BS};
 use std::fmt::Write as W;
 use std::path::{Path as P, PathBuf as PB};
@@ -170,12 +171,8 @@ pub fn entry_name(family: &str) -> String {
     format!("Success_Prog_{family}")
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).map_err(|_| Error::Format("progressive: index does not fit in 16 bits"))
-}
-
 fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
+    let i: u16 = idx16(f.events.len())?;
     f.events.push(Event { name: format!("Prog{i}"), kind });
     Ok(i)
 }
@@ -227,7 +224,7 @@ pub(crate) fn ensure(f: &mut Flow, holder: &str, query: &str) -> Res<(u16, u16)>
             a.queries.len() - 1
         }
     };
-    Ok((idx(i)?, idx(j)?))
+    Ok((idx16(i)?, idx16(j)?))
 }
 
 pub fn wrap(f: &mut Flow, family: &str) -> Res<()> {
@@ -472,7 +469,7 @@ fn wrap_with(f: &mut Flow, index: usize, event: &str, param: &str, family: &str,
         gives.push(push(f, give)?);
     }
     f.events[index].kind = chain(f, a, q, family, o, &gives)?;
-    let at: u16 = idx(index)?;
+    let at: u16 = idx16(index)?;
     for e in f.entries.iter_mut() {
         if let Some(p) = e.subs.iter().position(|x| *x == at) {
             e.subs.remove(p);
@@ -527,7 +524,7 @@ pub fn guard_grant(f: &mut Flow, index: usize, event: &str, param: &str, family:
     let c: Cont = Cont { items: vec![("ActorName".to_string(), Val::Str(o[0].to_string()))] };
     let cases: Vec<Case> = vec![Case { val: 0, ev: keep }, Case { val: 1, ev: in_pouch }];
     f.events[index].kind = Kind::Switch { actor: a, query: q, cases, params: Some(c) };
-    let at: u16 = idx(index)?;
+    let at: u16 = idx16(index)?;
     for e in f.entries.iter_mut() {
         if let Some(p) = e.subs.iter().position(|x| *x == at) {
             e.subs.remove(p);
@@ -617,7 +614,7 @@ fn ammo_swap(f: &mut Flow, index: usize, event: &str, param: &str, extra: Extra,
             at = push(f, k)?;
         }
     }
-    let was: u16 = idx(index)?;
+    let was: u16 = idx16(index)?;
     for e in f.entries.iter_mut() {
         if let Some(p) = e.subs.iter().position(|x| *x == was) {
             e.subs.remove(p);

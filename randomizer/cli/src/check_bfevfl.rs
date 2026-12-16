@@ -34,6 +34,7 @@ pub fn run(a: &[String]) -> Res<()> {
     let mut zsok: usize = 0;
     let mut swaps: usize = 0;
     let mut swaps_ok: usize = 0;
+    let mut bad: usize = 0;
     let mut kinds: Map<String, usize> = Map::new();
     let mut shown: Vec<String> = Vec::new();
     for f in &files {
@@ -44,6 +45,7 @@ pub fn run(a: &[String]) -> Res<()> {
             Err(e) => {
                 *kinds.entry(format!("parse: {e}")).or_insert(0) += 1;
                 shown.push(format!("{f}: parse: {e}"));
+                bad += 1;
                 continue;
             }
         };
@@ -53,12 +55,15 @@ pub fn run(a: &[String]) -> Res<()> {
             Err(e) => {
                 *kinds.entry(format!("write: {e}")).or_insert(0) += 1;
                 shown.push(format!("{f}: write: {e}"));
+                bad += 1;
                 continue;
             }
         };
+        let mut good: bool = true;
         if out == raw {
             same += 1;
         } else {
+            good = false;
             let why: String = explain(&raw, &out);
             *kinds.entry("bytes differ".to_string()).or_insert(0) += 1;
             shown.push(format!("{f}: {why}"));
@@ -75,6 +80,7 @@ pub fn run(a: &[String]) -> Res<()> {
                 if ok {
                     swaps_ok += 1;
                 } else {
+                    good = false;
                     shown.push(format!("{f}: replacement of {it} did not restore the original"));
                 }
             }
@@ -83,7 +89,12 @@ pub fn run(a: &[String]) -> Res<()> {
             let packed: Vec<u8> = zs::compress_raw(&out, Some(id))?;
             if rf.zs.decompress(&packed)? == out && Bf::parse(&out).is_ok_and(|x| x == bf) {
                 zsok += 1;
+            } else {
+                good = false;
             }
+        }
+        if !good {
+            bad += 1;
         }
     }
     println!(
@@ -102,7 +113,7 @@ pub fn run(a: &[String]) -> Res<()> {
         println!("  {m}");
     }
     println!("elapsed: {:.1}s", t0.elapsed().as_secs_f32());
-    Ok(())
+    crate::failures::none(bad, "files failed the bfevfl check")
 }
 
 pub fn rewrite(a: &[String]) -> Res<()> {

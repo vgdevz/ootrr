@@ -167,7 +167,26 @@ pub const SOULS: &[(&str, &str, &str)] = &[
     ("torch_slug", "Torch Slugs", "Torch Slug"),
     ("wallmaster", "Wallmasters", "Wallmaster"),
     ("wolfos", "Wolfos", "Wolfos, White Wolfos"),
-    (OTHER_SOUL, "Other", "Any other enemy not in the families above"),
+    (OTHER_SOUL, "Other", "Any enemy not listed above."),
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Death {
+    Once,
+    RespawnsOnLoad,
+    AlwaysRespawns,
+    Splits,
+    Revives,
+    Never,
+}
+
+pub const DEATHS: &[(&str, Death)] = &[
+    ("once", Death::Once),
+    ("respawns_on_load", Death::RespawnsOnLoad),
+    ("always_respawns", Death::AlwaysRespawns),
+    ("splits", Death::Splits),
+    ("revives", Death::Revives),
+    ("never", Death::Never),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -240,6 +259,8 @@ pub struct Kind {
     pub cannot_be_placed_reason: Option<String>,
     pub links_not_needed: Option<String>,
     pub ground_lift: Option<f64>,
+    pub holds_item: Option<bool>,
+    pub dies: Option<Death>,
 }
 
 impl Kind {
@@ -310,6 +331,9 @@ pub struct Placement {
     pub always: bool,
     pub behavior: Option<String>,
     pub generated: Option<String>,
+    pub region: Option<String>,
+    pub item_spot: Option<[f64; 3]>,
+    pub requires: Option<String>,
     pub soul_exempt: bool,
     pub soul_exempt_reason: Option<String>,
 }
@@ -578,6 +602,8 @@ fn kind(id: &str, j: &J) -> Res<Kind> {
         cannot_be_placed_reason: why,
         links_not_needed: if j.get("links_not_needed").is_some() { Some(must(j, w, "links_not_needed", |v: &J| text(v).filter(|s| !s.is_empty()), "text saying why")?) } else { None },
         ground_lift: if j.get("ground_lift").is_some() { Some(must(j, w, "ground_lift", |v: &J| v.as_f64().filter(|n| *n > 0.0), "a number above 0")?) } else { None },
+        holds_item: if j.get("holds_item").is_some() { maybe(j, w, "holds_item", J::as_bool, "true, false or null")? } else { None },
+        dies: if j.get("dies").is_some() { maybe(j, w, "dies", word(DEATHS), "once, respawns_on_load, always_respawns, splits, revives or never")? } else { None },
     };
     above_body(&k, w)?;
     Ok(k)
@@ -628,6 +654,9 @@ fn placement(i: usize, j: &J) -> Res<Placement> {
         always: if j.get("always").is_some() { must(j, w, "always", J::as_bool, "true or false")? } else { false },
         behavior: if j.get("behavior").is_some() { maybe(j, w, "behavior", text, "text")? } else { None },
         generated: if j.get("generated").is_some() { maybe(j, w, "generated", text, "text")? } else { None },
+        region: if j.get("region").is_some() { maybe(j, w, "region", |v: &J| text(v).filter(|s| !s.is_empty()), "text")? } else { None },
+        item_spot: if j.get("item_spot").is_some() { maybe(j, w, "item_spot", |v: &J| vec3(v.get("pos")?), "an object with pos (three numbers)")? } else { None },
+        requires: if j.get("requires").is_some() { maybe(j, w, "requires", |v: &J| text(v).filter(|s| !s.is_empty()), "text")? } else { None },
         id,
     })
 }
@@ -845,6 +874,9 @@ pub fn extra_fill(index: usize) -> Res<Vec<Placement>> {
             always: false,
             behavior: None,
             generated: None,
+            region: None,
+            item_spot: None,
+            requires: None,
             soul_exempt: false,
             soul_exempt_reason: None,
         });
@@ -1052,7 +1084,7 @@ mod tests {
         let ranked: usize = d.kinds.values().filter(|k| k.rank.is_some()).count();
         println!("kinds {} placements {} gates {} ranks {ranked}", d.kinds.len(), d.placements.len(), d.gates.len());
         assert_eq!((d.kinds.len(), d.placements.len(), d.gates.len()), (359, 1085, 123));
-        assert_eq!(ranked, 148);
+        assert_eq!(ranked, 149);
         let split: Vec<&Placement> = d.placements.iter().filter(|p| p.source == Source::Vanilla && p.id.contains('/')).collect();
         for p in &split {
             assert_eq!(d.placement(&p.id).map(|x| &x.id), Some(&p.id));
@@ -1687,6 +1719,40 @@ mod tests {
             }
         }
         assert!(checked >= 17, "expected at least 17 schema-checked data files, got {checked}");
+    }
+
+    #[test]
+    fn the_insanity_fields_parse_when_present_and_are_none_when_absent_or_null() {
+        let bare: Data = kept_by(r#", "can_be_swapped": true"#).unwrap();
+        let p: &Placement = &bare.placements[0];
+        assert_eq!((p.region.as_ref(), p.item_spot, p.requires.as_ref()), (None, None, None));
+        let nulls: Data = kept_by(r#", "can_be_swapped": true, "region": null, "item_spot": null, "requires": null"#).unwrap();
+        let p: &Placement = &nulls.placements[0];
+        assert_eq!((p.region.as_ref(), p.item_spot, p.requires.as_ref()), (None, None, None));
+        let set: Data = kept_by(r#", "can_be_swapped": true, "region": "R", "item_spot": {"pos": [1, 2.5, -3]}, "requires": "can_use(Lens_of_Truth)""#).unwrap();
+        let p: &Placement = &set.placements[0];
+        assert_eq!((p.region.as_deref(), p.item_spot, p.requires.as_deref()), (Some("R"), Some([1.0, 2.5, -3.0]), Some("can_use(Lens_of_Truth)")));
+        for bad in [r#", "region": 3"#, r#", "item_spot": {"pos": [1, 2]}"#, r#", "item_spot": [1, 2, 3]"#, r#", "requires": true"#] {
+            assert!(kept_by(&format!(r#", "can_be_swapped": true{bad}"#)).is_err(), "{bad}");
+        }
+        let k: Kind = Data::parse(&one_kind("true"), "[]", "{}").unwrap().kind("Enemy_K").unwrap().clone();
+        assert_eq!((k.holds_item, k.dies), (None, None));
+        let with = |f: &str| -> Res<Data> { Data::parse(&one_kind("true").replace(r#""enters_voids": null"#, &format!(r#""enters_voids": null, {f}"#)), "[]", "{}") };
+        let k: Kind = with(r#""holds_item": true, "dies": "respawns_on_load""#).unwrap().kind("Enemy_K").unwrap().clone();
+        assert_eq!((k.holds_item, k.dies), (Some(true), Some(Death::RespawnsOnLoad)));
+        let k: Kind = with(r#""holds_item": null, "dies": null"#).unwrap().kind("Enemy_K").unwrap().clone();
+        assert_eq!((k.holds_item, k.dies), (None, None));
+        for bad in [r#""dies": "twice""#, r#""holds_item": "yes""#] {
+            assert!(with(bad).is_err(), "{bad}");
+        }
+        for (n, d) in DEATHS {
+            let k: Kind = with(&format!(r#""dies": "{n}""#)).unwrap().kind("Enemy_K").unwrap().clone();
+            assert_eq!(k.dies, Some(*d));
+        }
+        let schema: J = parsed(include_str!("../../../../data/schemas/enemy_kinds.schema.json"), "schema").unwrap();
+        let en: &J = schema.get("$defs").and_then(|x| x.get("kind")).and_then(|x| x.get("properties")).and_then(|x| x.get("dies")).and_then(|x| x.get("enum")).unwrap();
+        let names: Vec<String> = en.as_arr().unwrap().iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect();
+        assert_eq!(names, DEATHS.iter().map(|d| d.0.to_string()).collect::<Vec<String>>());
     }
 
     #[test]

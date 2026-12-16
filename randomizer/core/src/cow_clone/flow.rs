@@ -1,3 +1,4 @@
+use crate::bfevfl::idx16;
 use std::collections::BTreeMap as BM;
 
 use crate::bfevfl::flow::NONE;
@@ -28,15 +29,6 @@ pub fn push_row(class: &str) -> String {
     format!("{class}_PushToBottleMilk")
 }
 
-fn outs(k: &Kind) -> Vec<u16> {
-    match k {
-        Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => vec![*next],
-        Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-        Kind::Fork { join, forks } => forks.iter().copied().chain([*join]).collect(),
-        Kind::Label { .. } => Vec::new(),
-    }
-}
-
 pub fn order(f: &Flow, main: u16) -> Vec<u16> {
     let mut out: Vec<u16> = Vec::new();
     let mut at: usize = 0;
@@ -46,7 +38,7 @@ pub fn order(f: &Flow, main: u16) -> Vec<u16> {
     while at < out.len() {
         let i: u16 = out[at];
         at += 1;
-        for n in outs(&f.events[usize::from(i)].kind) {
+        for n in f.events[usize::from(i)].kind.nexts() {
             if n != NONE && usize::from(n) < f.events.len() && !out.contains(&n) {
                 out.push(n);
             }
@@ -98,16 +90,12 @@ fn actor_of(k: &Kind) -> Option<u16> {
     }
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).map_err(|_| E::Format("cow clone: index does not fit in 16 bits"))
-}
-
 pub fn graft(to: &mut Flow, from: &Flow, entry: &str, name: &str, class: &str) -> Res<BM<u16, u16>> {
     let en: &Entry = from.entries.iter().find(|e| e.name == entry).ok_or_else(|| E::Msg(format!("cow clone: {} has no entry {entry}, the game files differ", from.name)))?;
     let list: Vec<u16> = order(from, en.main);
     let mut ev: BM<u16, u16> = BM::new();
     for (n, i) in list.iter().enumerate() {
-        ev.insert(*i, idx(to.events.len() + n)?);
+        ev.insert(*i, idx16(to.events.len() + n)?);
     }
     let mut ac: BM<u16, u16> = BM::new();
     for i in &list {
@@ -130,7 +118,7 @@ pub fn graft(to: &mut Flow, from: &Flow, entry: &str, name: &str, class: &str) -
                 to.actors.len() - 1
             }
         };
-        ac.insert(a, idx(at)?);
+        ac.insert(a, idx16(at)?);
     }
     for i in &list {
         let e: &Event = &from.events[usize::from(*i)];
@@ -196,7 +184,7 @@ pub fn mapped(cow: &Bf, donor: u16) -> Res<u16> {
     let f: &Flow = cow.flows.first().ok_or(E::Format("cow clone: Animal_Cow holds no flow"))?;
     let en: &Entry = f.entries.iter().find(|e| e.name == DONOR).ok_or(E::Format("cow clone: the donor entry is missing"))?;
     let at: usize = order(f, en.main).iter().position(|i| *i == donor).ok_or_else(|| E::Msg(format!("cow clone: event {donor} is not in {DONOR}")))?;
-    idx(usize::from(HEAD) + at)
+    idx16(usize::from(HEAD) + at)
 }
 
 pub fn sources(rf: &mut Romfs) -> Res<(Bf, Bf)> {

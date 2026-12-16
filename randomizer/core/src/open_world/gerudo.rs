@@ -1,3 +1,4 @@
+use crate::bfevfl::idx16;
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Bf, Case, Cont, Flow, Kind, Val};
 use crate::error::{Error, Res};
@@ -21,12 +22,8 @@ fn flow_mut<'a>(b: &'a mut Bf, name: &str) -> Res<&'a mut Flow> {
         .ok_or_else(|| Error::Msg(format!("gerudo: no flow named {name}")))
 }
 
-fn index(n: usize) -> Res<u16> {
-    u16::try_from(n).map_err(|_| Error::Format("gerudo: too many events in the flow"))
-}
-
 fn push(f: &mut Flow, name: &str, kind: Kind) -> Res<u16> {
-    let at: u16 = index(f.events.len())?;
+    let at: u16 = idx16(f.events.len())?;
     f.events.push(crate::bfevfl::Event {
         name: format!("{name}{at}"),
         kind,

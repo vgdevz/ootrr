@@ -201,7 +201,7 @@ fn bypass(f: &mut Flow, i: usize) -> Res<()> {
     let Kind::Action { next, .. } = f.events[i].kind else {
         return Err(Error::Msg(format!("kokiri: {} event {i} is not an action", f.name)));
     };
-    let from: u16 = guard::idx(i)?;
+    let from: u16 = crate::bfevfl::idx(i)?;
     if next == NONE {
         // Only an action, a join or a sub may end the flow in place of the bypassed event.
         let bad: bool = f.events.iter().any(|e| match &e.kind {
@@ -262,8 +262,7 @@ pub fn stage_plain(rf: &mut Romfs, late: &mut Vec<Out>, work: &std::path::Path, 
         o.z = b;
         return Ok(());
     }
-    let have = |p: &str| -> Option<Vec<u8>> { std::fs::read(p.split('/').fold(work.to_path_buf(), |a, s| a.join(s))).ok() };
-    late.push(crate::qol::edit_plain(rf, &have, path, edit)?);
+    late.push(crate::staging::with_staged(work, |have| crate::qol::edit_plain(rf, have, path, edit))?);
     Ok(())
 }
 

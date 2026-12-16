@@ -68,6 +68,8 @@ jobs:
         run: node site/test/parity.mjs --exe target/release/ootrr --wasm target/wasm32-wasip1/release/ootrr.wasm
       - name: Bulk toggles
         run: node site/test/bulk.mjs
+      - name: Setting scores
+        run: node site/test/scores.mjs
       - name: Site
         run: |
           node site/make.mjs

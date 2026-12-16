@@ -28,15 +28,6 @@ pub struct Need {
     pub kids: BS<String>,
 }
 
-fn targets(k: &Kind) -> Vec<u16> {
-    match k {
-        Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => vec![*next],
-        Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-        Kind::Fork { join, forks } => forks.iter().copied().chain([*join]).collect(),
-        Kind::Label { .. } => Vec::new(),
-    }
-}
-
 fn calls(k: &Kind) -> Option<(&str, &str)> {
     match k {
         Kind::Sub { flow, entry, .. } | Kind::SubSwitch { flow, entry, .. } => Some((flow.as_str(), entry.as_str())),
@@ -101,7 +92,7 @@ impl<'a> Reach<'a> {
                 if let Some(n) = moves_to(f, k) {
                     out.kids.insert(n);
                 }
-                todo.extend(targets(k));
+                todo.extend(k.nexts());
             }
         }
         Ok(out)
@@ -215,8 +206,7 @@ pub fn stage(rf: &mut Romfs, have: Have, flows: HM<String, Flow>) -> Res<Option<
 
 pub fn worked(rf: &mut Romfs, root: &P) -> Res<Option<(Out, Added)>> {
     let flows: HM<String, Flow> = flows_in(rf, root)?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.to_path_buf(), |a, s| a.join(s))).ok() };
-    stage(rf, &have, flows)
+    crate::staging::with_staged(root, |have| stage(rf, have, flows))
 }
 
 pub fn flows_in(rf: &mut Romfs, root: &P) -> Res<HM<String, Flow>> {

@@ -8,7 +8,6 @@
 //! shop keeps its night only hours and loses the Ruby. Nothing outside this module changes; the
 //! Ruby still drives the Market's other readers of the quest step.
 
-use std::fs;
 
 use crate::ainb::Ainb;
 use crate::error::{Error, Res};
@@ -63,13 +62,13 @@ pub fn open_bytes(raw: &[u8]) -> Res<Vec<u8>> {
 
 pub fn worked(rf: &mut Romfs, pk: &crate::modpack::Pack) -> Res<Out> {
     let root: std::path::PathBuf = pk.work.join("romfs");
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    edit_plain(rf, &have, MODULE, open_bytes)
+    crate::staging::with_staged(&root, |have| edit_plain(rf, have, MODULE, open_bytes))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn the_real_bombchu_shop_door_opens_at_night_without_the_ruby() {

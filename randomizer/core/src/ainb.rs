@@ -1,3 +1,4 @@
+pub mod attach;
 mod audit;
 pub mod bars;
 pub mod build;

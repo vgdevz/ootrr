@@ -1,16 +1,15 @@
-use std::fs;
-use std::path::PathBuf as PB;
-
 use super::floormaster_mini::{file, rename, repoint, stem};
 use super::leevers::GLOBAL;
-use crate::ainb::{audit, retitle, Ainb};
+use crate::custom_enemies::readback as rb;
+use crate::ainb::{retitle, Ainb};
 use crate::byml::{Byml as By, Node as Nd};
+use crate::custom_enemies::pack::{bsa_file, common_file, land_asc_file, sched_file, table_file as gpt_file, verb_id};
 use crate::custom_enemies::pack::{self as pk, Made};
 use crate::error::{Error as E, Res};
 use crate::modpack::Pack;
 use crate::pickup_pack::sizes::file_size;
 use crate::romfs::Romfs as Rf;
-use crate::rsizetable::{self, Rst};
+use crate::rsizetable::Rst;
 use crate::sarc::Entry;
 use crate::staging::Out;
 
@@ -26,11 +25,14 @@ const REF: &str = "PerceptionReceiverRef";
 const PA_REF: &str = "PerimeterAnalyserRef";
 const GPT_REF: &str = "GameParameterTableRef";
 const BSA_REF: &str = "BSARef";
+const VOL_STATS_REF: &str = "VolumeStatsUserRef";
 const SRC_PERC_BASE: &str = "Component/PerceptionReceiverParam/Enemy_BubbleBase.game__component__PerceptionReceiverParam.bgyml";
 const SRC_PA: &str = "Component/PerimeterAnalyserParam/Enemy_Bubble_Blue.game__component__PerimeterAnalyserParam.bgyml";
+const SRC_VOL_STATS: &str = "Component/VolumeStatsUserParam/Enemy.game__component__VolumeStatsUserParam.bgyml";
 const SRC_BASE_BUBBLE: &str = "Game/Bubble/Enemy_BubbleBase.game__enemy__Bubble.bgyml";
-const SRC_MOV: &str = "BSA/MovementParam/Enemy_Bubble_Blue.game__bsa__MovementParam.bgyml";
-const SRC_LAND_ASC: &str = "Game/BSA/ActionSeqContainer/Enemy_BubbleBase_LandBattle.game__bsa__ActionSeqContainer.bgyml";
+const SRC_WHITE_MOV: &str = "BSA/MovementParam/Enemy_Bubble_White.game__bsa__MovementParam.bgyml";
+const SRC_WHITE_LAND_ASC: &str = "Game/BSA/ActionSeqContainer/Enemy_Bubble_White_LandBattle.game__bsa__ActionSeqContainer.bgyml";
+const SRC_BLUE_LAND_AIN: &str = "Work/AI/Root/Enemy/Enemy_Bubble_Blue_LandBattle.actionseq.root.ain";
 const SRC_BLUE_LAND_AINB: &str = "AI/Enemy_Bubble_Blue_LandBattle.actionseq.root.ainb";
 const SRC_BUBBLE_ACTION_AINB: &str = "AI/Enemy_BubbleBase.action.root.ainb";
 const GREEN_BIG_LAND_AINB: &str = "AI/Enemy_C_BubbleGreenBig_LandBattle.actionseq.root.ainb";
@@ -40,7 +42,8 @@ const GREEN_BIG_ACTION_AIN: &str = "Work/AI/Root/Enemy/Enemy_C_BubbleGreenBig.ac
 const AS_QUERY: &str = "QueryASIsPlayingSame";
 const STR_KIND: usize = 3;
 const DISCOVER_RANGE: f32 = 12.0;
-const SUB_DISCOVER_RANGE: f32 = 30.0;
+const SUB_DISCOVER_RANGE: f32 = 18.0;
+const TRACK_RANGE: f32 = 20.0;
 const INTUITION_RANGE: f32 = 4.0;
 const FULL_ANGLE: f32 = 180.0;
 const VERT_CLOSE_MIN: f32 = -15.0;
@@ -48,22 +51,41 @@ const VERT_MIN: f32 = -20.0;
 const GROUND_RAY_LEN: f32 = 30.0;
 const APPROACH_DIST: f32 = 12.0;
 const FLOAT_HEIGHT: f32 = 1.0;
+const CHANCE_TIME: f32 = 60.0;
+const ESCAPE_TIME: f32 = 60.0;
+const TOO_FAR_DIST: f32 = 28.0;
+const MOVE_CIRCLE_RADIUS: f32 = 3.5;
+const MOVE_ROT_ANGLE: f32 = 80.0;
+const FLOATING_CHASE_SPEED: f32 = 2.75;
 const WANDER_VERB: i64 = 696_969_026;
 const BATTLE_VERB: i64 = 860_217_336;
-const BLUE_WANDER_ASC: &str = "Game/BSA/ActionSeqContainer/Enemy_Bubble_Blue_Wander.game__bsa__ActionSeqContainer.bgyml";
-const BLUE_WANDER_AIN: &str = "AI/Enemy_Bubble_Blue_Wander.actionseq.root.ainb";
+const PATROL_VERB: i64 = 318_599_566;
+#[cfg(test)]
+const RETURN_HOME_VERB: i64 = 3_340_390_354;
+const SRC_WHITE_WANDER_ASC: &str = "Game/BSA/ActionSeqContainer/Enemy_Bubble_White_Wander.game__bsa__ActionSeqContainer.bgyml";
+const WHITE_WANDER_AIN: &str = "AI/Enemy_Bubble_White_Wander.actionseq.root.ainb";
 const BLUE_BOMB_COND: &str = "BSA/ConditionContainer/Enemy_Bubble_LandBattle_MoveToBombAndAction.game__bsa__ConditionContainer.bgyml";
-const BLUE_WANDER_FILES: [&str; 3] = [BLUE_WANDER_ASC, BLUE_WANDER_AIN, BLUE_BOMB_COND];
+const WHITE_WANDER_FILES: [&str; 2] = [WHITE_WANDER_AIN, BLUE_BOMB_COND];
 const BASIC_ATTACK_MOD: &str = "AI/Bubble.action.basicattack.module.ainb";
 const FLY_MOD: &str = "AI/Bubble.action.fly.module.ainb";
+const HOP_MOVE_MOD: &str = "AI/Bubble.action.HopMove.module.ainb";
+const HOVER_WAIT_MOD: &str = "AI/Bubble.action.hoverwait.module.ainb";
 const REPELLED_MOD: &str = "AI/Bubble.action.interruptrepelled.module.ainb";
+const SMALL_DMG_MOD: &str = "AI/BubbleBase.action.interrutptsmalldamage.module.ainb";
 const GREEN_BIG_BASIC_ATTACK_MOD: &str = "AI/BubbleGreenBig.action.basicattack.module.ainb";
 const GREEN_BIG_FLY_MOD: &str = "AI/BubbleGreenBig.action.fly.module.ainb";
+const GREEN_BIG_HOP_MOVE_MOD: &str = "AI/BubbleGreenBig.action.HopMove.module.ainb";
+const GREEN_BIG_HOVER_WAIT_MOD: &str = "AI/BubbleGreenBig.action.hoverwait.module.ainb";
 const GREEN_BIG_REPELLED_MOD: &str = "AI/BubbleGreenBig.action.interruptrepelled.module.ainb";
+const GREEN_BIG_SMALL_DMG_MOD: &str = "AI/BubbleGreenBig.action.interrutptsmalldamage.module.ainb";
 const AS_PLAY: &str = "ExecuteASPlay";
 const STOP_PLAY_AS: &str = "Common.ExecuteStopAndPlayAS.module";
 const ONE_SHOT_AS: &str = "OneShotASPlay";
 const AS_CMD: &str = "ASCommand";
+const PHYSICS_REF: &str = "PhysicsRef";
+const SRC_PHYSICS: &str = "Component/Physics/Enemy_Bubble_Green_Big.engine__component__PhysicsParam.bgyml";
+const SRC_CTRL_SET: &str = "Phive/ControllerSetParam/Enemy_Bubble_Green_Big.phive__ControllerSetParam.bgyml";
+const SRC_BLUE_CCT: &str = "Phive/CharacterControllerParam/Enemy_Bubble.phive__CharacterControllerParam.bgyml";
 
 pub fn base_of(g: &str) -> Option<&'static str> {
     PAIRS.iter().find(|p| p.1 == g).map(|p| p.0)
@@ -81,28 +103,24 @@ fn bubble_file(name: &str) -> String {
     format!("Game/Bubble/{name}.game__enemy__Bubble.bgyml")
 }
 
-fn common_file(name: &str) -> String {
-    format!("GameParameter/EnemyCommonParam/{name}.game__enemy__EnemyCommonParam.bgyml")
-}
-
 fn mov_file(name: &str) -> String {
     format!("BSA/MovementParam/{name}.game__bsa__MovementParam.bgyml")
 }
 
-fn gpt_file(name: &str) -> String {
-    format!("GameParameter/GameParameterTable/{name}.engine__actor__GameParameterTable.bgyml")
+fn wander_asc_file(name: &str) -> String {
+    format!("Game/BSA/ActionSeqContainer/{name}_Wander.game__bsa__ActionSeqContainer.bgyml")
 }
 
-fn land_asc_file(name: &str) -> String {
-    format!("Game/BSA/ActionSeqContainer/{name}_LandBattle.game__bsa__ActionSeqContainer.bgyml")
+fn phys_file(name: &str) -> String {
+    format!("Component/Physics/{name}.engine__component__PhysicsParam.bgyml")
 }
 
-fn sched_file(name: &str) -> String {
-    format!("BSA/SchedulerParam/{name}.game__bsa__SchedulerParam.bgyml")
+fn ctrl_file(name: &str) -> String {
+    format!("Phive/ControllerSetParam/{name}.phive__ControllerSetParam.bgyml")
 }
 
-fn bsa_file(name: &str) -> String {
-    format!("Component/BSAParam/{name}.game__component__BSAParam.bgyml")
+fn cct_file(name: &str) -> String {
+    format!("Phive/CharacterControllerParam/{name}.phive__CharacterControllerParam.bgyml")
 }
 
 fn patch_sight(sight: &mut Nd, range: f32) {
@@ -110,6 +128,7 @@ fn patch_sight(sight: &mut Nd, range: f32) {
     sight.set("DiscoverHorizontalRange", Nd::F32(range));
     sight.set("DiscoverVerticalCloseRangeMin", Nd::F32(VERT_CLOSE_MIN));
     sight.set("DiscoverVerticalRangeMin", Nd::F32(VERT_MIN));
+    sight.set("TrackHorizontalRange", Nd::F32(TRACK_RANGE));
 }
 
 fn patch_perc(raw: &[u8]) -> Res<Vec<u8>> {
@@ -155,11 +174,18 @@ fn patch_perimeter(raw: &[u8]) -> Res<Vec<u8>> {
     by.write()
 }
 
-fn patch_bubble_param(raw: &[u8]) -> Res<Vec<u8>> {
+fn patch_bubble_param(raw: &[u8], with_move_circle: bool) -> Res<Vec<u8>> {
     let mut by: By = By::parse(raw)?;
     by.root.set("$parent", Nd::Str(pk::work(SRC_BASE_BUBBLE)));
     by.root.set("FloatHeight", Nd::F32(FLOAT_HEIGHT));
     by.root.set("WanderApproachDistance", Nd::F32(APPROACH_DIST));
+    by.root.set("EscapeTime", Nd::F32(ESCAPE_TIME));
+    if with_move_circle {
+        by.root.set("FloatingMoveTargetPosChaseSpeed", Nd::F32(FLOATING_CHASE_SPEED));
+        by.root.set("MoveCircleRadius", Nd::F32(MOVE_CIRCLE_RADIUS));
+        by.root.set("MoveTargetDirRotMaxAngle", Nd::F32(MOVE_ROT_ANGLE));
+        by.root.set("MoveTargetDirRotMinAngle", Nd::F32(MOVE_ROT_ANGLE));
+    }
     by.write()
 }
 
@@ -170,6 +196,7 @@ fn patch_common(raw: &[u8]) -> Res<Vec<u8>> {
     }
     by.root.set("IsDirectionAngleAttackDirection", Nd::Bool(false));
     by.root.set("IsEnableOutRoomHomePos", Nd::Bool(true));
+    by.root.set("ReturnToHomeTooFarDistance", Nd::F32(TOO_FAR_DIST));
     by.write()
 }
 
@@ -178,6 +205,9 @@ fn rewrite_prop_cmd(a: &mut Ainb, el_name: &str, from_cmd: &str, to_cmd: &str, w
     for i in a.find_els(el_name) {
         if a.prop_str(i, AS_CMD) == Some(from_cmd) {
             a.set_prop_str(i, AS_CMD, to_cmd)?;
+            if el_name == AS_PLAY && (to_cmd == "Walk" || to_cmd == "Run") {
+                a.set_prop_bool(i, "BusyUntilFinished", false)?;
+            }
             hit += 1;
         }
     }
@@ -187,165 +217,121 @@ fn rewrite_prop_cmd(a: &mut Ainb, el_name: &str, from_cmd: &str, to_cmd: &str, w
     Ok(())
 }
 
-fn patch_as_mod(raw: &[u8], from_cmd: &str, to_cmd: &str, dst: &str) -> Res<Vec<u8>> {
+fn rewrite_in_cmd(a: &mut Ainb, el_name: &str, from_cmd: &str, to_cmd: &str, what: &str) -> Res<()> {
+    let mut hit: usize = 0;
+    for i in a.find_els(el_name) {
+        if a.in_str(i, AS_CMD) == Some(from_cmd) {
+            let g: usize = a.find_in(i, STR_KIND, AS_CMD).ok_or_else(|| E::Msg(format!("bubble fix: {what} {el_name} lacks {AS_CMD} input")))?;
+            let off: u32 = a.pool.add(to_cmd);
+            a.set_in_val(STR_KIND, g, &off.to_le_bytes())?;
+            hit += 1;
+        }
+    }
+    if hit == 0 {
+        return Err(E::Msg(format!("bubble fix: {what} lacks {el_name} {from_cmd}")));
+    }
+    Ok(())
+}
+
+fn finish_ainb(a: &mut Ainb, dst: &str) -> Res<Vec<u8>> {
+    retitle(a, stem(dst));
+    rb::sound(a, format_args!("bubble fix: {dst} failed audit: "), "; ")?;
+    rb::graph(a, rb::Keep::Bytes, E::Msg(format!("bubble fix: {dst} does not read back")))
+}
+
+fn repoint_mod(a: &mut Ainb, old: &str, new: &str, what: &str) -> Res<Vec<usize>> {
+    let at: Vec<usize> = a.find_els(stem(old));
+    if at.is_empty() {
+        return Err(E::Msg(format!("bubble fix: {what} lacks {}", stem(old))));
+    }
+    for i in &at {
+        rename(a, *i, stem(new));
+    }
+    repoint(a, file(old), file(new))?;
+    Ok(at)
+}
+
+fn patch_fly_mod(raw: &[u8]) -> Res<Vec<u8>> {
     let mut a: Ainb = Ainb::parse(raw)?;
-    rewrite_prop_cmd(&mut a, AS_PLAY, from_cmd, to_cmd, dst)?;
-    retitle(&mut a, stem(dst));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("bubble fix: {dst} failed audit: {}", errs.join("; "))));
+    rewrite_prop_cmd(&mut a, AS_PLAY, "AppearOneTime", "Walk", GREEN_BIG_FLY_MOD)?;
+    for i in a.find_els(AS_PLAY) {
+        if a.prop_str(i, AS_CMD) == Some("Walk") {
+            a.set_prop_bool(i, "BusyUntilFinished", false)?;
+        }
     }
-    let out: Vec<u8> = a.write()?;
-    if Ainb::parse(&out)?.write()? != out {
-        return Err(E::Msg(format!("bubble fix: {dst} does not read back")));
-    }
-    Ok(out)
+    rewrite_in_cmd(&mut a, AS_QUERY, "Attack", "Run", GREEN_BIG_FLY_MOD)?;
+    finish_ainb(&mut a, GREEN_BIG_FLY_MOD)
 }
 
 fn patch_basic_attack_mod(raw: &[u8]) -> Res<Vec<u8>> {
     let mut a: Ainb = Ainb::parse(raw)?;
-    rewrite_prop_cmd(&mut a, AS_PLAY, "Attack_St", "Attack", GREEN_BIG_BASIC_ATTACK_MOD)?;
-    let at: Vec<usize> = a.find_els(stem(REPELLED_MOD));
-    if at.is_empty() {
-        return Err(E::Msg(format!("bubble fix: {GREEN_BIG_BASIC_ATTACK_MOD} lacks {}", stem(REPELLED_MOD))));
-    }
-    for i in at {
-        rename(&mut a, i, stem(GREEN_BIG_REPELLED_MOD));
-    }
-    repoint(&mut a, file(REPELLED_MOD), file(GREEN_BIG_REPELLED_MOD))?;
-    retitle(&mut a, stem(GREEN_BIG_BASIC_ATTACK_MOD));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("bubble fix: {GREEN_BIG_BASIC_ATTACK_MOD} failed audit: {}", errs.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    if Ainb::parse(&out)?.write()? != out {
-        return Err(E::Msg(format!("bubble fix: {GREEN_BIG_BASIC_ATTACK_MOD} does not read back")));
-    }
-    Ok(out)
+    rewrite_prop_cmd(&mut a, AS_PLAY, "Attack_St", "Run", GREEN_BIG_BASIC_ATTACK_MOD)?;
+    rewrite_prop_cmd(&mut a, ONE_SHOT_AS, "Attack", "Run", GREEN_BIG_BASIC_ATTACK_MOD)?;
+    repoint_mod(&mut a, REPELLED_MOD, GREEN_BIG_REPELLED_MOD, GREEN_BIG_BASIC_ATTACK_MOD)?;
+    finish_ainb(&mut a, GREEN_BIG_BASIC_ATTACK_MOD)
 }
 
 fn patch_repelled_mod(raw: &[u8]) -> Res<Vec<u8>> {
     let mut a: Ainb = Ainb::parse(raw)?;
     rewrite_prop_cmd(&mut a, ONE_SHOT_AS, "Escape", "Walk", GREEN_BIG_REPELLED_MOD)?;
     rewrite_prop_cmd(&mut a, AS_PLAY, "Escape_Ed", "Walk", GREEN_BIG_REPELLED_MOD)?;
-    retitle(&mut a, stem(GREEN_BIG_REPELLED_MOD));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("bubble fix: {GREEN_BIG_REPELLED_MOD} failed audit: {}", errs.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    if Ainb::parse(&out)?.write()? != out {
-        return Err(E::Msg(format!("bubble fix: {GREEN_BIG_REPELLED_MOD} does not read back")));
-    }
-    Ok(out)
+    rewrite_prop_cmd(&mut a, AS_PLAY, "Miss_St", "Walk", GREEN_BIG_REPELLED_MOD)?;
+    rewrite_prop_cmd(&mut a, ONE_SHOT_AS, "Miss_Lp", "Walk", GREEN_BIG_REPELLED_MOD)?;
+    finish_ainb(&mut a, GREEN_BIG_REPELLED_MOD)
+}
+
+fn patch_small_dmg_mod(raw: &[u8]) -> Res<Vec<u8>> {
+    let mut a: Ainb = Ainb::parse(raw)?;
+    repoint_mod(&mut a, REPELLED_MOD, GREEN_BIG_REPELLED_MOD, GREEN_BIG_SMALL_DMG_MOD)?;
+    finish_ainb(&mut a, GREEN_BIG_SMALL_DMG_MOD)
+}
+
+fn patch_hop_move_mod(raw: &[u8]) -> Res<Vec<u8>> {
+    let mut a: Ainb = Ainb::parse(raw)?;
+    rewrite_prop_cmd(&mut a, ONE_SHOT_AS, "Escape", "Walk", GREEN_BIG_HOP_MOVE_MOD)?;
+    rewrite_prop_cmd(&mut a, AS_PLAY, "Escape_Ed", "Walk", GREEN_BIG_HOP_MOVE_MOD)?;
+    finish_ainb(&mut a, GREEN_BIG_HOP_MOVE_MOD)
+}
+
+fn patch_hover_wait_mod(raw: &[u8]) -> Res<Vec<u8>> {
+    let mut a: Ainb = Ainb::parse(raw)?;
+    rewrite_prop_cmd(&mut a, ONE_SHOT_AS, "Move", "Walk", GREEN_BIG_HOVER_WAIT_MOD)?;
+    finish_ainb(&mut a, GREEN_BIG_HOVER_WAIT_MOD)
 }
 
 fn patch_land_ainb(raw: &[u8]) -> Res<Vec<u8>> {
     let mut a: Ainb = Ainb::parse(raw)?;
-    let mut hit: usize = 0;
-    for i in a.find_els(AS_QUERY) {
-        if a.in_str(i, AS_CMD) == Some("AppearOneTime") {
-            let g: usize = a.find_in(i, STR_KIND, AS_CMD).ok_or(E::Format("bubble fix: QueryASIsPlayingSame lacks ASCommand input"))?;
-            let off: u32 = a.pool.add("Walk");
-            a.set_in_val(STR_KIND, g, &off.to_le_bytes())?;
-            hit += 1;
-        }
-    }
-    if hit == 0 {
-        return Err(E::Format("bubble fix: LandBattle lacks QueryASIsPlayingSame AppearOneTime"));
-    }
-    retitle(&mut a, stem(GREEN_BIG_LAND_AINB));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("bubble fix: {GREEN_BIG_LAND_AINB} failed audit: {}", errs.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    if Ainb::parse(&out)?.write()? != out {
-        return Err(E::Msg(format!("bubble fix: {GREEN_BIG_LAND_AINB} does not read back")));
-    }
-    Ok(out)
+    rewrite_in_cmd(&mut a, AS_QUERY, "AppearOneTime", "Walk", GREEN_BIG_LAND_AINB)?;
+    rewrite_in_cmd(&mut a, AS_QUERY, "Attack", "Run", GREEN_BIG_LAND_AINB)?;
+    finish_ainb(&mut a, GREEN_BIG_LAND_AINB)
 }
 
 fn patch_action_ainb(raw: &[u8]) -> Res<Vec<u8>> {
     let mut a: Ainb = Ainb::parse(raw)?;
     rewrite_prop_cmd(&mut a, AS_PLAY, "Find", "Walk", GREEN_BIG_ACTION_AINB)?;
     rewrite_prop_cmd(&mut a, STOP_PLAY_AS, "AppearOneTime", "Walk", GREEN_BIG_ACTION_AINB)?;
+    for i in a.find_els(STOP_PLAY_AS) {
+        if a.prop_str(i, AS_CMD) == Some("Walk") {
+            a.set_prop_bool(i, "BusyUntilFinish", false)?;
+        }
+    }
     rewrite_prop_cmd(&mut a, ONE_SHOT_AS, "Appear", "Walk", GREEN_BIG_ACTION_AINB)?;
     for (old, new) in [
         (BASIC_ATTACK_MOD, GREEN_BIG_BASIC_ATTACK_MOD),
         (FLY_MOD, GREEN_BIG_FLY_MOD),
+        (HOP_MOVE_MOD, GREEN_BIG_HOP_MOVE_MOD),
+        (HOVER_WAIT_MOD, GREEN_BIG_HOVER_WAIT_MOD),
         (REPELLED_MOD, GREEN_BIG_REPELLED_MOD),
+        (SMALL_DMG_MOD, GREEN_BIG_SMALL_DMG_MOD),
     ] {
-        let at: Vec<usize> = a.find_els(stem(old));
-        if at.is_empty() {
-            return Err(E::Msg(format!("bubble fix: {GREEN_BIG_ACTION_AINB} lacks {}", stem(old))));
+        let at: Vec<usize> = repoint_mod(&mut a, old, new, GREEN_BIG_ACTION_AINB)?;
+        if old == BASIC_ATTACK_MOD {
+            for i in at {
+                a.set_prop_f32(i, "ChanceTime", CHANCE_TIME)?;
+            }
         }
-        for i in at {
-            rename(&mut a, i, stem(new));
-        }
-        repoint(&mut a, file(old), file(new))?;
     }
-    retitle(&mut a, stem(GREEN_BIG_ACTION_AINB));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("bubble fix: {GREEN_BIG_ACTION_AINB} failed audit: {}", errs.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    if Ainb::parse(&out)?.write()? != out {
-        return Err(E::Msg(format!("bubble fix: {GREEN_BIG_ACTION_AINB} does not read back")));
-    }
-    Ok(out)
-}
-
-fn movement_param() -> Res<Vec<u8>> {
-    let f = |k: &str, v: f32| -> (String, Nd) { (k.to_string(), Nd::F32(v)) };
-    let b = |k: &str, v: bool| -> (String, Nd) { (k.to_string(), Nd::Bool(v)) };
-    let root: Nd = Nd::Map(vec![
-        f("AngularVelReduceRatioNormal", 0.45),
-        f("AngularVelReduceRatioStrong", 0.2),
-        f("AngularVelReduceRatioWeak", 0.7),
-        f("DashRotateSpeed", 180.0),
-        f("DashRotateSpeedApproachRatio", 1.0),
-        f("DashSpeed", 8.4),
-        f("DashSpeedApproachRatio", 0.1),
-        f("EscapeRotateSpeed", 600.0),
-        f("EscapeSpeed", 9.0),
-        f("JogRotateSpeed", 240.0),
-        f("JogRotateSpeedApproachRatio", 1.0),
-        f("JogSpeed", 4.2),
-        f("JogSpeedApproachRatio", 0.1),
-        f("LiftWalkSpeed", 1.5),
-        f("LinearVelReduceRatioNormal", 0.1),
-        f("LinearVelReduceRatioStrong", 0.05),
-        f("LinearVelReduceRatioWeak", 0.7),
-        f("LinearVelUpReduceRatio", -1.0),
-        f("PeVaActiveRange", 2.0),
-        f("PeVaActiveRangeWait", 1.0),
-        b("PeVaAvoidAimTerror", false),
-        b("PeVaAvoidFire", false),
-        f("PeVaAvoidVecMultiSpeedRatio", 0.0),
-        f("PeVaAvoidVectorAddRatio", 0.28),
-        f("PeVaIgnoreAngleToDesiredForward", 120.0),
-        f("PeVaInactiveVerticalRange", 3.0),
-        f("PeVaXZSpacing", 2.0),
-        f("RotateSpeed", 900.0),
-        f("RunRotateSpeed", 240.0),
-        f("RunRotateSpeedApproachRatio", 1.0),
-        f("RunSpeed", 6.5),
-        f("RunSpeedApproachRatio", 0.5),
-        f("SpecialMoveRotateSpeed", 240.0),
-        f("SpecialMoveSpeed", 3.0),
-        f("StrafeSpeed", 3.0),
-        b("UsePerceptionAvoidance", false),
-        f("WalkBackwardsRotateSpeed", 450.0),
-        f("WalkBackwardsSpeed", -3.0),
-        f("WalkRotateSpeed", 240.0),
-        f("WalkRotateSpeedApproachRatio", 1.0),
-        f("WalkSpeed", 1.5),
-        f("WalkSpeedApproachRatio", 0.1),
-    ]);
-    By { root, version: 7, big: false }.write()
+    finish_ainb(&mut a, GREEN_BIG_ACTION_AINB)
 }
 
 fn patch_gpt(raw: &[u8], comps: &[(&str, String)]) -> Res<Vec<u8>> {
@@ -357,40 +343,62 @@ fn patch_gpt(raw: &[u8], comps: &[(&str, String)]) -> Res<Vec<u8>> {
     by.write()
 }
 
+fn zero_forbid(seqs: &mut [Nd]) {
+    for s in seqs {
+        s.set("SuccessForbidFrames", Nd::F32(0.0));
+        s.set("FailureForbidFrames", Nd::F32(0.0));
+    }
+}
+
+fn patch_wander_asc(raw: &[u8]) -> Res<Vec<u8>> {
+    let mut by: By = By::parse(raw)?;
+    let Nd::Arr(seqs) = by.root.get_mut("ActionSeqs").ok_or(E::Format("bubble fix: Wander ActionSeqContainer has no ActionSeqs"))? else {
+        return Err(E::Format("bubble fix: Wander ActionSeqs is not an array"));
+    };
+    zero_forbid(seqs);
+    by.write()
+}
+
 fn patch_land_asc(raw: &[u8]) -> Res<Vec<u8>> {
     let mut by: By = By::parse(raw)?;
     let Nd::Arr(seqs) = by.root.get_mut("ActionSeqs").ok_or(E::Format("bubble fix: ActionSeqContainer has no ActionSeqs"))? else {
         return Err(E::Format("bubble fix: ActionSeqs is not an array"));
     };
-    let first: &mut Nd = seqs.first_mut().ok_or(E::Format("bubble fix: ActionSeqs is empty"))?;
-    first.set("AinPath", Nd::Str(GREEN_BIG_LAND_AIN.to_string()));
+    let mut hit: usize = 0;
+    for s in seqs.iter_mut() {
+        if s.get("AinPath").and_then(Nd::as_str) == Some(SRC_BLUE_LAND_AIN) {
+            s.set("AinPath", Nd::Str(GREEN_BIG_LAND_AIN.to_string()));
+            hit += 1;
+        }
+    }
+    if hit == 0 {
+        return Err(E::Format("bubble fix: LandBattle ActionSeqs has no Blue LandBattle entry"));
+    }
+    zero_forbid(seqs);
     by.write()
 }
 
-fn verb_id(n: &Nd) -> Option<i64> {
-    match n.get("BrainVerb") {
-        Some(Nd::I32(v)) => Some(i64::from(*v)),
-        Some(Nd::U32(v)) => Some(i64::from(*v)),
-        Some(Nd::I64(v)) => Some(*v),
-        _ => None,
-    }
-}
-
-fn patch_scheduler(raw: &[u8], land_path: &str) -> Res<Vec<u8>> {
+fn patch_scheduler(raw: &[u8], wander_path: &str, land_path: &str) -> Res<Vec<u8>> {
     let mut by: By = By::parse(raw)?;
     let Nd::Arr(verbs) = by.root.get_mut("BrainVerbs").ok_or(E::Format("bubble fix: SchedulerParam has no BrainVerbs"))? else {
         return Err(E::Format("bubble fix: BrainVerbs is not an array"));
     };
+    let wander_work: String = pk::work(wander_path);
     let wander: &mut Nd = verbs
         .iter_mut()
         .find(|n| verb_id(n) == Some(WANDER_VERB))
         .ok_or(E::Format("bubble fix: SchedulerParam has no Wander verb"))?;
-    wander.set("ActionSeqContainer", Nd::Str(pk::work(BLUE_WANDER_ASC)));
+    wander.set("ActionSeqContainer", Nd::Str(wander_work.clone()));
     let battle: &mut Nd = verbs
         .iter_mut()
         .find(|n| verb_id(n) == Some(BATTLE_VERB))
         .ok_or(E::Format("bubble fix: SchedulerParam has no LandBattle verb"))?;
     battle.set("ActionSeqContainer", Nd::Str(pk::work(land_path)));
+    let patrol: &mut Nd = verbs
+        .iter_mut()
+        .find(|n| verb_id(n) == Some(PATROL_VERB))
+        .ok_or(E::Format("bubble fix: SchedulerParam has no Patrol verb"))?;
+    patrol.set("ActionSeqContainer", Nd::Str(wander_work));
     by.write()
 }
 
@@ -398,6 +406,18 @@ fn patch_bsa(raw: &[u8], sched_path: &str) -> Res<Vec<u8>> {
     let mut by: By = By::parse(raw)?;
     by.root.set("SchedulerParamPath", Nd::Str(pk::work(sched_path)));
     by.root.set("ActionSlotMainAin", Nd::Str(GREEN_BIG_ACTION_AIN.to_string()));
+    by.write()
+}
+
+fn patch_physics(raw: &[u8], ctrl_path: &str) -> Res<Vec<u8>> {
+    let mut by: By = By::parse(raw)?;
+    by.root.set("ControllerSetPath", Nd::Str(pk::work(ctrl_path)));
+    by.write()
+}
+
+fn patch_ctrl_set(raw: &[u8], cct_path: &str) -> Res<Vec<u8>> {
+    let mut by: By = By::parse(raw)?;
+    by.root.set("PathCharacterController", Nd::Str(pk::work(cct_path)));
     by.write()
 }
 
@@ -417,7 +437,7 @@ pub fn build_with(base: &[Entry], extra: &[Entry], global: &[Entry], from: &str,
     let mut comps: Vec<(&str, String)> = vec![(REF, format!("?{dst_perc}")), (PA_REF, format!("?{dst_pa}"))];
     if class == WHITE {
         let dst_bub: String = bubble_file(class);
-        out.push(Entry { name: dst_bub.clone(), data: patch_bubble_param(&find(base, &bubble_file(from))?.data)? });
+        out.push(Entry { name: dst_bub.clone(), data: patch_bubble_param(&find(base, &bubble_file(from))?.data, false)? });
         let dst_com: String = common_file(class);
         out.push(Entry { name: dst_com.clone(), data: patch_common(&find(base, &common_file(from))?.data)? });
         let dst_gpt: String = gpt_file(class);
@@ -431,36 +451,51 @@ pub fn build_with(base: &[Entry], extra: &[Entry], global: &[Entry], from: &str,
         comps.push((GPT_REF, format!("?{dst_gpt}")));
     } else if class == BLUE {
         let dst_bub: String = bubble_file(class);
-        out.push(Entry { name: dst_bub.clone(), data: patch_bubble_param(&find(base, SRC_BASE_BUBBLE)?.data)? });
+        out.push(Entry { name: dst_bub.clone(), data: patch_bubble_param(&find(base, SRC_BASE_BUBBLE)?.data, false)? });
         let dst_gpt: String = gpt_file(class);
         out.push(Entry { name: dst_gpt.clone(), data: patch_gpt(&find(base, &gpt_file(from))?.data, &[("BubbleBaseParam", format!("?{dst_bub}"))])? });
         comps.push((GPT_REF, format!("?{dst_gpt}")));
     } else if class == GREEN_BIG {
-        for p in BLUE_WANDER_FILES {
+        for p in WHITE_WANDER_FILES {
             if !out.iter().any(|e| e.name == p) {
                 out.push(find(extra, p)?.clone());
             }
         }
+        if !out.iter().any(|e| e.name == SRC_VOL_STATS) {
+            out.push(find(extra, SRC_VOL_STATS)?.clone());
+        }
         let dst_bub: String = bubble_file(class);
-        out.push(Entry { name: dst_bub.clone(), data: patch_bubble_param(&find(base, &bubble_file(from))?.data)? });
+        out.push(Entry { name: dst_bub.clone(), data: patch_bubble_param(&find(base, &bubble_file(from))?.data, true)? });
         out.push(Entry {
             name: GREEN_BIG_BASIC_ATTACK_MOD.to_string(),
             data: patch_basic_attack_mod(&find(base, BASIC_ATTACK_MOD)?.data)?,
         });
         out.push(Entry {
             name: GREEN_BIG_FLY_MOD.to_string(),
-            data: patch_as_mod(&find(base, FLY_MOD)?.data, "AppearOneTime", "Walk", GREEN_BIG_FLY_MOD)?,
+            data: patch_fly_mod(&find(base, FLY_MOD)?.data)?,
+        });
+        out.push(Entry {
+            name: GREEN_BIG_HOP_MOVE_MOD.to_string(),
+            data: patch_hop_move_mod(&find(base, HOP_MOVE_MOD)?.data)?,
+        });
+        out.push(Entry {
+            name: GREEN_BIG_HOVER_WAIT_MOD.to_string(),
+            data: patch_hover_wait_mod(&find(base, HOVER_WAIT_MOD)?.data)?,
         });
         out.push(Entry {
             name: GREEN_BIG_REPELLED_MOD.to_string(),
             data: patch_repelled_mod(&find(global, REPELLED_MOD)?.data)?,
+        });
+        out.push(Entry {
+            name: GREEN_BIG_SMALL_DMG_MOD.to_string(),
+            data: patch_small_dmg_mod(&find(base, SMALL_DMG_MOD)?.data)?,
         });
         out.push(Entry { name: GREEN_BIG_LAND_AINB.to_string(), data: patch_land_ainb(&find(global, SRC_BLUE_LAND_AINB)?.data)? });
         out.push(Entry { name: GREEN_BIG_ACTION_AINB.to_string(), data: patch_action_ainb(&find(global, SRC_BUBBLE_ACTION_AINB)?.data)? });
         let dst_com: String = common_file(class);
         out.push(Entry { name: dst_com.clone(), data: patch_common(&find(base, &common_file(from))?.data)? });
         let dst_mov: String = mov_file(class);
-        out.push(Entry { name: dst_mov.clone(), data: movement_param()? });
+        out.push(Entry { name: dst_mov.clone(), data: find(extra, SRC_WHITE_MOV)?.data.clone() });
         let dst_gpt: String = gpt_file(class);
         out.push(Entry {
             name: dst_gpt.clone(),
@@ -473,14 +508,24 @@ pub fn build_with(base: &[Entry], extra: &[Entry], global: &[Entry], from: &str,
                 ],
             )?,
         });
+        let dst_wander_asc: String = wander_asc_file(class);
+        out.push(Entry { name: dst_wander_asc.clone(), data: patch_wander_asc(&find(extra, SRC_WHITE_WANDER_ASC)?.data)? });
         let dst_asc: String = land_asc_file(class);
-        out.push(Entry { name: dst_asc.clone(), data: patch_land_asc(&find(base, SRC_LAND_ASC)?.data)? });
+        out.push(Entry { name: dst_asc.clone(), data: patch_land_asc(&find(extra, SRC_WHITE_LAND_ASC)?.data)? });
         let dst_sched: String = sched_file(class);
-        out.push(Entry { name: dst_sched.clone(), data: patch_scheduler(&find(base, &sched_file(from))?.data, &dst_asc)? });
+        out.push(Entry { name: dst_sched.clone(), data: patch_scheduler(&find(base, &sched_file(from))?.data, &dst_wander_asc, &dst_asc)? });
         let dst_bsa: String = bsa_file(class);
         out.push(Entry { name: dst_bsa.clone(), data: patch_bsa(&find(base, &bsa_file(from))?.data, &dst_sched)? });
+        let dst_cct: String = cct_file(class);
+        out.push(Entry { name: dst_cct.clone(), data: find(extra, SRC_BLUE_CCT)?.data.clone() });
+        let dst_ctrl: String = ctrl_file(class);
+        out.push(Entry { name: dst_ctrl.clone(), data: patch_ctrl_set(&find(base, SRC_CTRL_SET)?.data, &dst_cct)? });
+        let dst_phys: String = phys_file(class);
+        out.push(Entry { name: dst_phys.clone(), data: patch_physics(&find(base, SRC_PHYSICS)?.data, &dst_ctrl)? });
         comps.push((GPT_REF, format!("?{dst_gpt}")));
         comps.push((BSA_REF, format!("?{dst_bsa}")));
+        comps.push((PHYSICS_REF, format!("?{dst_phys}")));
+        comps.push((VOL_STATS_REF, format!("?{SRC_VOL_STATS}")));
     }
     out.push(Entry { name: pk::actor_file(class), data: pk::actor_param_with(from, &comps)? });
     Ok(out)
@@ -507,38 +552,37 @@ fn sized_copy(rst: &Rst, out_es: &[Entry], near: &[(String, usize)], dst: &str, 
 }
 
 pub fn stage(rf: &mut Rf, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, classes: &[&str]) -> Res<Made> {
-    let (blue_entries, global_entries): (Vec<Entry>, Vec<Entry>) = if classes.contains(&GREEN_BIG) {
-        let bz: Vec<u8> = match have(&pk::pack_of(BLUE_BASE)) {
-            Some(z) => z,
-            None => rf.read(&pk::pack_of(BLUE_BASE))?,
-        };
-        let b_es: Vec<Entry> = crate::sarc::parse(&rf.zs.decompress(&bz)?)?;
+    let (extra_entries, global_entries): (Vec<Entry>, Vec<Entry>) = if classes.contains(&GREEN_BIG) {
+        let mut ex: Vec<Entry> = Vec::new();
+        for src in [WHITE_BASE, BLUE_BASE] {
+            let z: Vec<u8> = match have(&pk::pack_of(src)) {
+                Some(z) => z,
+                None => rf.read(&pk::pack_of(src))?,
+            };
+            for e in crate::sarc::parse(&rf.zs.decompress(&z)?)? {
+                if !ex.iter().any(|x| x.name == e.name) {
+                    ex.push(e);
+                }
+            }
+        }
         let g_es: Vec<Entry> = crate::sarc::parse(&rf.read_zs(GLOBAL)?)?;
-        (b_es, g_es)
+        (ex, g_es)
     } else {
         (Vec::new(), Vec::new())
     };
     let mut m: Made = Made::default();
-    let (iraw, iid): (Vec<u8>, u32) = pk::current(rf, have, crate::pickup_pack::rows::ACTOR_INFO)?;
-    let (graw, gid): (Vec<u8>, u32) = pk::current(rf, have, crate::pickup_pack::rows::GAME_ACTOR_INFO)?;
-    let (traw, tid): (Vec<u8>, u32) = pk::current(rf, have, crate::pickup_pack::tag::TAG)?;
-    let mut info: By = By::parse(&iraw)?;
-    let mut game: By = By::parse(&graw)?;
-    let mut tag: crate::pickup_pack::tag::Table = crate::pickup_pack::tag::Table::parse(&traw)?;
+    let mut t: pk::Tables = pk::Tables::load(rf, have)?;
     for c in classes {
         let from: &str = base_of(c).ok_or_else(|| E::Msg(format!("bubble copy: unknown class {c}")))?;
         if rf.has(&pk::pack_of(c))? {
             return Err(E::Msg(format!("bubble copy: the game already ships {c}")));
         }
-        let bz: Vec<u8> = match have(&pk::pack_of(from)) {
-            Some(z) => z,
-            None => rf.read(&pk::pack_of(from))?,
-        };
+        let bz: Vec<u8> = pk::read_z(rf, have, &pk::pack_of(from))?;
         let braw: Vec<u8> = rf.zs.decompress(&bz)?;
         let base: Vec<Entry> = crate::sarc::parse(&braw)?;
         let pid: u32 = crate::flow_locations::dict_id(&bz).unwrap_or(crate::pickup_pack::PACK_DICT);
-        let near: Vec<(String, usize)> = base.iter().chain(global_entries.iter()).map(|e| (e.name.clone(), e.data.len())).collect();
-        let out_es: Vec<Entry> = build_with(&base, &blue_entries, &global_entries, from, c)?;
+        let near: Vec<(String, usize)> = base.iter().chain(extra_entries.iter()).chain(global_entries.iter()).map(|e| (e.name.clone(), e.data.len())).collect();
+        let out_es: Vec<Entry> = build_with(&base, &extra_entries, &global_entries, from, c)?;
         let raw: Vec<u8> = crate::sarc::write(&out_es)?;
         let own: String = pk::actor_file(c);
         m.sizes.push((own.clone(), file_size(rst, &near, &own, find(&out_es, &own)?.data.len())?));
@@ -555,35 +599,36 @@ pub fn stage(rf: &mut Rf, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, cla
         } else if *c == GREEN_BIG {
             m.sizes.push(sized_copy(rst, &out_es, &near, &bubble_file(c), &bubble_file(from))?);
             m.sizes.push(sized_copy(rst, &out_es, &near, &common_file(c), &common_file(from))?);
-            let mov_sz: u32 = rst.get(SRC_MOV).ok_or(E::Format("bubble copy: MovementParam has no size table entry"))?;
-            m.sizes.push((mov_file(c), mov_sz));
+            m.sizes.push(sized_copy(rst, &out_es, &near, &mov_file(c), SRC_WHITE_MOV)?);
             m.sizes.push(sized_copy(rst, &out_es, &near, &gpt_file(c), &gpt_file(from))?);
-            m.sizes.push(sized_copy(rst, &out_es, &near, &land_asc_file(c), SRC_LAND_ASC)?);
+            m.sizes.push(sized_copy(rst, &out_es, &near, &wander_asc_file(c), SRC_WHITE_WANDER_ASC)?);
+            m.sizes.push(sized_copy(rst, &out_es, &near, &land_asc_file(c), SRC_WHITE_LAND_ASC)?);
             m.sizes.push(sized_copy(rst, &out_es, &near, GREEN_BIG_BASIC_ATTACK_MOD, BASIC_ATTACK_MOD)?);
             m.sizes.push(sized_copy(rst, &out_es, &near, GREEN_BIG_FLY_MOD, FLY_MOD)?);
+            m.sizes.push(sized_copy(rst, &out_es, &near, GREEN_BIG_HOP_MOVE_MOD, HOP_MOVE_MOD)?);
+            m.sizes.push(sized_copy(rst, &out_es, &near, GREEN_BIG_HOVER_WAIT_MOD, HOVER_WAIT_MOD)?);
             m.sizes.push(sized_copy(rst, &out_es, &near, GREEN_BIG_REPELLED_MOD, REPELLED_MOD)?);
+            m.sizes.push(sized_copy(rst, &out_es, &near, GREEN_BIG_SMALL_DMG_MOD, SMALL_DMG_MOD)?);
             m.sizes.push(sized_copy(rst, &out_es, &near, GREEN_BIG_LAND_AINB, SRC_BLUE_LAND_AINB)?);
             m.sizes.push(sized_copy(rst, &out_es, &near, GREEN_BIG_ACTION_AINB, SRC_BUBBLE_ACTION_AINB)?);
             m.sizes.push(sized_copy(rst, &out_es, &near, &sched_file(c), &sched_file(from))?);
             m.sizes.push(sized_copy(rst, &out_es, &near, &bsa_file(c), &bsa_file(from))?);
+            m.sizes.push(sized_copy(rst, &out_es, &near, &cct_file(c), SRC_BLUE_CCT)?);
+            m.sizes.push(sized_copy(rst, &out_es, &near, &ctrl_file(c), SRC_CTRL_SET)?);
+            m.sizes.push(sized_copy(rst, &out_es, &near, &phys_file(c), SRC_PHYSICS)?);
         }
         for e in out_es.iter().filter(|e| rst.get(&e.name).is_some()) {
-            let was: usize = base.iter().chain(blue_entries.iter()).find(|b| b.name == e.name).map(|b| b.data.len()).unwrap_or(e.data.len());
+            let was: usize = base.iter().chain(extra_entries.iter()).find(|b| b.name == e.name).map(|b| b.data.len()).unwrap_or(e.data.len());
             if e.data.len() > was {
                 m.grown.push((e.name.clone(), was, e.data.len()));
             }
         }
         m.sizes.push((pk::pack_of(c), crate::pickup_pack::sizes::pack_size(raw.len())?));
         m.outs.push(Out { path: pk::pack_of(c), z: crate::zs::compress_raw(&raw, Some(pid))?, old: 0, new: raw.len() });
-        pk::rows(&mut info, &mut game, from, c, braw.len(), raw.len())?;
-        pk::tags(&mut tag, from, c)?;
+        pk::rows(&mut t.info, &mut t.game, from, c, braw.len(), raw.len())?;
+        pk::tags(&mut t.tag, from, c)?;
     }
-    for (p, y, old, id) in [(crate::pickup_pack::rows::ACTOR_INFO, &info, iraw.len(), iid), (crate::pickup_pack::rows::GAME_ACTOR_INFO, &game, graw.len(), gid)] {
-        let out: Vec<u8> = y.write()?;
-        m.outs.push(Out { path: p.to_string(), z: crate::zs::compress_raw(&out, Some(id))?, old, new: out.len() });
-    }
-    let tout: Vec<u8> = tag.write()?;
-    m.outs.push(Out { path: crate::pickup_pack::tag::TAG.to_string(), z: crate::zs::compress_raw(&tout, Some(tid))?, old: traw.len(), new: tout.len() });
+    t.outs(&mut m.outs)?;
     Ok(m)
 }
 
@@ -591,23 +636,15 @@ pub fn write(rf: &mut Rf, pack: &Pack, rst: &mut Option<Rst>, classes: &[&str]) 
     if classes.is_empty() {
         return Ok(0);
     }
-    let root: PB = pack.work.join("romfs");
-    if rst.is_none() {
-        *rst = Some(rsizetable::load(rf)?);
-    }
-    let t: &mut Rst = rst.as_mut().ok_or(E::Format("bubble copy: no size table"))?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    let m: Made = stage(rf, &have, t, classes)?;
-    for o in &m.outs {
-        pack.write_romfs(&o.path, &o.z)?;
-    }
-    pk::sized(rf, t, &m)?;
-    Ok(m.outs.len())
+    pk::write_staged(rf, pack, rst, "bubble copy: no size table", |rf, have, t| stage(rf, have, t, classes))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf as PB;
+    use crate::ainb::audit;
+    use crate::rsizetable;
     use crate::sarc;
 
     fn game() -> Option<Rf> {
@@ -663,19 +700,41 @@ mod tests {
         assert_eq!(g_bub.root.get("BubbleType"), Some(&Nd::U32(4_207_945_946)));
         assert_eq!(g_bub.root.get("FloatHeight"), Some(&Nd::F32(FLOAT_HEIGHT)));
         assert_eq!(g_bub.root.get("WanderApproachDistance"), Some(&Nd::F32(APPROACH_DIST)));
-        let g_asc: By = By::parse(&g_es.iter().find(|e| e.name == land_asc_file(GREEN_BIG)).unwrap().data).unwrap();
+        assert_eq!(g_bub.root.get("MoveCircleRadius"), Some(&Nd::F32(MOVE_CIRCLE_RADIUS)));
+        assert_eq!(g_bub.root.get("MoveTargetDirRotMaxAngle"), Some(&Nd::F32(MOVE_ROT_ANGLE)));
+        assert_eq!(g_bub.root.get("MoveTargetDirRotMinAngle"), Some(&Nd::F32(MOVE_ROT_ANGLE)));
+        let g_actor: By = By::parse(&g_es.iter().find(|e| e.name == pk::actor_file(GREEN_BIG)).unwrap().data).unwrap();
+        assert_eq!(g_actor.root.get("Components").and_then(|n| n.get(VOL_STATS_REF)), Some(&Nd::Str(format!("?{SRC_VOL_STATS}"))));
+        let b_base: Vec<Entry> = sarc::parse(&rf.read_zs(&pk::pack_of(BLUE_BASE)).unwrap()).unwrap();
         assert_eq!(
-            g_asc.root.get("ActionSeqs").and_then(|n| match n {
-                Nd::Arr(v) => v.first(),
-                _ => None,
-            }).and_then(|n| n.get("AinPath")),
-            Some(&Nd::Str(GREEN_BIG_LAND_AIN.to_string()))
+            g_es.iter().find(|e| e.name == SRC_VOL_STATS).unwrap().data,
+            b_base.iter().find(|e| e.name == SRC_VOL_STATS).unwrap().data
         );
+        let g_asc: By = By::parse(&g_es.iter().find(|e| e.name == land_asc_file(GREEN_BIG)).unwrap().data).unwrap();
+        let Nd::Arr(g_lseqs) = g_asc.root.get("ActionSeqs").unwrap() else {
+            panic!("ActionSeqs is not an array");
+        };
+        assert!(g_lseqs.iter().any(|s| s.get("AinPath") == Some(&Nd::Str(GREEN_BIG_LAND_AIN.to_string()))));
+        for s in g_lseqs {
+            assert_eq!(s.get("SuccessForbidFrames"), Some(&Nd::F32(0.0)));
+            assert_eq!(s.get("FailureForbidFrames"), Some(&Nd::F32(0.0)));
+        }
+        let g_wasc: By = By::parse(&g_es.iter().find(|e| e.name == wander_asc_file(GREEN_BIG)).unwrap().data).unwrap();
+        let Nd::Arr(g_wseqs) = g_wasc.root.get("ActionSeqs").unwrap() else {
+            panic!("Wander ActionSeqs is not an array");
+        };
+        for s in g_wseqs {
+            assert_eq!(s.get("SuccessForbidFrames"), Some(&Nd::F32(0.0)));
+            assert_eq!(s.get("FailureForbidFrames"), Some(&Nd::F32(0.0)));
+        }
         let g_bsa: By = By::parse(&g_es.iter().find(|e| e.name == bsa_file(GREEN_BIG)).unwrap().data).unwrap();
         assert_eq!(g_bsa.root.get("ActionSlotMainAin"), Some(&Nd::Str(GREEN_BIG_ACTION_AIN.to_string())));
         let g_land: Ainb = Ainb::parse(&g_es.iter().find(|e| e.name == GREEN_BIG_LAND_AINB).unwrap().data).unwrap();
         assert!(audit(&g_land).is_empty());
         assert!(!g_land.find_els(AS_QUERY).into_iter().any(|i| g_land.in_str(i, AS_CMD) == Some("AppearOneTime")));
+        assert!(!g_land.find_els(AS_QUERY).into_iter().any(|i| g_land.in_str(i, AS_CMD) == Some("Attack")));
+        assert!(g_land.find_els(AS_QUERY).into_iter().any(|i| g_land.in_str(i, AS_CMD) == Some("Walk")));
+        assert!(g_land.find_els(AS_QUERY).into_iter().any(|i| g_land.in_str(i, AS_CMD) == Some("Run")));
         let g_act: Ainb = Ainb::parse(&g_es.iter().find(|e| e.name == GREEN_BIG_ACTION_AINB).unwrap().data).unwrap();
         assert!(audit(&g_act).is_empty());
         assert!(!g_act.find_els(AS_PLAY).into_iter().any(|i| g_act.prop_str(i, AS_CMD) == Some("Find")));
@@ -693,40 +752,71 @@ mod tests {
         assert!(g_act.find_els(stem(BASIC_ATTACK_MOD)).is_empty());
         assert!(g_act.find_els(stem(FLY_MOD)).is_empty());
         assert!(g_act.find_els(stem(REPELLED_MOD)).is_empty());
+        assert!(g_act.find_els(stem(SMALL_DMG_MOD)).is_empty());
         assert!(!g_act.find_els(stem(GREEN_BIG_BASIC_ATTACK_MOD)).is_empty());
         assert!(!g_act.find_els(stem(GREEN_BIG_FLY_MOD)).is_empty());
         assert!(!g_act.find_els(stem(GREEN_BIG_REPELLED_MOD)).is_empty());
+        assert!(!g_act.find_els(stem(GREEN_BIG_SMALL_DMG_MOD)).is_empty());
         let g_act_files: Vec<&str> = super::super::floormaster_mini::files(&g_act);
         assert!(g_act_files.contains(&file(GREEN_BIG_BASIC_ATTACK_MOD)));
         assert!(g_act_files.contains(&file(GREEN_BIG_FLY_MOD)));
         assert!(g_act_files.contains(&file(GREEN_BIG_REPELLED_MOD)));
+        assert!(g_act_files.contains(&file(GREEN_BIG_SMALL_DMG_MOD)));
         assert!(!g_act_files.contains(&file(BASIC_ATTACK_MOD)));
         assert!(!g_act_files.contains(&file(FLY_MOD)));
         assert!(!g_act_files.contains(&file(REPELLED_MOD)));
+        assert!(!g_act_files.contains(&file(SMALL_DMG_MOD)));
         let g_atk: Ainb = Ainb::parse(&g_es.iter().find(|e| e.name == GREEN_BIG_BASIC_ATTACK_MOD).unwrap().data).unwrap();
         assert!(audit(&g_atk).is_empty());
         assert!(!g_atk.find_els(AS_PLAY).into_iter().any(|i| g_atk.prop_str(i, AS_CMD) == Some("Attack_St")));
+        assert!(!g_atk.find_els(AS_PLAY).into_iter().any(|i| g_atk.prop_str(i, AS_CMD) == Some("Attack")));
+        assert!(!g_atk.find_els(ONE_SHOT_AS).into_iter().any(|i| g_atk.prop_str(i, AS_CMD) == Some("Attack")));
+        assert!(g_atk.find_els(AS_PLAY).into_iter().any(|i| g_atk.prop_str(i, AS_CMD) == Some("Run")));
+        assert!(g_atk.find_els(ONE_SHOT_AS).into_iter().any(|i| g_atk.prop_str(i, AS_CMD) == Some("Run")));
         assert!(g_atk.find_els(stem(REPELLED_MOD)).is_empty());
         assert!(!g_atk.find_els(stem(GREEN_BIG_REPELLED_MOD)).is_empty());
         let g_atk_files: Vec<&str> = super::super::floormaster_mini::files(&g_atk);
         assert!(g_atk_files.contains(&file(GREEN_BIG_REPELLED_MOD)));
         assert!(!g_atk_files.contains(&file(REPELLED_MOD)));
+        let g_smd: Ainb = Ainb::parse(&g_es.iter().find(|e| e.name == GREEN_BIG_SMALL_DMG_MOD).unwrap().data).unwrap();
+        assert!(audit(&g_smd).is_empty());
+        assert!(g_smd.find_els(stem(REPELLED_MOD)).is_empty());
+        assert!(!g_smd.find_els(stem(GREEN_BIG_REPELLED_MOD)).is_empty());
+        let g_smd_files: Vec<&str> = super::super::floormaster_mini::files(&g_smd);
+        assert!(g_smd_files.contains(&file(GREEN_BIG_REPELLED_MOD)));
+        assert!(!g_smd_files.contains(&file(REPELLED_MOD)));
         let g_rep: Ainb = Ainb::parse(&g_es.iter().find(|e| e.name == GREEN_BIG_REPELLED_MOD).unwrap().data).unwrap();
         assert!(audit(&g_rep).is_empty());
         assert!(!g_rep.find_els(ONE_SHOT_AS).into_iter().any(|i| g_rep.prop_str(i, AS_CMD) == Some("Escape")));
         assert!(!g_rep.find_els(AS_PLAY).into_iter().any(|i| g_rep.prop_str(i, AS_CMD) == Some("Escape_Ed")));
+        assert!(!g_rep.find_els(AS_PLAY).into_iter().any(|i| g_rep.prop_str(i, AS_CMD) == Some("Miss_St")));
+        assert!(!g_rep.find_els(ONE_SHOT_AS).into_iter().any(|i| g_rep.prop_str(i, AS_CMD) == Some("Miss_Lp")));
+        for i in g_act.find_els(stem(GREEN_BIG_BASIC_ATTACK_MOD)) {
+            assert_eq!(g_act.prop_f32(i, "ChanceTime"), Some(CHANCE_TIME));
+        }
+        let g_com: By = By::parse(&g_es.iter().find(|e| e.name == common_file(GREEN_BIG)).unwrap().data).unwrap();
+        assert_eq!(g_com.root.get("ReturnToHomeTooFarDistance"), Some(&Nd::F32(TOO_FAR_DIST)));
+        let g_cct: By = By::parse(&g_es.iter().find(|e| e.name == cct_file(GREEN_BIG)).unwrap().data).unwrap();
+        assert_eq!(
+            g_cct.root.get("UpdateComponentParam").and_then(|n| n.get("Rotate")).and_then(|n| n.get("DefaultRotateType")),
+            Some(&Nd::Str("AlignForwarDirGivenY".to_string()))
+        );
         let g_fly: Ainb = Ainb::parse(&g_es.iter().find(|e| e.name == GREEN_BIG_FLY_MOD).unwrap().data).unwrap();
         assert!(audit(&g_fly).is_empty());
         assert!(!g_fly.find_els(AS_PLAY).into_iter().any(|i| g_fly.prop_str(i, AS_CMD) == Some("AppearOneTime")));
+        assert!(!g_fly.find_els(AS_QUERY).into_iter().any(|i| g_fly.in_str(i, AS_CMD) == Some("Attack")));
+        assert!(g_fly.find_els(AS_QUERY).into_iter().any(|i| g_fly.in_str(i, AS_CMD) == Some("Run")));
         let g_base: Vec<Entry> = sarc::parse(&rf.read_zs(&pk::pack_of(GREEN_BIG_BASE)).unwrap()).unwrap();
         for b in &g_base {
             let got: &Entry = g_es.iter().find(|e| e.name == b.name).unwrap();
             assert_eq!(got.data, b.data, "vanilla shared path mutated: {}", b.name);
         }
         assert!(m.grown.is_empty(), "unexpected grown vanilla files: {:?}", m.grown);
+        assert!(m.sizes.iter().any(|(k, _)| k == &wander_asc_file(GREEN_BIG)));
         assert!(m.sizes.iter().any(|(k, _)| k == GREEN_BIG_BASIC_ATTACK_MOD));
         assert!(m.sizes.iter().any(|(k, _)| k == GREEN_BIG_FLY_MOD));
         assert!(m.sizes.iter().any(|(k, _)| k == GREEN_BIG_REPELLED_MOD));
+        assert!(m.sizes.iter().any(|(k, _)| k == GREEN_BIG_SMALL_DMG_MOD));
         assert!(m.sizes.iter().any(|(k, _)| k == GREEN_BIG_LAND_AINB));
         assert!(m.sizes.iter().any(|(k, _)| k == GREEN_BIG_ACTION_AINB));
         let g_sched: By = By::parse(&g_es.iter().find(|e| e.name == sched_file(GREEN_BIG)).unwrap().data).unwrap();
@@ -734,10 +824,35 @@ mod tests {
             Nd::Arr(v) => v.iter().find(|b| verb_id(b) == Some(WANDER_VERB)),
             _ => None,
         });
-        assert_eq!(g_wander.and_then(|n| n.get("ActionSeqContainer")), Some(&Nd::Str(pk::work(BLUE_WANDER_ASC))));
-        assert!(BLUE_WANDER_FILES.iter().all(|p| g_es.iter().any(|e| e.name == *p)));
-        let gw_ain: crate::ainb::Ainb = crate::ainb::Ainb::parse(&g_es.iter().find(|e| e.name == BLUE_WANDER_AIN).unwrap().data).unwrap();
-        assert!(crate::ainb::audit(&gw_ain).is_empty());
+        let g_home: Option<&Nd> = g_sched.root.get("BrainVerbs").and_then(|n| match n {
+            Nd::Arr(v) => v.iter().find(|b| verb_id(b) == Some(RETURN_HOME_VERB)),
+            _ => None,
+        });
+        let g_patrol: Option<&Nd> = g_sched.root.get("BrainVerbs").and_then(|n| match n {
+            Nd::Arr(v) => v.iter().find(|b| verb_id(b) == Some(PATROL_VERB)),
+            _ => None,
+        });
+        let w_work: String = pk::work(&wander_asc_file(GREEN_BIG));
+        let rh_work: String = "Work/Game/BSA/ActionSeqContainer/EnemyBase_ReturnToHomePosition.game__bsa__ActionSeqContainer.gyml".to_string();
+        assert_eq!(g_wander.and_then(|n| n.get("ActionSeqContainer")), Some(&Nd::Str(w_work.clone())));
+        assert_eq!(g_patrol.and_then(|n| n.get("ActionSeqContainer")), Some(&Nd::Str(w_work)));
+        assert_eq!(g_home.and_then(|n| n.get("ActionSeqContainer")), Some(&Nd::Str(rh_work)));
+        assert!(WHITE_WANDER_FILES.iter().all(|p| g_es.iter().any(|e| e.name == *p)));
+        let ww_ain: crate::ainb::Ainb = crate::ainb::Ainb::parse(&g_es.iter().find(|e| e.name == WHITE_WANDER_AIN).unwrap().data).unwrap();
+        assert!(crate::ainb::audit(&ww_ain).is_empty());
+        assert!(m.sizes.iter().any(|(k, _)| k == GREEN_BIG_HOP_MOVE_MOD));
+        assert!(m.sizes.iter().any(|(k, _)| k == GREEN_BIG_HOVER_WAIT_MOD));
+        assert_eq!(g_bub.root.get("FloatingMoveTargetPosChaseSpeed"), Some(&Nd::F32(FLOATING_CHASE_SPEED)));
+        for i in g_fly.find_els(AS_PLAY) {
+            if g_fly.prop_str(i, AS_CMD) == Some("Walk") {
+                assert_eq!(g_fly.prop_bool(i, "BusyUntilFinished"), Some(false));
+            }
+        }
+        for i in g_act.find_els(STOP_PLAY_AS) {
+            if g_act.prop_str(i, AS_CMD) == Some("Walk") {
+                assert_eq!(g_act.prop_bool(i, "BusyUntilFinish"), Some(false));
+            }
+        }
 
         let b_out: &Out = m.outs.iter().find(|o| o.path == pk::pack_of(BLUE)).unwrap();
         let b_es: Vec<Entry> = sarc::parse(&rf.zs.decompress(&b_out.z).unwrap()).unwrap();

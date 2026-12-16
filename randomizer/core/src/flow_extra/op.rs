@@ -1,3 +1,4 @@
+use crate::bfevfl::idx16;
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Actor, Bf, Case, Cont, Event, Flow, Kind, Val};
 use crate::error::{Error as E, Res};
@@ -114,10 +115,6 @@ impl Op {
     }
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).map_err(|_| E::Format("flow extra: index does not fit in 16 bits"))
-}
-
 fn event<'a>(f: &'a mut Flow, i: usize, name: &str) -> Res<&'a mut Event> {
     let e: &mut Event = f.events.get_mut(i).ok_or_else(|| E::Msg(format!("event index {i} is out of range")))?;
     if e.name != name {
@@ -156,7 +153,7 @@ fn slot(f: &mut Flow, who: &str, name: &str, query: bool) -> Res<(u16, u16)> {
             list.len() - 1
         }
     };
-    Ok((idx(i)?, idx(j)?))
+    Ok((idx16(i)?, idx16(j)?))
 }
 
 fn split<'a>(s: &'a str, sep: char) -> Res<(&'a str, &'a str)> {
@@ -236,7 +233,7 @@ fn query(f: &mut Flow, o: &Op, from: &str, to: &str, params: &[(String, Val)]) -
 }
 
 fn insert(f: &mut Flow, o: &Op, flag: &str) -> Res<()> {
-    let at: u16 = idx(f.events.len())?;
+    let at: u16 = idx16(f.events.len())?;
     let after: u16 = {
         let e: &mut Event = event(f, o.index, &o.event)?;
         match &mut e.kind {
@@ -271,7 +268,7 @@ fn next(f: &mut Flow, o: &Op, old: u16, new: u16) -> Res<()> {
 }
 
 fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let at: u16 = idx(f.events.len())?;
+    let at: u16 = idx16(f.events.len())?;
     f.events.push(Event { name: format!("Extra{at}"), kind });
     Ok(at)
 }
@@ -300,7 +297,7 @@ fn once(f: &mut Flow, o: &Op, w: &Once) -> Res<u16> {
         return Err(E::Msg(format!("the once gate of {} asks for a child and an adult at once", w.entry)));
     }
     let cur: u16 = f.entries[at].main;
-    let main: u16 = idx(o.index)?;
+    let main: u16 = idx16(o.index)?;
     let val: u32 = if w.adult { 1 } else { 0 };
     let aged: bool = w.child || w.adult;
     let stack: bool = cur != main && aged && stacked(f, cur, main, val);

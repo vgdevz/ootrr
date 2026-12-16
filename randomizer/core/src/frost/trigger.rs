@@ -1,10 +1,11 @@
+use crate::bfevfl::idx16;
 use crate::ainb::build::Spec;
 use crate::ainb::graft::{root, set_root, SEQUENTIAL, SIMULTANEOUS};
 use crate::ainb::Ainb;
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Bf, Case, Cont, Entry, Event, Flow, Kind, Val};
 use crate::byml::{Byml, Node};
-use crate::dungeon_credit::{action_slot, idx, push, set_bool, HOLDER, SET};
+use crate::dungeon_credit::{action_slot, push, set_bool, HOLDER, SET};
 use crate::error::{Error as E, Res};
 
 pub const FLAG: &str = "OOTRR.ColdPending";
@@ -259,7 +260,7 @@ pub fn add_event(b: &mut Bf, fakes: &[String]) -> Res<()> {
     let (_, rm): (u16, u16) = action_slot(f, GAME, DELETE)?;
     let (pa, take): (u16, u16) = action_slot(f, POUCH, ADD)?;
     let (qa, has): (u16, u16) = crate::start_state::query_slot(f, POUCH, EXISTS)?;
-    let clear: u16 = idx(f.events.len())?;
+    let clear: u16 = idx16(f.events.len())?;
     f.events.push(Event { name: format!("{EVENT}_Clear"), kind: Kind::Action { next: clear + 1, actor: g, act: rm, params: None } });
     f.events.push(Event { name: format!("{EVENT}_Make"), kind: Kind::Action { next: NONE, actor: g, act: mk, params: Some(Cont { items: vec![("ActorName".to_string(), Val::Str(crate::frost::sensor::NAME.to_string()))] }) } });
     let mut next: u16 = settle(f, clear)?;

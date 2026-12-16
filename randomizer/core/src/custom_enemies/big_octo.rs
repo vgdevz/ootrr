@@ -1,15 +1,13 @@
-use std::fs;
-use std::path::PathBuf as PB;
-
 use super::floormaster_mini::stem;
+use crate::custom_enemies::readback as rb;
 use crate::ainb::build::Spec;
-use crate::ainb::{audit, retitle, Ainb, Plug};
+use crate::ainb::{retitle, Ainb, Plug};
 use crate::byml::{Byml as By, Node as Nd};
 use crate::custom_enemies::pack::{self as pk, Made};
 use crate::error::{Error as E, Res};
 use crate::modpack::Pack;
 use crate::romfs::Romfs as Rf;
-use crate::rsizetable::{self, Rst};
+use crate::rsizetable::Rst;
 use crate::sarc::Entry;
 use crate::staging::Out;
 
@@ -71,11 +69,7 @@ fn patch_perc(raw: &[u8]) -> Res<Vec<u8>> {
     sight.set(DISCOVER_ANGLE, Nd::F32(FULL_ANGLE));
     let intui: &mut Nd = root.iter_mut().find(|e| e.0 == INTUITION_PARAM).map(|e| &mut e.1).ok_or(E::Format("big octo fix: perception lacks IntuitionParam"))?;
     intui.set(RANGE_KEY, Nd::F32(INTUITION_RANGE));
-    let out: Vec<u8> = y.write()?;
-    if By::parse(&out)?.root != y.root {
-        return Err(E::Format("big octo fix: perception file does not read back"));
-    }
-    Ok(out)
+    rb::byml(&y, E::Format("big octo fix: perception file does not read back"))
 }
 
 fn patch_blackboard(raw: &[u8]) -> Res<Vec<u8>> {
@@ -99,11 +93,7 @@ fn patch_blackboard(raw: &[u8]) -> Res<Vec<u8>> {
     if hit != SKIP_KEYS.len() {
         return Err(E::Format("big octo fix: missing BattleStartJump or BattleStartWait key"));
     }
-    let out: Vec<u8> = y.write()?;
-    if By::parse(&out)?.root != y.root {
-        return Err(E::Format("big octo fix: blackboard does not read back"));
-    }
-    Ok(out)
+    rb::byml(&y, E::Format("big octo fix: blackboard does not read back"))
 }
 
 pub fn patch_brain(raw: &[u8]) -> Res<Vec<u8>> {
@@ -150,16 +140,8 @@ pub fn patch_brain(raw: &[u8]) -> Res<Vec<u8>> {
     let pos: usize = a.params[false_branch].group(2).len();
     a.params[false_branch].add_plug(2, pos, Plug { a: set_home as u32, b: empty, extra: Vec::new() })?;
     retitle(&mut a, stem(BRAIN_NEW));
-    let errs: Vec<String> = audit(&a);
-    if !errs.is_empty() {
-        return Err(E::Msg(format!("big octo fix: brain failed audit: {}", errs.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(E::Format("big octo fix: brain does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("big octo fix: brain failed audit: "), "; ")?;
+    rb::graph(&a, rb::Keep::Ins, E::Format("big octo fix: brain does not read back"))
 }
 
 fn patch_bb_info(raw: &[u8]) -> Res<Vec<u8>> {
@@ -232,23 +214,15 @@ pub fn write(rf: &mut Rf, pack: &Pack, rst: &mut Option<Rst>, classes: &[&str]) 
     if classes.is_empty() {
         return Ok(0);
     }
-    let root: PB = pack.work.join("romfs");
-    if rst.is_none() {
-        *rst = Some(rsizetable::load(rf)?);
-    }
-    let t: &mut Rst = rst.as_mut().ok_or(E::Format("big octo copy: no size table"))?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    let m: Made = stage(rf, &have, t, classes)?;
-    for o in &m.outs {
-        pack.write_romfs(&o.path, &o.z)?;
-    }
-    pk::sized(rf, t, &m)?;
-    Ok(m.outs.len())
+    pk::write_staged(rf, pack, rst, "big octo copy: no size table", |rf, have, t| stage(rf, have, t, classes))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf as PB;
+    use crate::ainb::audit;
+    use crate::rsizetable;
     use crate::sarc;
 
     fn game() -> Option<Rf> {

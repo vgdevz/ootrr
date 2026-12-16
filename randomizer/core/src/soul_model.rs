@@ -31,9 +31,9 @@ pub const FSKA_AT: usize = 0x58;
 pub const FSKA_SIZE: usize = 0x50;
 pub const BONE_ANIM: usize = 0x38;
 pub const BASE_ALL: u32 = 0x38;
-pub const SCALE_ONE: u32 = 1 << 25;
 pub const TRANSLATE_ZERO: u32 = 1 << 27;
 pub const FIGURE_SIZE: f32 = 0.6;
+pub const MODEL_SCALE: &str = "DebugModelScale";
 pub const SKL_ROOT: &str = "Skl_Root";
 pub const VARIATIONS: &str = "ModelVariationAnims";
 pub const POSE_BITS: u32 = 0x0F00_0000;
@@ -141,19 +141,17 @@ pub fn anim(raw: &[u8], scale: f32, lift: f32, which: &[&str]) -> Res<Vec<u8>> {
     for (name, base, flags) in root_bases(raw)? {
         let lifted: bool = which.contains(&name.as_str());
         let f: u32 = u32_at(&b, flags)?;
-        let clear: u32 = SCALE_ONE | if lifted { TRANSLATE_ZERO } else { 0 };
-        b[flags..flags + 4].copy_from_slice(&(f & !clear).to_le_bytes());
+        if lifted {
+            b[flags..flags + 4].copy_from_slice(&(f & !TRANSLATE_ZERO).to_le_bytes());
+        }
         for i in 0..3 {
             if f32_at(&b, base + 4 * i)? != 1.0 {
                 return Err(E::Msg(format!("soul model: the Root bone of {name} is not at scale 1, the game files differ")));
             }
-            put_f32(&mut b, base + 4 * i, scale)?;
         }
-        if lifted {
-            let y: usize = base + 32;
-            let v: f32 = f32_at(&b, y)?;
-            put_f32(&mut b, y, v + lift)?;
-        }
+        let y: usize = base + 32;
+        let v: f32 = f32_at(&b, y)?;
+        put_f32(&mut b, y, (v + if lifted { lift } else { 0.0 }) / scale)?;
     }
     Ok(b)
 }
@@ -436,6 +434,10 @@ pub fn figure_anim_file(common: &[u8], poses: &[u8], p: &Pose, lift: f32, which:
     Ok(b)
 }
 
+fn cube(v: f32) -> Node {
+    Node::Map(["X", "Y", "Z"].iter().map(|k| (k.to_string(), Node::F32(v))).collect())
+}
+
 fn swap_anims(list: &mut Vec<Node>, own: &str, extra: &[String]) -> Res<()> {
     let mut hit: bool = false;
     for e in list.iter_mut() {
@@ -498,7 +500,7 @@ pub fn dress_figure_pack(raw: &[u8], name: &str, tag: &str, p: &Pose, w: &Wear) 
     let src: String = w.info.trim_start_matches('?').to_string();
     let info: Vec<u8> = sarc::get(&es, &src).ok_or_else(|| E::Msg(format!("soul model: {name} lacks the {} model info", w.model)))?.data.clone();
     let mut iy: Byml = Byml::parse(&info)?;
-    if !iy.root.set(PROJECT_ROW, Node::Str(p.project.clone())) || !iy.root.set("FmdbName", Node::Str(p.fmdb.clone())) || !iy.root.set(VARIATIONS, p.variations.clone()) {
+    if !iy.root.set(PROJECT_ROW, Node::Str(p.project.clone())) || !iy.root.set("FmdbName", Node::Str(p.fmdb.clone())) || !iy.root.set(VARIATIONS, p.variations.clone()) || !iy.root.set(MODEL_SCALE, cube(p.scale()?)) {
         return Err(E::Msg(format!("soul model: the {} model info is not a map", w.model)));
     }
     c.set(MODEL_REF, Node::Str(format!("?{}", info_file(name))));
@@ -533,6 +535,7 @@ pub fn dress_figure_row(raw: &[u8], name: &str, tag: &str, p: &Pose, w: &Wear) -
     }
     row.set(PROJECT_ROW, Node::Str(p.project.clone()));
     row.set("FmdbName", Node::Str(p.fmdb.clone()));
+    row.set(MODEL_SCALE, cube(k));
     for (key, v) in [("ModelAabbMin", p.min), ("ModelAabbMax", p.max)] {
         let mut m: Node = Node::Map(Vec::new());
         for (i, axis) in ["X", "Y", "Z"].iter().enumerate() {
@@ -677,8 +680,17 @@ mod tests {
                 let (v, z): (f32, u32) = y(raw, n);
                 if z == 0 { v } else { 0.0 }
             };
+            let k: f32 = p.scale().unwrap();
             for n in ["Rotate_Obj", "Rotate_Stoped", "Rotate_GetDemo"] {
-                assert_eq!(y(&shelf, n), y(&common, n), "{} {n} keeps the game's own height and zero flag", b.tag);
+                let (s, c): ((f32, u32), (f32, u32)) = (y(&shelf, n), y(&common, n));
+                assert!((s.0 * k - c.0).abs() < 1e-5 && s.1 == c.1, "{} {n} keeps the game's own height and zero flag", b.tag);
+            }
+            let up: f32 = y(&ground, "Rotate_Obj").0 * k;
+            assert!((up - SPIN_Y - p.ground_lift().unwrap()).abs() < 1e-4, "{} {up}", b.tag);
+            for raw in [&shelf, &ground] {
+                for (n, at, _) in root_bases(raw).unwrap() {
+                    assert!((0..3).all(|i| f32_at(raw, at + 4 * i).unwrap() == 1.0), "{} {n} leaves the size to the model info", b.tag);
+                }
             }
             assert_eq!(height(&shelf, "Rotate_Stoped"), 0.0, "{}", b.tag);
             assert_eq!(height(&shelf, "Rotate_GetDemo"), 0.0, "{}", b.tag);
@@ -750,6 +762,8 @@ mod tests {
         assert_eq!(info.root.get(PROJECT_ROW).and_then(Node::as_str), Some(p.project.as_str()));
         assert_eq!(info.root.get("FmdbName").and_then(Node::as_str), Some(p.fmdb.as_str()));
         assert_eq!(info.root.get(VARIATIONS), Some(&p.variations));
+        let k: f32 = p.scale().unwrap();
+        assert_eq!(xyz(info.root.get(MODEL_SCALE)), Some([k; 3]), "the figure is small before any clip plays");
         let table: Vec<u8> = rf.zs.decompress(&rf.read(ACTOR_INFO).unwrap()).unwrap();
         let mut y: Byml = Byml::parse(&table).unwrap();
         let mut row: Node = y.root.as_arr().unwrap().iter().find(|x| rows::id(x) == Some(TOKEN)).cloned().unwrap();
@@ -758,6 +772,7 @@ mod tests {
         let built: Byml = Byml::parse(&dress_figure_row(&y.write().unwrap(), name, b.tag, &p, &TOKEN_WEAR).unwrap()).unwrap();
         let r: &Node = built.root.as_arr().unwrap().iter().find(|x| rows::id(x) == Some(name)).unwrap();
         assert_eq!(r.get("FmdbName").and_then(Node::as_str), Some("Enemy_DungeonBoss_Gohma"));
+        assert_eq!(xyz(r.get(MODEL_SCALE)), Some([k; 3]));
         let mx: [f32; 3] = xyz(r.get("ModelAabbMax")).unwrap();
         let mn: [f32; 3] = xyz(r.get("ModelAabbMin")).unwrap();
         let big: f32 = (0..3).map(|i| mx[i] - mn[i]).fold(0.0, f32::max);

@@ -174,10 +174,7 @@ pub fn patch_beans(b: &mut Bf) -> Res<()> {
 pub fn bean_bytes(raw: &[u8]) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     patch_beans(&mut b)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("skips: the bean salesman flow does not parse back"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 
@@ -401,10 +398,7 @@ pub fn own_flow(song: &Bf) -> Res<Bf> {
 /// [`own_flow`] as file bytes, from the game's song flow file.
 pub fn own_bytes(song_raw: &[u8]) -> Res<Vec<u8>> {
     let b: Bf = own_flow(&Bf::parse(song_raw)?)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("skips: the Epona event flow does not parse back"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 
@@ -437,10 +431,7 @@ pub fn own_row(y: &mut Byml, analyzed: bool) -> Res<()> {
 pub fn epona_bytes(raw: &[u8]) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     patch_epona(&mut b)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("skips: the Epona's Song flow does not parse back"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 

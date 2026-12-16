@@ -83,7 +83,11 @@ pub const ARENAS: [Arena; 8] = [
         steps: ["DungeonStart", "BossBattle", "EscapeDungeon"],
         flow: "Get_StoneOfFire",
         entries: &["Get_StoneOfFire_AppearBoss", "Get_StoneOfFire_DefeatBoss"],
-        modules: &["Logic/DodongoCavern_Level_Room_22_Prefab_22c0.logic.module.ainb", "Logic/Gimmick_DodongoCavern_CrackFloor_64ab.logic.module.ainb"],
+        modules: &[
+            "Logic/DodongoCavern_Level_Room_22_Prefab_22c0.logic.module.ainb",
+            "Logic/Gimmick_DodongoCavern_CrackFloor_64ab.logic.module.ainb",
+            "Logic/Gimmick_DodongoCavern_BossBattle_75a7.logic.module.ainb",
+        ],
         maps: &[],
         fight: &["Enemy_DungeonBoss_Dodongo_BossAppear"],
     },
@@ -367,25 +371,7 @@ fn who(f: &Flow, i: usize) -> Option<(&str, &str)> {
 }
 
 fn reach(f: &Flow, from: u16) -> Vec<usize> {
-    let mut seen: Vec<bool> = vec![false; f.events.len()];
-    let mut todo: Vec<u16> = vec![from];
-    while let Some(i) = todo.pop() {
-        let i: usize = i as usize;
-        if i >= seen.len() || seen[i] {
-            continue;
-        }
-        seen[i] = true;
-        match &f.events[i].kind {
-            Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => todo.push(*next),
-            Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => todo.extend(cases.iter().map(|c| c.ev)),
-            Kind::Fork { join, forks } => {
-                todo.extend(forks.iter().copied());
-                todo.push(*join);
-            }
-            Kind::Label { .. } => {}
-        }
-    }
-    (0..seen.len()).filter(|&i| seen[i]).collect()
+    f.reach([from]).into_iter().map(usize::from).collect()
 }
 
 fn text(f: &Flow, i: usize, k: &str) -> Option<String> {
@@ -833,6 +819,27 @@ mod tests {
         let mut f: Bf = Bf::parse(&rf.read_zs("Event/EventFlow/Get_StoneOfWater.bfevfl.zs").unwrap()).unwrap();
         crate::boss_souls::door::gate(&mut f).unwrap();
         patch_flow(&mut f, &ARENAS[2], &order["Get_StoneOfWater"]).unwrap();
+    }
+
+    #[test]
+    fn the_module_that_holds_a_boss_lets_go_of_its_home_quest() {
+        let Some(mut rf) = real() else {
+            return;
+        };
+        let order: BM<String, Vec<String>> = orders(&mut rf).unwrap();
+        let mut read: usize = 0;
+        for (i, a) in ARENAS.iter().enumerate() {
+            let b: &crate::boss_souls::Boss = &crate::boss_souls::BOSSES[i];
+            assert_eq!(b.name, crate::boss_shuffle::BOSSES[i].name);
+            let m: Ainb = Ainb::parse(&rf.read(b.module).unwrap()).unwrap();
+            let refs: Vec<String> = quest_refs(&m, a, &order[a.quest]);
+            if refs.is_empty() {
+                continue;
+            }
+            read += 1;
+            assert!(a.modules.contains(&b.module), "{} is not a room module of {} but {refs:?}", b.module, a.tag);
+        }
+        assert!(read >= 7, "{read}");
     }
 
     #[test]

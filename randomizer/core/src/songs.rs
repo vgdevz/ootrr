@@ -43,10 +43,7 @@ pub fn neutralize(raw: &[u8]) -> Res<(Vec<u8>, usize)> {
     if n == 0 {
         return Err(Error::Format("songs: no song grant found in the shared lesson flow, the game files differ"));
     }
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("songs: the written flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok((out, n))
 }
 

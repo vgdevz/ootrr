@@ -17,7 +17,7 @@
         "dungeon": "Fire Temple",
         "exits": {
             "DMC Fire Temple Entrance": "True",
-            "Fire Temple Near Boss": "logic_fewer_tunic_requirements or can_use(Goron_Tunic) or can_use(Nayrus_Love) and can_use(Hover_Boots)",
+            "Fire Temple Near Boss": "logic_fewer_tunic_requirements or can_use(Goron_Tunic) or can_use(Nayrus_Love)",
             "Fire Temple Big Lava Room": "
                 fire_keys(2) and
                 (logic_fewer_tunic_requirements or can_use(Goron_Tunic) or can_use(Nayrus_Love))",
@@ -33,11 +33,11 @@
         "locations": {
             # Cross the platforms to the cell. Its floor switch opens it.
             "Fire Temple Near Boss Jail Chest": "True",
-            "Fire Temple Near Boss Pot 1": "is_adult and (Hover_Boots or Hookshot)",
-            "Fire Temple Near Boss Pot 2": "is_adult and (Hover_Boots or Hookshot)",
-            "Fire Temple Near Boss Pot 3": "is_adult and (Hover_Boots or Hookshot)",
-            "Fire Temple Near Boss Pot 4": "is_adult and (Hover_Boots or Hookshot)",
-            "Fairy Pot": "is_adult and has_bottle and (Hover_Boots or Hookshot)"
+            "Fire Temple Near Boss Pot 1": "is_adult and Hover_Boots",
+            "Fire Temple Near Boss Pot 2": "is_adult and Hover_Boots",
+            "Fire Temple Near Boss Pot 3": "is_adult and Hover_Boots",
+            "Fire Temple Near Boss Pot 4": "is_adult and Hover_Boots",
+            "Fairy Pot": "is_adult and has_bottle and Hover_Boots"
         },
         # The boss door ledge is reached on the pillar that the Hammer drops from
         # the top floor, so the way in is from Fire Temple Upper.
@@ -152,7 +152,7 @@
         "region_name": "Fire Temple Flame Maze",
         "dungeon": "Fire Temple",
         "locations": {
-            "Fire Temple Fire and Boulder Maze Outside Jail Chest": "True",
+            "Fire Temple Fire and Boulder Maze Outter Jail Chest": "True",
             "Fire Temple Flame Maze Left Side Pot 1": "True",
             "Fire Temple Flame Maze Left Side Pot 2": "True",
             "Fire Temple Flame Maze Left Side Pot 3": "True",
@@ -191,7 +191,9 @@
             "Fire Temple Flame Maze Right Side Pot 3": "True",
             "Fire Temple Flame Maze Right Side Pot 4": "True",
             "Fire Temple Hammer Staircase Small Wooden Crate 1": "Megaton_Hammer",
-            "Fire Temple Hammer Staircase Small Wooden Crate 2": "Megaton_Hammer"
+            "Fire Temple Hammer Staircase Small Wooden Crate 2": "Megaton_Hammer",
+            "Fire Temple Pickable Block (Unshuffled) 1": "Megaton_Hammer",
+            "Fire Temple Pickable Block (Unshuffled) 2": "Megaton_Hammer"
         },
         "exits": {
             # The second hammer floor drops onto a pillar in the room before the

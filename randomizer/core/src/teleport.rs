@@ -139,10 +139,7 @@ pub fn patch(b: &mut Bf, cfg: &Cfg, ds: &[Dest]) -> Res<Report> {
 pub fn checked_bf(raw: &[u8], cfg: &Cfg, ds: &[Dest]) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     patch(&mut b, cfg, ds)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("teleport: the patched flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 

@@ -1,10 +1,11 @@
+use crate::bfevfl::idx;
 use std::path::Path as P;
 
 use crate::ainb::Ainb;
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Bf, Event, Flow, Kind};
 use crate::error::{Error, Res};
-use crate::open_world::guard::{flow_mut, idx};
+use crate::open_world::guard::flow_mut;
 use crate::open_world::quest_order::{ask, exp_after, EXP_QUERY};
 use crate::romfs::Romfs;
 use crate::staging::Out;

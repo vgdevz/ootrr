@@ -1,7 +1,6 @@
 pub mod pack;
 pub mod pin;
 
-use std::fs;
 use std::path::{Path as P, PathBuf as PB};
 
 use crate::error::{Error, Res};
@@ -51,8 +50,7 @@ pub fn stage(rf: &mut Romfs, have: Have) -> Res<Vec<Out>> {
 
 pub fn worked(rf: &mut Romfs, pk: &Pack) -> Res<Vec<Out>> {
     let root: PB = pk.work.join("romfs");
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    stage(rf, &have)
+    crate::staging::with_staged(&root, |have| stage(rf, have))
 }
 
 pub fn sizes(rf: &mut Romfs, rst: &Rst, outs: &[Out]) -> Res<Vec<String>> {
@@ -92,6 +90,7 @@ pub fn build(romfs: &P, load: &P, name: &str) -> Res<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
     use crate::ainb::Ainb;
     use crate::settings::Value;
 

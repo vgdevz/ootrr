@@ -50,9 +50,9 @@ pub fn ground_actor(item: &str) -> Option<&'static str> {
 /// anywhere, overworld, regional). Own dungeon keeps them, as the new saved row
 /// (NEW_ROWS) is not yet checked in the game. The key credits the dungeon of its scene, so the spot takes its own key back
 /// jar event (ShadowTemple_Gimmick, entry LargeJar_Key) binds the key actor by name and plays
-pub const KEY_SPOTS: [&str; 2] = ["Bottom of the Well Freestanding Key", "Shadow Temple Freestanding Key"];
+pub const KEY_SPOTS: [&str; 2] = ["Bottom of the Well Freestanding Key", "Shadow Temple Bombable Skull Freestanding Key"];
 
-pub const JAR_SPOT: &str = "Shadow Temple Freestanding Key";
+pub const JAR_SPOT: &str = "Shadow Temple Bombable Skull Freestanding Key";
 pub const JAR_FLOW: &str = "ShadowTemple_Gimmick";
 
 pub fn jar_patch(b: &mut crate::bfevfl::Bf) -> Res<()> {
@@ -76,7 +76,7 @@ pub fn jar_patch(b: &mut crate::bfevfl::Bf) -> Res<()> {
 /// Ground spots whose actor keeps no saved row of its own (Ruto's Letter checks the letter,
 /// the key its room flag). When another pickup stands there the build adds a permanent row for
 /// the hash (pot_slice::rows::stage_new), or that pickup would come back on every load.
-pub const NEW_ROWS: [&str; 4] = ["LH Ruto's Letter", "Bottom of the Well Freestanding Key", "Graveyard Dampe Race Freestanding PoH", "Shadow Temple Freestanding Key"];
+pub const NEW_ROWS: [&str; 4] = ["LH Ruto's Letter", "Bottom of the Well Freestanding Key", "Graveyard Dampe Race Freestanding PoH", "Shadow Temple Bombable Skull Freestanding Key"];
 
 pub const ALWAYS: [&str; 1] = ["LH Ruto's Letter"];
 

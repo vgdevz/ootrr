@@ -30,7 +30,22 @@ pub fn give_one(y: &mut Byml, t: &Give) -> Res<usize> {
     if t.kind.wild() {
         drop_table(y, t.hash);
     }
+    settle(y, t.hash);
     Ok(n)
+}
+
+/// A holder that grows back on every visit and keeps the item itself becomes its plain class,
+/// which saves the permanent row the build adds (`rows::stage`), so the item is given once.
+fn settle(y: &mut Byml, hash: u64) {
+    let Some(list) = y.root.get_mut("Actors").and_then(|a| a.as_arr_mut()) else {
+        return;
+    };
+    for a in list.iter_mut().filter(|a| hash_of(a) == Some(hash)) {
+        let g: String = a.get("Gyaml").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        if crate::pot_slice::data::respawns(&g) {
+            a.set("Gyaml", crate::byml::Node::Str(crate::pot_slice::data::plain(&g).to_string()));
+        }
+    }
 }
 
 /// What the scene edit did: how many holders took an item, and which of them got a gold twin.

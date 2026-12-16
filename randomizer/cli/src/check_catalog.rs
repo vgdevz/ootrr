@@ -2,7 +2,7 @@ use std::path::Path as P;
 use std::time::Instant;
 
 use ootrr_core::catalog::{self, Catalog, Seen};
-use ootrr_core::catalog_free;
+use crate::catalog_free;
 use ootrr_core::error::{Error, Res};
 use ootrr_core::romfs::Romfs;
 

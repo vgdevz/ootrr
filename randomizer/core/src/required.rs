@@ -47,16 +47,24 @@ pub fn list(d: &Data) -> Vec<String> {
     out.extend(song_models::SONGS.iter().map(|s| song_models::pack_of(s)));
     out.extend(crate::soul_model::sources());
     out.extend(crate::custom_enemies::sources());
+    out.extend(crate::difficulty::size_data::sources());
     for b in gates::SOUL_BARRIERS {
         out.insert(b.base_pack.to_string());
     }
     out.insert(enemy_seals::CHECK_PACK.to_string());
     out.insert(enemy_seals::TEMPLATE_LOGIC.to_string());
-    out.insert(path_of(enemy_seals::TEMPLATE_FLOW));
+    out.insert(path_of(&format!("{}.bfevfl", enemy_seals::TEMPLATE_FLOW)));
     out.extend(enemy_shutters::DOORS.iter().map(|d| format!("Logic/{}.logic.module.ainb", d.module)));
     out.extend(crate::enemy_rando::write::drown_packs());
+    out.insert(crate::difficulty::fast_redead::FILE.to_string());
+    out.extend(crate::difficulty::flows::BOTTLE_FLOWS.iter().map(|(f, _)| f.to_string()));
     out.extend(bomb_lift::PACKS.iter().map(|s| bomb_lift::pack_of(s)));
     out.insert(crate::dungeon_credit::POUCH_TABLE.to_string());
+    out.insert(crate::enhanced_camera::PACK.to_string());
+    out.insert(crate::enhanced_camera::EAR_PACK.to_string());
+    out.insert(crate::enhanced_camera::ACTOR_INFO.to_string());
+    out.extend(crate::enhanced_camera::FADES.iter().map(|f| f.pack.to_string()));
+    out.extend(crate::enemy_insanity::give::sources());
     out.insert("Pack/ZsDic.pack.zs".to_string());
     out.into_iter().collect()
 }
@@ -82,7 +90,38 @@ mod tests {
         for p in crate::enemy_rando::write::drown_packs() {
             assert!(l.iter().any(|x| *x == p), "missing {p}");
         }
+        assert!(l.iter().any(|x| x == crate::difficulty::fast_redead::FILE), "missing fast redead death table");
         assert!(l.windows(2).all(|w| w[0] < w[1]));
+    }
+
+    #[test]
+    fn the_list_names_the_vanilla_packs_random_enemy_sizes_clones() {
+        let d: Data = Data::load().unwrap();
+        let l: Vec<String> = list(&d);
+        assert!(l.iter().any(|x| x == "Pack/Actor/Enemy_Stalfos.pack.zs"));
+        for p in crate::difficulty::size_data::sources() {
+            assert!(l.contains(&p), "missing {p}");
+        }
+    }
+
+    #[test]
+    fn the_list_names_every_bottle_flow() {
+        let d: Data = Data::load().unwrap();
+        let l: Vec<String> = list(&d);
+        for (f, _) in crate::difficulty::flows::BOTTLE_FLOWS {
+            assert!(l.iter().any(|x| x == f), "missing {f}");
+        }
+    }
+
+    #[test]
+    fn event_flows_are_named_as_the_game_names_them() {
+        let d: Data = Data::load().unwrap();
+        let l: Vec<String> = list(&d);
+        let seal: String = format!("Event/EventFlow/{}.bfevfl.zs", enemy_seals::TEMPLATE_FLOW);
+        assert!(l.contains(&seal), "missing {seal}");
+        for x in l.iter().filter(|x| x.starts_with("Event/EventFlow/")) {
+            assert!(x.ends_with(".bfevfl.zs"), "{x}");
+        }
     }
 
     #[test]

@@ -747,7 +747,7 @@ mod tests {
         assert_eq!((0..3).map(|i| share(i, 3)).sum::<i32>(), CHANCE);
         assert!(NOTE.contains(&format!("{CHANCE} times in 100")), "{NOTE}");
         let tip: String = crate::settings::schema().get(super::super::MORE).unwrap().tip.clone();
-        assert!(tip.contains(&format!("about 1 in {} broken pots", 100 / CHANCE)), "{tip}");
+        assert!(tip.contains("enemies hiding in pots and grass"), "{tip}");
         assert!(tip.split_whitespace().count() <= 52, "{tip}");
     }
 

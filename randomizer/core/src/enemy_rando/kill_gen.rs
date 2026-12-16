@@ -96,7 +96,7 @@ pub fn pair_terms(kinds: &[&Kind]) -> Vec<String> {
 pub const KEY: &str = "enemy_kill_rules";
 pub const ON: &str = "on";
 pub const SWORD: &str = "adult_sword or child_only(Kokiri_Sword)";
-pub const GROTTOS: [(&str, &str); 2] = [("KF Storms Grotto Chest", "has_shield"), ("GV Octorok Grotto Chest", "can_use(Iron_Boots)")];
+pub const GROTTOS: [(&str, &str); 2] = [("KF Storms Grotto Chest", "has_shield"), ("GV Octorok Grotto Chest", "can_use(Iron_Boots) and (Progressive_Strength_Upgrade, 2)")];
 
 pub fn wanted(over: &[(&str, &str)]) -> bool {
     over.iter().any(|(k, v)| *k == KEY && *v == ON)
@@ -443,7 +443,9 @@ mod tests {
         for (name, _) in GROTTOS {
             assert_eq!(location_rule(&off.regions, name), location_rule(&grottos, name), "{name}");
         }
-        assert!(location_rule(&grottos, GROTTOS[0].0).contains("can_kill_scrub") && location_rule(&grottos, GROTTOS[1].0).contains("can_kill_octorok"));
+        // The Octorok grotto chest needs no kill since the catalog edit of 2026-12-14 (Iron Boots and the
+        // Silver Gauntlets), so only the scrub grotto names a kill helper.
+        assert!(location_rule(&grottos, GROTTOS[0].0).contains("can_kill_scrub") && !location_rule(&grottos, GROTTOS[1].0).contains("can_kill_"));
         let on: Spec = crate::slice::logic::spec(&d, &[(KEY, ON)]).unwrap();
         let made: Tree<String, String> = match crate::logic_json::parse(&helpers().unwrap()).unwrap() {
             LJ::Obj(fields) => fields.into_iter().map(|(k, v)| (k, format!("{v:?}"))).collect(),

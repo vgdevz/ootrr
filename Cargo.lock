@@ -67,6 +67,7 @@ name = "ootrr"
 version = "0.9.0"
 dependencies = [
  "ootrr-core",
+ "ootrr-game",
  "ootrr-mem",
  "ootrr-web",
 ]

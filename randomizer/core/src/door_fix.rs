@@ -1,3 +1,4 @@
+use crate::bfevfl::idx;
 use std::path::Path as P;
 
 use crate::bfevfl::flow::NONE;
@@ -46,13 +47,6 @@ fn find(f: &Flow, name: &str) -> Res<usize> {
         [i] => Ok(*i),
         _ => Err(Error::Msg(format!("door fix: expected one event named {name} in {FLOW}, found {}", v.len()))),
     }
-}
-
-fn idx(n: usize) -> Res<u16> {
-    if n >= NONE as usize {
-        return Err(Error::Format("door fix: too many events"));
-    }
-    Ok(n as u16)
 }
 
 fn query_slot(f: &mut Flow, query: &str) -> Res<(u16, u16)> {
@@ -224,10 +218,7 @@ pub fn stage(rf: &mut Romfs) -> Res<Vec<Out>> {
     outs.push(staging::rewrite(rf, FLOW_FILE, |raw| {
         let mut b: Bf = Bf::parse(raw)?;
         patch_flow(&mut b)?;
-        let out: Vec<u8> = b.write()?;
-        if Bf::parse(&out)? != b {
-            return Err(Error::Format("door fix: the patched flow does not parse back to the edited model"));
-        }
+        let out: Vec<u8> = b.write_checked()?;
         Ok(out)
     })?);
     Ok(outs)

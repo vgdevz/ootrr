@@ -1,24 +1,20 @@
-use std::fs;
-use std::path::PathBuf as PB;
-
 use super::floormaster_mini::stem;
 use super::leevers::GLOBAL;
 use super::poe::patch_utility_anchor;
-use crate::ainb::{audit, retitle, Ainb};
+use crate::custom_enemies::readback as rb;
+use crate::ainb::{retitle, Ainb};
 use crate::byml::{Byml as By, Node as Nd};
+use crate::custom_enemies::pack::{bsa_file, common_file, land_asc_file, sched_file, set_int, table_file as gpt_file, verb_id};
 pub use crate::custom_enemies::pack::{self as pk, actor_file, actor_param_with, pack_of, placed_of, Made};
 use crate::error::{Error as E, Res};
 use crate::flow_locations::dict_id;
 use crate::modpack::Pack;
-use crate::pickup_pack::rows::{ACTOR_INFO, GAME_ACTOR_INFO};
-use crate::pickup_pack::sizes::{file_size, pack_size};
-use crate::pickup_pack::tag::{Table, TAG};
+use crate::pickup_pack::sizes::file_size;
 use crate::pickup_pack::PACK_DICT;
 use crate::romfs::Romfs as Rf;
-use crate::rsizetable::{self, Rst};
+use crate::rsizetable::Rst;
 use crate::sarc::{self, Entry};
 use crate::staging::Out;
-use crate::zs;
 
 pub const BOOL: usize = 1;
 pub const SMALL: &str = "Enemy_Stalchild";
@@ -76,36 +72,8 @@ fn land_ainb_file(class: &str) -> String {
     format!("AI/{class}_LandBattle.actionseq.root.ainb")
 }
 
-fn land_asc_file(name: &str) -> String {
-    format!("Game/BSA/ActionSeqContainer/{name}_LandBattle.game__bsa__ActionSeqContainer.bgyml")
-}
-
-fn sched_file(name: &str) -> String {
-    format!("BSA/SchedulerParam/{name}.game__bsa__SchedulerParam.bgyml")
-}
-
-fn bsa_file(name: &str) -> String {
-    format!("Component/BSAParam/{name}.game__component__BSAParam.bgyml")
-}
-
-fn gpt_file(name: &str) -> String {
-    format!("GameParameter/GameParameterTable/{name}.engine__actor__GameParameterTable.bgyml")
-}
-
-fn common_file(name: &str) -> String {
-    format!("GameParameter/EnemyCommonParam/{name}.game__enemy__EnemyCommonParam.bgyml")
-}
-
 fn stal_param_file(name: &str) -> String {
     format!("GameParameter/StalchildParam/{name}.game__enemy__StalchildParam.bgyml")
-}
-
-fn set_int(root: &mut Nd, key: &str, val: i32) {
-    let v: Nd = match root.get(key) {
-        Some(Nd::U32(_)) => Nd::U32(val as u32),
-        _ => Nd::I32(val),
-    };
-    root.set(key, v);
 }
 
 fn patch_perc(raw: &[u8]) -> Res<Vec<u8>> {
@@ -128,11 +96,7 @@ fn patch_perc(raw: &[u8]) -> Res<Vec<u8>> {
     let intui: &mut Nd = root.iter_mut().find(|e| e.0 == INTUITION_PARAM).map(|e| &mut e.1).ok_or(E::Format("stalchild: perception has no IntuitionParam"))?;
     intui.set(RANGE_KEY, Nd::F32(INTUITION_RANGE));
     intui.set(TRACK_RANGE_KEY, Nd::F32(INTUITION_TRACK));
-    let out: Vec<u8> = y.write()?;
-    if By::parse(&out)?.root != y.root {
-        return Err(E::Format("stalchild: perception file does not read back"));
-    }
-    Ok(out)
+    rb::byml(&y, E::Format("stalchild: perception file does not read back"))
 }
 
 fn patch_common(raw: &[u8]) -> Res<Vec<u8>> {
@@ -174,15 +138,6 @@ fn patch_land_asc(raw: &[u8], old_ain: &str, new_ain: &str) -> Res<Vec<u8>> {
     y.write()
 }
 
-fn verb_id(n: &Nd) -> Option<i64> {
-    match n.get("BrainVerb") {
-        Some(Nd::I32(v)) => Some(i64::from(*v)),
-        Some(Nd::U32(v)) => Some(i64::from(*v)),
-        Some(Nd::I64(v)) => Some(*v),
-        _ => None,
-    }
-}
-
 fn patch_scheduler(raw: &[u8], land_asc_path: &str) -> Res<Vec<u8>> {
     let mut y: By = By::parse(raw)?;
     let Nd::Arr(verbs) = y.root.get_mut("BrainVerbs").ok_or(E::Format("stalchild: SchedulerParam has no BrainVerbs"))? else {
@@ -207,16 +162,8 @@ fn patch_utility(raw: &[u8], util_new: &str) -> Res<Vec<u8>> {
     let cleaned: Vec<u8> = patch_utility_anchor(raw, SRC_UTIL)?.0;
     let mut a: Ainb = Ainb::parse(&cleaned)?;
     retitle(&mut a, stem(util_new));
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("stalchild: {util_new}: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(E::Msg(format!("stalchild: {util_new} does not read back")));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("stalchild: {util_new}: "), "; ")?;
+    rb::graph(&a, rb::Keep::Ins, E::Msg(format!("stalchild: {util_new} does not read back")))
 }
 
 pub fn anytime(raw: &[u8]) -> Res<Vec<u8>> {
@@ -296,32 +243,16 @@ pub fn anytime(raw: &[u8]) -> Res<Vec<u8>> {
         a.force_bool(sel94, "Input", true)?;
         a.force_bool(sel95, "Input", true)?;
     }
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("stalchild: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(E::Format("stalchild: the written graph does not read back"));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("stalchild: "), "; ")?;
+    rb::graph(&a, rb::Keep::Ins, E::Format("stalchild: the written graph does not read back"))
 }
 
 fn anytime_as(raw: &[u8], dst: &str) -> Res<Vec<u8>> {
     let patched: Vec<u8> = anytime(raw)?;
     let mut a: Ainb = Ainb::parse(&patched)?;
     retitle(&mut a, stem(dst));
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("stalchild: {dst}: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(E::Msg(format!("stalchild: {dst} does not read back")));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("stalchild: {dst}: "), "; ")?;
+    rb::graph(&a, rb::Keep::Ins, E::Msg(format!("stalchild: {dst} does not read back")))
 }
 
 pub fn build_with_global(base: &[Entry], global: &[Entry], from: &str, class: &str) -> Res<Vec<Entry>> {
@@ -377,21 +308,13 @@ pub fn stage(rf: &mut Rf, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, cla
         return Ok(m);
     }
     let global: Vec<Entry> = sarc::parse(&rf.read_zs(GLOBAL)?)?;
-    let (iraw, iid): (Vec<u8>, u32) = pk::current(rf, have, ACTOR_INFO)?;
-    let (graw, gid): (Vec<u8>, u32) = pk::current(rf, have, GAME_ACTOR_INFO)?;
-    let (traw, tid): (Vec<u8>, u32) = pk::current(rf, have, TAG)?;
-    let mut info: By = By::parse(&iraw)?;
-    let mut game: By = By::parse(&graw)?;
-    let mut tag: Table = Table::parse(&traw)?;
+    let mut t: pk::Tables = pk::Tables::load(rf, have)?;
     for class in classes {
         let from: &str = base_of(class).ok_or_else(|| E::Msg(format!("stalchild: {class} is not one of the clones")))?;
         if rf.has(&pack_of(class))? {
             return Err(E::Msg(format!("stalchild: the game already ships {class}")));
         }
-        let bz: Vec<u8> = match have(&pack_of(from)) {
-            Some(z) => z,
-            None => rf.read(&pack_of(from))?,
-        };
+        let bz: Vec<u8> = pk::read_z(rf, have, &pack_of(from))?;
         let braw: Vec<u8> = rf.zs.decompress(&bz)?;
         let base: Vec<Entry> = sarc::parse(&braw)?;
         let pid: u32 = dict_id(&bz).unwrap_or(PACK_DICT);
@@ -414,23 +337,12 @@ pub fn stage(rf: &mut Rf, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, cla
             let len: usize = sarc::get(&es, &p).ok_or_else(|| E::Msg(format!("stalchild: missing {p}")))?.data.len();
             m.sizes.push((p.clone(), file_size(rst, &near, &p, len)?));
         }
-        for e in es.iter().filter(|e| rst.get(&e.name).is_some()) {
-            let was: usize = base.iter().chain(global.iter()).find(|b| b.name == e.name).map(|b| b.data.len()).unwrap_or(e.data.len());
-            if e.data.len() > was {
-                m.grown.push((e.name.clone(), was, e.data.len()));
-            }
-        }
-        m.sizes.push((pack_of(class), pack_size(raw.len())?));
-        m.outs.push(Out { path: pack_of(class), z: zs::compress_raw(&raw, Some(pid))?, old: 0, new: raw.len() });
-        pk::rows(&mut info, &mut game, from, class, braw.len(), raw.len())?;
-        pk::tags(&mut tag, from, class)?;
+        pk::grown(&mut m, rst, &es, &[&base, &global]);
+        pk::packed(&mut m, class, &raw, pid)?;
+        pk::rows(&mut t.info, &mut t.game, from, class, braw.len(), raw.len())?;
+        pk::tags(&mut t.tag, from, class)?;
     }
-    for (p, y, old, id) in [(ACTOR_INFO, &info, iraw.len(), iid), (GAME_ACTOR_INFO, &game, graw.len(), gid)] {
-        let out: Vec<u8> = y.write()?;
-        m.outs.push(Out { path: p.to_string(), z: zs::compress_raw(&out, Some(id))?, old, new: out.len() });
-    }
-    let tout: Vec<u8> = tag.write()?;
-    m.outs.push(Out { path: TAG.to_string(), z: zs::compress_raw(&tout, Some(tid))?, old: traw.len(), new: tout.len() });
+    t.outs(&mut m.outs)?;
     Ok(m)
 }
 
@@ -438,23 +350,14 @@ pub fn write(rf: &mut Rf, pk_out: &Pack, rst: &mut Option<Rst>, classes: &[&str]
     if classes.is_empty() {
         return Ok(0);
     }
-    let root: PB = pk_out.work.join("romfs");
-    if rst.is_none() {
-        *rst = Some(rsizetable::load(rf)?);
-    }
-    let t: &mut Rst = rst.as_mut().ok_or(E::Format("stalchild: no size table"))?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    let m: Made = stage(rf, &have, t, classes)?;
-    for o in &m.outs {
-        pk_out.write_romfs(&o.path, &o.z)?;
-    }
-    pk::sized(rf, t, &m)?;
-    Ok(m.outs.len())
+    pk::write_staged(rf, pk_out, rst, "stalchild: no size table", |rf, have, t| stage(rf, have, t, classes))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ainb::audit;
+    use crate::rsizetable;
     use crate::sarc;
 
     #[test]

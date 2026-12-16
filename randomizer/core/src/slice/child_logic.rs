@@ -84,7 +84,7 @@ pub(crate) mod tests {
             ("Deku Tree Slingshot Room Pit Grass 3", "Deku Tree Slingshot Room"),
             ("Deku Tree Slingshot Room Pit Grass 1", "Deku Tree Slingshot Room"),
             ("Deku Tree Slingshot Room Pit Grass 2", "Deku Tree Slingshot Room"),
-            ("Deku Tree Push Block Skulltula Room Grass", "Deku Tree Basement Water Room"),
+            ("Deku Tree Push Block Skulltula Room Grass 1", "Deku Tree Basement Water Room"),
             ("Deku Tree Basement Scrub Room Grass 1", "Deku Tree Basement Water Room"),
             ("Deku Tree Basement Scrub Room Grass 2", "Deku Tree Basement Water Room"),
             ("Dodongos Cavern Lower Lizalfos Cave Pot 1", "Dodongos Cavern Lower Right Side"),
@@ -95,8 +95,8 @@ pub(crate) mod tests {
             ("Dodongos Cavern 1 Eye Switch Fire Room Pot 2", "Dodongos Cavern Before Upper Lizalfos"),
             ("Dodongos Cavern Before Boss Upper Pot 1", "Dodongos Cavern Before Boss"),
             ("King Dodongo Before Boss Lower Pot", "Dodongos Cavern Before Boss"),
-            ("Jabu Jabus Belly Main Remake Crate 1", "Jabu Jabus Belly Before Boss"),
-            ("Jabu Jabus Belly Before Boss Remake Crate 1", "Jabu Jabus Belly Before Boss"),
+            ("Jabu Jabus Belly Before Boss (Not breakable) Crate 2", "Jabu Jabus Belly Before Boss"),
+            ("Jabu Jabus Belly Before Boss (Not breakable) Crate 1", "Jabu Jabus Belly Before Boss"),
         ];
         for (loc, region) in rows {
             assert_eq!(region_of(&w, loc), region, "{loc}");
@@ -125,7 +125,7 @@ pub(crate) mod tests {
         assert!(reach(&w, &d, &FIRE[2..], back));
         assert!(!reach(&w, &d, &FIRE, back));
         assert!(reach(&w, &d, &FIRE, "Deku Tree Basement Water Room"));
-        assert!(reach(&w, &d, &FIRE, "Deku Tree Push Block Skulltula Room Grass"));
+        assert!(reach(&w, &d, &FIRE, "Deku Tree Push Block Skulltula Room Grass 1"));
         assert!(!reach(&w, &d, &FIRE, "Deku Tree Basement Back Room Grass 1"));
     }
 
@@ -161,7 +161,7 @@ pub(crate) mod tests {
     fn the_jabu_switch_crate_waits_past_big_octo() {
         let d: Data = Data::load().unwrap();
         let w: World = build(&d);
-        let crate_: &str = "Jabu Jabus Belly Main Remake Crate 1";
+        let crate_: &str = "Jabu Jabus Belly Before Boss (Not breakable) Crate 2";
         assert!(reach(&w, &d, &["Boomerang"], "Jabu Jabus Belly Map Chest"));
         assert!(reach(&w, &d, &[], crate_));
         assert!(!reach(&w, &d, &["Boomerang"], crate_));

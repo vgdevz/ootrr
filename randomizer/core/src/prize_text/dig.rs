@@ -166,7 +166,7 @@ pub fn patch(b: &mut Bf, show: &Show, bags: Option<Bags>) -> Res<()> {
     let demo: usize = named(f, DEMO)?;
     let rise: usize = named(f, RISE)?;
     let after: u16 = rises(f, rise).ok_or(E::Format("dig prize: Event82 no longer raises the Piece of Heart from the hole"))?;
-    let to: u16 = crate::dungeon_credit::idx(rise)?;
+    let to: u16 = crate::bfevfl::idx16(rise)?;
     match &f.events[demo].kind {
         Kind::Sub { next, entry, .. } if *next == to && entry == "DiggingHoleTour_Demo" => {}
         _ => return Err(E::Format("dig prize: Event291 no longer leads into Event82 after the dig scene")),

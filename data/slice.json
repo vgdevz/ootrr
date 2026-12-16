@@ -210,7 +210,7 @@
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Fire and Boulder Maze Outside Jail Chest",
+      "name": "Fire Temple Fire and Boulder Maze Outter Jail Chest",
       "state": "eligible"
     },
     {
@@ -394,7 +394,7 @@
       "state": "eligible"
     },
     {
-      "name": "Gerudo Training Ground Maze Right Key Chest",
+      "name": "Gerudo Training Ground Maze Near Exit to Lava Room Chest",
       "state": "eligible"
     },
     {
@@ -434,7 +434,7 @@
       "state": "eligible"
     },
     {
-      "name": "Gerudo Training Ground Maze Path Final Chest",
+      "name": "Gerudo Training Ground Maze Ice Arrows Chest",
       "state": "event"
     },
     {
@@ -638,7 +638,7 @@
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple After Wind Hidden Chest",
+      "name": "Shadow Temple After Wind Bombable Wall Hidden Chest",
       "state": "eligible"
     },
     {
@@ -658,7 +658,7 @@
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Falling Spikes Switch Chest",
+      "name": "Shadow Temple Falling Spikes High Chest",
       "state": "eligible"
     },
     {
@@ -686,7 +686,7 @@
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Wind Hint Chest",
+      "name": "Shadow Temple Wind Hint Invisible Chest",
       "state": "eligible"
     },
     {
@@ -698,7 +698,7 @@
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Child Climb North Chest",
+      "name": "Spirit Temple Child Side Lizalfos Chest",
       "state": "eligible"
     },
     {
@@ -706,15 +706,15 @@
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Compass Chest",
+      "name": "Spirit Temple Zelda's Lullaby Wolfos Chest",
       "state": "event"
     },
     {
-      "name": "Spirit Temple Early Adult Right Chest",
+      "name": "Spirit Temple Early Adult Side Silver Rupees Chest",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple First Mirror Right Chest",
+      "name": "Spirit Temple First Fake Sun Switch Chest",
       "state": "eligible"
     },
     {
@@ -734,7 +734,7 @@
       "state": "event"
     },
     {
-      "name": "Spirit Temple Near Four Armos Chest",
+      "name": "Spirit Temple Mirror Shield Sun Switch Chest",
       "state": "eligible"
     },
     {
@@ -742,7 +742,7 @@
       "state": "event"
     },
     {
-      "name": "Spirit Temple Statue Room Hand Chest",
+      "name": "Spirit Temple Statue Room Hand ZL Chest",
       "state": "eligible"
     },
     {
@@ -750,7 +750,7 @@
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Topmost Chest",
+      "name": "Spirit Temple Topmost Fake Sun Switch Chest",
       "state": "eligible"
     },
     {
@@ -762,19 +762,19 @@
       "state": "event"
     },
     {
-      "name": "Water Temple Central Bow Target Chest",
+      "name": "Water Temple North Eye Switch Chest",
       "state": "eligible"
     },
     {
-      "name": "Water Temple Central Pillar Chest",
+      "name": "Water Temple Central Structure Basement Chest",
       "state": "eligible"
     },
     {
-      "name": "Water Temple Compass Chest",
+      "name": "Water Temple Basement South Big Chest",
       "state": "event"
     },
     {
-      "name": "Water Temple Compass Room Chest",
+      "name": "Water Temple East Second Floor Bombable Wall Room Chest",
       "state": "eligible"
     },
     {
@@ -790,7 +790,7 @@
       "state": "event"
     },
     {
-      "name": "Water Temple Torches Chest",
+      "name": "Water Temple East Basement Torches Chest",
       "state": "eligible"
     },
     {
@@ -806,7 +806,7 @@
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple First Mirror Left Chest",
+      "name": "Spirit Temple Second Fake Sun Switch Chest",
       "state": "eligible"
     },
     {

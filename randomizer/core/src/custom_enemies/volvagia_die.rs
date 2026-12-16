@@ -1,6 +1,7 @@
+use crate::custom_enemies::readback as rb;
 use crate::ainb::build::Spec;
 use crate::ainb::graft::{root as graph_root, SEQUENTIAL};
-use crate::ainb::{audit, Ainb, Plug};
+use crate::ainb::{Ainb, Plug};
 use crate::byml::{Byml, Node};
 use crate::difficulty::backup::{feed, mark, IDLE, LIFT, MAKE, MAT33, MAT34, PLACE, SPLIT, WAKE};
 use crate::difficulty::hook::{both, flag, PARALLEL};
@@ -56,16 +57,8 @@ fn key(a: &mut Ainb, k: &str) -> Vec<u8> {
 }
 
 fn checked(a: &Ainb) -> Res<Vec<u8>> {
-    let bad: Vec<String> = audit(a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("volvagia roams: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins || back.outs != a.outs || back.qids != a.qids {
-        return Err(E::Format("volvagia roams: the written graph does not read back"));
-    }
-    Ok(out)
+    rb::sound(a, format_args!("volvagia roams: "), "; ")?;
+    rb::graph(a, rb::Keep::Links, E::Format("volvagia roams: the written graph does not read back"))
 }
 
 pub fn rupee_entry() -> Node {
@@ -225,6 +218,7 @@ mod tests {
     use std::path::PathBuf as PB;
 
     use super::*;
+    use crate::ainb::audit;
     use crate::ainb::show::show;
     use crate::murmur::murmur3_32;
     use crate::romfs::Romfs;

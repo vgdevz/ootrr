@@ -1,3 +1,4 @@
+use crate::bfevfl::idx;
 use std::collections::{BTreeMap as BM, BTreeSet as BS, HashMap as HM};
 use std::path::Path as P;
 
@@ -131,19 +132,6 @@ pub fn landings(rf: &mut Romfs, cat: &Cat, l: &Layout, src: &[usize; 8]) -> Res<
     Ok(out)
 }
 
-fn idx(n: usize) -> Res<u16> {
-    if n >= NONE as usize {
-        return Err(E::Format("blue warp: too many events in the flow"));
-    }
-    Ok(n as u16)
-}
-
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let at: u16 = idx(f.events.len())?;
-    f.events.push(Event { name: format!("{PREFIX}{at}"), kind });
-    Ok(at)
-}
-
 fn who(f: &Flow, i: usize) -> Option<(&str, &str)> {
     match &f.events.get(i)?.kind {
         Kind::Action { actor, act, .. } => {
@@ -165,27 +153,8 @@ fn text(f: &Flow, i: usize, k: &str) -> Option<String> {
     }
 }
 
-fn nexts(k: &Kind) -> Vec<u16> {
-    match k {
-        Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => vec![*next],
-        Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-        Kind::Fork { join, forks } => forks.iter().copied().chain([*join]).collect(),
-        Kind::Label { .. } => Vec::new(),
-    }
-}
-
 fn reach(f: &Flow, from: u16) -> Vec<usize> {
-    let mut seen: Vec<bool> = vec![false; f.events.len()];
-    let mut todo: Vec<u16> = vec![from];
-    while let Some(i) = todo.pop() {
-        let i: usize = i as usize;
-        if i >= seen.len() || seen[i] {
-            continue;
-        }
-        seen[i] = true;
-        todo.extend(nexts(&f.events[i].kind));
-    }
-    (0..seen.len()).filter(|&i| seen[i]).collect()
+    f.reach([from]).into_iter().map(usize::from).collect()
 }
 
 fn entry(f: &Flow, name: &str) -> Option<u16> {
@@ -199,7 +168,7 @@ fn set_flag(f: &mut Flow, flag: &str, next: u16) -> Res<u16> {
         ("GameDataName".to_string(), Val::Str(flag.to_string())),
         ("Value".to_string(), Val::Bool(TRUE)),
     ];
-    push(f, Kind::Action { next, actor: a, act: x, params: Some(Cont { items }) })
+    f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: Some(Cont { items }) })
 }
 
 fn writes_only(f: &mut Flow, i: u16, then: u16, done: &mut BM<u16, u16>, depth: usize) -> Res<u16> {
@@ -219,7 +188,7 @@ fn writes_only(f: &mut Flow, i: u16, then: u16, done: &mut BM<u16, u16>, depth: 
         Kind::Action { next, actor, act, params } => {
             let rest: u16 = writes_only(f, next, then, done, depth + 1)?;
             if actor_name == DATA || actor_name == STEPS || actor_name == CLOCK {
-                push(f, Kind::Action { next: rest, actor, act, params })?
+                f.push_as(PREFIX, Kind::Action { next: rest, actor, act, params })?
             } else if actor_name == SCENE && named.as_ref().is_some_and(|n| n.1 == TRANSITION) {
                 let scene: String = text(f, i as usize, "EventName").ok_or(E::Format("blue warp: a scene has no name"))?;
                 set_flag(f, &format!("HavePlayedEvent.{scene}"), rest)?
@@ -232,7 +201,7 @@ fn writes_only(f: &mut Flow, i: u16, then: u16, done: &mut BM<u16, u16>, depth: 
             if flow.starts_with("Navi") || name.contains("Navi") {
                 rest
             } else {
-                push(f, Kind::Sub { next: rest, params, flow, entry: name })?
+                f.push_as(PREFIX, Kind::Sub { next: rest, params, flow, entry: name })?
             }
         }
         Kind::Join { next } => writes_only(f, next, then, done, depth + 1)?,
@@ -259,7 +228,7 @@ fn writes_only(f: &mut Flow, i: u16, then: u16, done: &mut BM<u16, u16>, depth: 
                 }
             }
             copied.sort_by_key(|c| c.val);
-            push(f, Kind::Switch { actor, query, cases: copied, params })?
+            f.push_as(PREFIX, Kind::Switch { actor, query, cases: copied, params })?
         }
         Kind::SubSwitch { .. } | Kind::Label { .. } => return Err(E::Format("blue warp: an arrival event has a kind that is not known")),
     };
@@ -324,7 +293,7 @@ fn change_for(f: &mut Flow, change: &Kind, preload: Option<&Kind>, to: &Landing)
         _ => None,
     });
     let banc: String = banc.ok_or(E::Format("blue warp: a map change names no map"))?;
-    let at: u16 = push(f, k)?;
+    let at: u16 = f.push_as(PREFIX, k)?;
     let Some(p) = preload else {
         return Ok(at);
     };
@@ -337,7 +306,7 @@ fn change_for(f: &mut Flow, change: &Kind, preload: Option<&Kind>, to: &Landing)
         return Err(E::Format("blue warp: a preload is not an action"));
     };
     *next = at;
-    push(f, load)
+    f.push_as(PREFIX, load)
 }
 
 fn repoint(f: &mut Flow, from: u16, to: u16) {
@@ -462,7 +431,7 @@ pub fn patch(b: &mut Bf, to: &[[Landing; 2]], rows: &HM<String, Row>, src: &[usi
             return Err(E::Msg(format!("blue warp: no ending plays {scene}, the game files differ")));
         }
         for i in hits {
-            let moved: u16 = push(f, f.events[i].kind.clone())?;
+            let moved: u16 = f.push_as(PREFIX, f.events[i].kind.clone())?;
             let mut heads: [u16; 2] = [moved, moved];
             for (head, land) in heads.iter_mut().zip(landing.iter()) {
                 if !land.own {
@@ -514,7 +483,7 @@ fn reward_exit(f: &Flow, from: u16) -> Res<u16> {
         if std::mem::replace(&mut seen[i as usize], true) {
             continue;
         }
-        todo.extend(nexts(&f.events[i as usize].kind));
+        todo.extend(f.events[i as usize].kind.nexts());
     }
     match out.into_iter().collect::<Vec<u16>>().as_slice() {
         [x] => Ok(*x),
@@ -565,7 +534,7 @@ fn credit_writes(f: &mut Flow, orig: &Flow, rows: &HM<String, Row>, door: usize,
             } else {
                 let rest: u16 = credit_writes(f, orig, rows, door, next, then, done, depth + 1)?;
                 if !own && (actor_name == DATA || actor_name == STEPS || actor_name == CLOCK) {
-                    push(f, Kind::Action { next: rest, actor, act, params })?
+                    f.push_as(PREFIX, Kind::Action { next: rest, actor, act, params })?
                 } else {
                     rest
                 }
@@ -576,7 +545,7 @@ fn credit_writes(f: &mut Flow, orig: &Flow, rows: &HM<String, Row>, door: usize,
             if flow.starts_with(NAVI) || name.contains(NAVI) {
                 rest
             } else {
-                push(f, Kind::Sub { next: rest, params, flow, entry: name })?
+                f.push_as(PREFIX, Kind::Sub { next: rest, params, flow, entry: name })?
             }
         }
         Kind::Join { next } => credit_writes(f, orig, rows, door, next, then, done, depth + 1)?,
@@ -605,7 +574,7 @@ fn credit_writes(f: &mut Flow, orig: &Flow, rows: &HM<String, Row>, door: usize,
             for c in &cases {
                 copied.push(Case { val: c.val, ev: credit_writes(f, orig, rows, door, c.ev, then, done, depth + 1)? });
             }
-            push(f, Kind::Switch { actor, query, cases: copied, params })?
+            f.push_as(PREFIX, Kind::Switch { actor, query, cases: copied, params })?
         }
         // The warp menu (warp out or stay): the boss's own warp already asked it, so the copy goes
         // on the way the warp does.
@@ -855,7 +824,7 @@ mod tests {
                         todo.extend(entry(f, sub));
                     }
                 }
-                (k, _) => todo.extend(nexts(k)),
+                (k, _) => todo.extend(k.nexts()),
             }
         }
         out
@@ -895,7 +864,7 @@ mod tests {
             seen[i] = true;
             match (&f.events[i].kind, who(f, i)) {
                 (Kind::Switch { cases, .. }, Some((PLAYER, IS_CHILD))) => todo.extend(cases.iter().filter(|c| c.val == age).map(|c| c.ev)),
-                (k, _) => todo.extend(nexts(k)),
+                (k, _) => todo.extend(k.nexts()),
             }
         }
         (0..seen.len()).filter(|&i| seen[i]).collect()
@@ -1003,7 +972,7 @@ mod tests {
             }
             match (&f.events[i].kind, who(f, i)) {
                 (Kind::Switch { cases, .. }, Some((PLAYER, IS_CHILD))) => todo.extend(cases.iter().filter(|c| c.val == age).map(|c| c.ev)),
-                (k, _) => todo.extend(nexts(k)),
+                (k, _) => todo.extend(k.nexts()),
             }
         }
         out.sort();

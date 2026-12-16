@@ -5,10 +5,10 @@
         "dungeon": "Deku Tree",
         "locations": {
             "Deku Tree Map Chest": "True",
-            "Deku Baba Sticks": "adult_sword or child_only(Kokiri_Sword) or child_only(Boomerang) or child_only(Slingshot)",
+            "Deku Baba Sticks": "not limited_ammo and (adult_sword or child_only(Kokiri_Sword) or child_only(Boomerang) or child_only(Slingshot))",
             "Deku Baba Nuts": "
-                adult_attack or child_only(Slingshot) or child_only(Sticks) or
-                Bombs or child_only(Kokiri_Sword) or can_use(Dins_Fire)"
+                not limited_ammo and (adult_attack or child_only(Slingshot) or child_only(Sticks) or
+                Bombs or child_only(Kokiri_Sword) or can_use(Dins_Fire))"
         },
         "exits": {
             "KF Outside Deku Tree": "True",

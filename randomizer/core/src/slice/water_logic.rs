@@ -53,7 +53,7 @@ mod tests {
         assert!(region(&w, &p, &["Progressive Hookshot"], "Water Temple Dark Link Region"));
         assert!(!region(&w, &p, &["Progressive Hookshot"], "Water Temple River"));
         assert!(region(&w, &p, &["Progressive Hookshot", "Progressive Hookshot"], "Water Temple River"));
-        assert!(reached(&w, &p, &["Progressive Hookshot", "Progressive Hookshot"], "Water Temple GS River"));
+        assert!(reached(&w, &p, &["Progressive Hookshot", "Progressive Hookshot"], "Water Temple GS On Wall Basements River"));
     }
 
     #[test]
@@ -61,10 +61,10 @@ mod tests {
         let d: Data = Data::load().unwrap();
         let w: World = open(&d);
         let p: Placement = stripped(&w, &d, &["Bomb Bag", "Bow", "Dins Fire", "Bombchus (5)", "Bombchus (10)", "Bombchus (20)"]);
-        assert!(!reached(&w, &p, &[], "Water Temple Compass Chest"));
-        assert!(reached(&w, &p, &["Bomb Bag"], "Water Temple Compass Chest"));
-        assert!(!reached(&w, &p, &["Bomb Bag"], "Water Temple Torches Chest"));
-        assert!(reached(&w, &p, &["Bomb Bag", "Bow"], "Water Temple Torches Chest"));
+        assert!(!reached(&w, &p, &[], "Water Temple Basement South Big Chest"));
+        assert!(reached(&w, &p, &["Bomb Bag"], "Water Temple Basement South Big Chest"));
+        assert!(!reached(&w, &p, &["Bomb Bag"], "Water Temple East Basement Torches Chest"));
+        assert!(reached(&w, &p, &["Bomb Bag", "Bow"], "Water Temple East Basement Torches Chest"));
     }
 
     // The 2F rooms hang on the central pillar: no Lullaby, no water at 2F.
@@ -75,11 +75,11 @@ mod tests {
         let p: Placement = stripped(&w, &d, &["Progressive Hookshot"]);
         let all: [&str; 2] = ["Progressive Hookshot", "Progressive Hookshot"];
         assert!(region(&w, &p, &all, "Water Temple Central Pillar"));
-        assert!(reached(&w, &p, &all, "Water Temple GS Central Pillar"));
-        assert!(reached(&w, &p, &all, "Water Temple Central Pillar Chest"));
-        assert!(reached(&w, &p, &all, "Water Temple Compass Room Chest"));
-        assert!(reached(&w, &p, &all, "Water Temple Central Bow Target Chest"));
-        assert!(!reached(&w, &p, &["Progressive Hookshot"], "Water Temple Central Bow Target Chest"));
+        assert!(reached(&w, &p, &all, "Water Temple GS Ceiling Central Structure"));
+        assert!(reached(&w, &p, &all, "Water Temple Central Structure Basement Chest"));
+        assert!(reached(&w, &p, &all, "Water Temple East Second Floor Bombable Wall Room Chest"));
+        assert!(reached(&w, &p, &all, "Water Temple North Eye Switch Chest"));
+        assert!(!reached(&w, &p, &["Progressive Hookshot"], "Water Temple North Eye Switch Chest"));
     }
 
     fn opens_with(d: &Data, lay: &str, n: usize, at: &str) -> bool {
@@ -279,7 +279,7 @@ mod tests {
     #[test]
     fn own_dungeon_keys_fit_with_two_of_the_three_early_chests_excluded() {
         let d: Data = Data::load().unwrap();
-        let early: [&str; 3] = ["Water Temple Torches Chest", "Water Temple Compass Chest", "Water Temple Dragon Chest"];
+        let early: [&str; 3] = ["Water Temple East Basement Torches Chest", "Water Temple Basement South Big Chest", "Water Temple Dragon Chest"];
         for left in 0..3 {
             let gone: Vec<&str> = (0..3).filter(|n| *n != left).map(|n| early[n]).collect();
             let mut s: Settings = Settings::default();
@@ -299,7 +299,7 @@ mod tests {
         s.set("shuffle_smallkeys", Value::s("keysanity")).unwrap();
         let p: Plan = plan(&s).unwrap();
         let free: Vec<String> = pick(&d, &w, &p).free.iter().map(|l| w.locs[*l].name.clone()).collect();
-        for n in ["Water Temple Dragon Chest", "Water Temple Central Bow Target Chest", "Water Temple Torches Chest", "Water Temple Compass Room Chest"] {
+        for n in ["Water Temple Dragon Chest", "Water Temple North Eye Switch Chest", "Water Temple East Basement Torches Chest", "Water Temple East Second Floor Bombable Wall Room Chest"] {
             assert!(chest_ok(&d, n), "{n} is {:?}", d.state_of(n));
             assert_eq!(d.vanilla_of(n), Some(KEY), "{n}");
             assert!(free.iter().any(|f| f == n), "{n} is not shuffled");

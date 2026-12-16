@@ -111,15 +111,15 @@ pub fn count_after_send_off(b: &mut Bf) -> Res<usize> {
         // one-frame wait.
         let skip: u16 = if next == crate::bfevfl::flow::NONE {
             let (actor, act): (u16, u16) = crate::start_state::slot(f, crate::start_state::SYSTEM_ACTOR, crate::start_state::WAIT)?;
-            let w: u16 = super::guard::idx(f.events.len())?;
+            let w: u16 = crate::bfevfl::idx(f.events.len())?;
             let items: Vec<(String, Val)> = vec![("IsWaitEnd".to_string(), Val::Bool(0x8000_0001)), ("Frames".to_string(), Val::Int(1))];
             f.events.push(Event { name: format!("{COUNT_PREFIX}End{n}"), kind: Kind::Action { next, actor, act, params: Some(Cont { items }) } });
             w
         } else {
             next
         };
-        let g: u16 = super::guard::idx(f.events.len())?;
-        let at: u16 = super::guard::idx(i)?;
+        let g: u16 = crate::bfevfl::idx(f.events.len())?;
+        let at: u16 = crate::bfevfl::idx(i)?;
         super::guard::retarget(f, at, g);
         // An entry's sub list names its sub calls (they are preloaded): it keeps naming the count.
         for e in f.entries.iter_mut() {
@@ -151,7 +151,7 @@ pub fn send_off_count(b: &mut Bf) -> Res<()> {
         return Err(Error::Msg("zelda: the send off's Fire Stone request is not an action".to_string()));
     };
     let settle: u16 = settle(f, next)?;
-    let c: u16 = super::guard::idx(f.events.len())?;
+    let c: u16 = crate::bfevfl::idx(f.events.len())?;
     f.events.push(Event { name: format!("{SEND_OFF_PREFIX}0"), kind: Kind::Sub { next: settle, params: None, flow: String::new(), entry: COUNT_ENTRY.to_string() } });
     if let Kind::Action { next, .. } = &mut f.events[i].kind {
         *next = c;
@@ -174,12 +174,6 @@ pub const SONG_OF_TIME: &str = "HavePlayedEvent.Dm_MelodyGet_Time";
 pub const OPENED: &str = crate::door_gate::OPENED;
 pub const BRIDGE: &str = "IsHyruleFieldBridgeClose";
 
-fn push(f: &mut Flow, name: String, kind: crate::bfevfl::Kind) -> Res<u16> {
-    let at: u16 = super::guard::idx(f.events.len())?;
-    f.events.push(crate::bfevfl::Event { name, kind });
-    Ok(at)
-}
-
 fn request_of(f: &mut Flow, quest: &str, step: &str, keep_done: bool, next: u16, name: String) -> Res<u16> {
     use crate::bfevfl::{Cont, Kind, Val};
     let (actor, act): (u16, u16) = crate::start_state::slot(f, crate::start_state::CHALLENGE_ACTOR, crate::start_state::PROGRESS)?;
@@ -190,7 +184,7 @@ fn request_of(f: &mut Flow, quest: &str, step: &str, keep_done: bool, next: u16,
         ("ChallengeName".to_string(), Val::Str(quest.to_string())),
         ("StepName".to_string(), Val::Str(step.to_string())),
     ];
-    push(f, name, Kind::Action { next, actor, act, params: Some(Cont { items }) })
+    f.push(name, Kind::Action { next, actor, act, params: Some(Cont { items }) })
 }
 
 /// A request for `step` of `quest` that runs only while the quest is not past it.
@@ -209,7 +203,7 @@ pub fn settle(f: &mut Flow, end: u16) -> Res<u16> {
     // A switch never ends a flow in the game: the chain ends on a one-frame wait.
     let (actor, act): (u16, u16) = crate::start_state::slot(f, crate::start_state::SYSTEM_ACTOR, crate::start_state::WAIT)?;
     let wait: Vec<(String, Val)> = vec![("IsWaitEnd".to_string(), Val::Bool(0x8000_0001)), ("Frames".to_string(), Val::Int(1))];
-    let done: u16 = push(f, format!("{SETTLE_PREFIX}End"), Kind::Action { next: end, actor, act, params: Some(Cont { items: wait }) })?;
+    let done: u16 = f.push(format!("{SETTLE_PREFIX}End"), Kind::Action { next: end, actor, act, params: Some(Cont { items: wait }) })?;
     let door_step: u16 = forward(f, "Step06", done, "Door")?;
     let door: u16 = ask(f, BOOL_QUERY, OPENED, door_step, done, format!("{SETTLE_PREFIX}DoorOpened"))?;
     let door_ready: u16 = ask(f, EXP_QUERY, &exp_after(STONES, "Step04"), door, done, format!("{SETTLE_PREFIX}DoorReady"))?;
@@ -218,7 +212,7 @@ pub fn settle(f: &mut Flow, end: u16) -> Res<u16> {
     let escape_step: u16 = forward(f, "Step04", song, "Escape")?;
     let (dactor, dact): (u16, u16) = crate::start_state::slot(f, crate::start_state::DATA_ACTOR, crate::start_state::SET_BOOL)?;
     let open: Vec<(String, Val)> = vec![("Index".to_string(), Val::Int(-1)), ("Value".to_string(), Val::Bool(0)), ("GameDataName".to_string(), Val::Str(BRIDGE.to_string()))];
-    let bridge: u16 = push(f, format!("{SETTLE_PREFIX}Bridge"), Kind::Action { next: escape_step, actor: dactor, act: dact, params: Some(Cont { items: open }) })?;
+    let bridge: u16 = f.push(format!("{SETTLE_PREFIX}Bridge"), Kind::Action { next: escape_step, actor: dactor, act: dact, params: Some(Cont { items: open }) })?;
     ask(f, BOOL_QUERY, ESCAPED, bridge, door_ready, format!("{SETTLE_PREFIX}Escaped"))
 }
 
@@ -353,10 +347,10 @@ pub fn egg_flow(b: &mut Bf) -> Res<()> {
     let Kind::Action { next, .. } = f.events[i].kind else {
         return Err(Error::Msg(format!("zelda: {MALON_STEP} is not an action")));
     };
-    super::guard::retarget(f, super::guard::idx(i)?, next);
+    super::guard::retarget(f, crate::bfevfl::idx(i)?, next);
     let w: usize = f.entries.iter().position(|e| e.name == WAKE_ENTRY).ok_or_else(|| Error::Msg(format!("zelda: no {WAKE_ENTRY} in {CASTLE_FLOW}")))?;
     let old: u16 = f.entries[w].main;
-    let nobody: u16 = super::guard::idx(f.events.len())?;
+    let nobody: u16 = crate::bfevfl::idx(f.events.len())?;
     f.events.push(Event { name: format!("{WAKE_PREFIX}Nobody"), kind: Kind::Sub { next: crate::bfevfl::flow::NONE, params: None, flow: SHOW_FLOW.to_string(), entry: SHOW_NOBODY.to_string() } });
     let top: u16 = super::quest_order::ask(f, BOOL_QUERY, MALON_DONE, old, nobody, format!("{WAKE_PREFIX}Malon"))?;
     f.entries[w].main = top;
@@ -485,7 +479,7 @@ pub fn egg_get(b: &mut Bf, flow: &str, i: usize, name: &str) -> Res<()> {
     // Below 0 is a parked egg (adult trade shuffle's child group): still held.
     let cases: Vec<Case> = vec![Case { val: 0, ev: early }, Case { val: 1, ev: then }, Case { val: 2, ev: early }];
     let params: Cont = Cont { items: vec![("Index".to_string(), Val::Int(-1)), ("GameDataName".to_string(), Val::Str(EGG_COUNT.to_string())), ("Value".to_string(), Val::Int(0))] };
-    let held: u16 = push(f, format!("{EGG_GET_PREFIX}Held"), Kind::Switch { actor: a, query: x, cases, params: Some(params) })?;
+    let held: u16 = f.push(format!("{EGG_GET_PREFIX}Held"), Kind::Switch { actor: a, query: x, cases, params: Some(params) })?;
     if let Kind::Action { next, .. } = &mut f.events[i].kind {
         *next = held;
     }
@@ -532,11 +526,12 @@ pub fn meadow_bytes(raw: &[u8]) -> Res<Vec<u8>> {
 }
 
 pub fn stage_meadow(rf: &mut crate::romfs::Romfs, late: &mut Vec<crate::staging::Out>, work: &std::path::Path) -> Res<()> {
-    let have = |p: &str| -> Option<Vec<u8>> { std::fs::read(p.split('/').fold(work.to_path_buf(), |a, s| a.join(s))).ok() };
-    for m in MEADOW_MODULES {
-        super::fortress::merge_plain(rf, late, &have, m, meadow_bytes)?;
-    }
-    Ok(())
+    crate::staging::with_staged(work, |have| {
+        for m in MEADOW_MODULES {
+            super::fortress::merge_plain(rf, late, have, m, meadow_bytes)?;
+        }
+        Ok(())
+    })
 }
 
 /// The files ORDER edits, once each.
@@ -676,14 +671,14 @@ fn set_flag(f: &mut Flow, name: &str, v: bool, next: u16, label: String) -> Res<
     use crate::bfevfl::{Cont, Kind, Val};
     let (actor, act): (u16, u16) = crate::start_state::slot(f, crate::start_state::DATA_ACTOR, crate::start_state::SET_BOOL)?;
     let items: Vec<(String, Val)> = vec![("Index".to_string(), Val::Int(-1)), ("Value".to_string(), Val::Bool(if v { 0x8000_0001 } else { 0 })), ("GameDataName".to_string(), Val::Str(name.to_string()))];
-    push(f, label, Kind::Action { next, actor, act, params: Some(Cont { items }) })
+    f.push(label, Kind::Action { next, actor, act, params: Some(Cont { items }) })
 }
 
 fn wait(f: &mut Flow, frames: i32, next: u16, label: String) -> Res<u16> {
     use crate::bfevfl::{Cont, Kind, Val};
     let (actor, act): (u16, u16) = crate::start_state::slot(f, crate::start_state::SYSTEM_ACTOR, crate::start_state::WAIT)?;
     let items: Vec<(String, Val)> = vec![("IsWaitEnd".to_string(), Val::Bool(0x8000_0001)), ("Frames".to_string(), Val::Int(frames))];
-    push(f, label, Kind::Action { next, actor, act, params: Some(Cont { items }) })
+    f.push(label, Kind::Action { next, actor, act, params: Some(Cont { items }) })
 }
 
 pub fn meeting(b: &mut Bf, letter: &crate::story_skip::SceneGive, song: &crate::story_skip::SceneGive) -> Res<()> {
@@ -715,7 +710,7 @@ pub fn meeting(b: &mut Bf, letter: &crate::story_skip::SceneGive, song: &crate::
             _ => {}
         }
     }
-    let go: u16 = push(f, format!("{MEET_PREFIX}Field"), Kind::Action { next: crate::bfevfl::flow::NONE, actor: ca, act: cx, params: Some(Cont { items }) })?;
+    let go: u16 = f.push(format!("{MEET_PREFIX}Field"), Kind::Action { next: crate::bfevfl::flow::NONE, actor: ca, act: cx, params: Some(Cont { items }) })?;
     // The stones quest waits on the castle quest: a short wait after Complete (it refused a request
     // made in the same instant at new game), then Step01, never backwards.
     let stones: u16 = forward_of(f, STONES, "Step01", go, "MeetStones")?;
@@ -729,7 +724,7 @@ pub fn meeting(b: &mut Bf, letter: &crate::story_skip::SceneGive, song: &crate::
     let note: u16 = crate::story_skip::give_item(f, &format!("{MEET_PREFIX}Letter"), letter, lullaby, &[MEET_ENTRY])?;
     let (fa, fx): (u16, u16) = crate::start_state::slot(f, "UISystemActor", "EventEventFadeIn")?;
     let fade: Vec<(String, Val)> = vec![("Color".to_string(), Val::Int(0)), ("IsNoPlayAnime".to_string(), Val::Bool(0)), ("Length".to_string(), Val::Int(1)), ("IsWaitEnd".to_string(), Val::Bool(0x8000_0001))];
-    let first: u16 = push(f, format!("{MEET_PREFIX}FadeIn"), Kind::Action { next: note, actor: fa, act: fx, params: Some(Cont { items: fade }) })?;
+    let first: u16 = f.push(format!("{MEET_PREFIX}FadeIn"), Kind::Action { next: note, actor: fa, act: fx, params: Some(Cont { items: fade }) })?;
     if let Kind::Action { next, .. } = &mut f.events[from].kind {
         *next = first;
     }

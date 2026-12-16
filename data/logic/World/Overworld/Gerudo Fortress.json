@@ -326,8 +326,9 @@
         "hint": "THIEVES_HIDEOUT",
         "savewarp": "Gerudo Fortress -> Hideout 1 Torch Jail",
         "locations": {
-            "Hideout Kitchen Pot 1": "is_adult",
-            "Hideout Kitchen Pot 2": "is_adult"
+            "GF Hideout Kitchen Pot 1": "is_adult",
+            "Hideout Kitchen Pot 2": "is_adult",
+            "GF Hideout Kitchen Pot 2": "is_adult"
         }
     },
     {
@@ -343,7 +344,7 @@
             "Hideout Break Room Pot 1": "
                 Gerudo_Membership_Card or can_use(Bow) or can_use(Hookshot) or
                 (can_use(Boomerang) and (child_only(Sticks) or child_only(Kokiri_Sword)))",
-            "Hideout Break Room Pot 2": "
+            "GF Hideout Near Ganondorfs Chair Pot 1": "
                 is_adult and (Gerudo_Membership_Card or can_use(Bow) or can_use(Hookshot))",
             "Hideout Break Room Hallway Crate 1": "can_break_crate",
             "Hideout Break Room Hallway Crate 2": "can_break_crate",

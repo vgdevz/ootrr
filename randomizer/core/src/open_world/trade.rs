@@ -89,7 +89,7 @@ pub fn edits() -> Vec<Edit> {
 
 fn event_index(f: &Flow, name: &str) -> Res<u16> {
     let i: usize = f.events.iter().position(|e| e.name == name).ok_or_else(|| Error::Msg(format!("trade: no event {name} in {}", f.name)))?;
-    guard::idx(i)
+    crate::bfevfl::idx(i)
 }
 
 /// Anju hands Cojiro over for the Pocket Cucco without Talon.

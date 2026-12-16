@@ -1,3 +1,4 @@
+use crate::bfevfl::idx;
 use std::collections::BTreeSet as BS;
 use std::path::Path;
 
@@ -69,16 +70,6 @@ pub fn names(family: &str, tier: usize) -> Res<Vec<String>> {
     Ok(out.into_iter().collect())
 }
 
-pub(crate) fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).ok().filter(|i| *i != NONE).ok_or(E::Format("pickup tiers: the flow has too many events"))
-}
-
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
-    Ok(i)
-}
-
 pub(crate) fn action_is(f: &Flow, i: usize, who: &str, what: &str) -> bool {
     match f.events.get(i).map(|e| &e.kind) {
         Some(Kind::Action { actor, act, .. }) => f.actors.get(usize::from(*actor)).is_some_and(|a| a.name == who && a.actions.get(usize::from(*act)).is_some_and(|x| x == what)),
@@ -133,19 +124,19 @@ fn pouch(f: &mut Flow, tier: &str, num: i32, named: bool, next: u16) -> Res<u16>
             ("IsGetEvent".to_string(), Val::Bool(0)),
         ],
     };
-    push(f, Kind::Action { next, actor: a, act: x, params: Some(c) })
+    f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: Some(c) })
 }
 
 fn settle(f: &mut Flow, next: u16) -> Res<u16> {
     let (wa, wx): (u16, u16) = crate::start_state::slot(f, WAITER, WAIT)?;
     let c: Cont = Cont { items: vec![("IsWaitEnd".to_string(), Val::Bool(1)), ("Frames".to_string(), Val::Int(SETTLE))] };
-    push(f, Kind::Action { next, actor: wa, act: wx, params: Some(c) })
+    f.push_as(PREFIX, Kind::Action { next, actor: wa, act: wx, params: Some(c) })
 }
 
 fn ask(f: &mut Flow, value: &str, hit: u16, miss: u16) -> Res<u16> {
     let (a, q): (u16, u16) = crate::progressive::ensure(f, DATA, ASK)?;
     let c: Cont = Cont { items: vec![("GameDataName".to_string(), Val::Str(NAME.to_string())), ("Index".to_string(), Val::Int(-1)), ("Value".to_string(), Val::Str(value.to_string()))] };
-    push(f, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: hit }, Case { val: 1, ev: miss }], params: Some(c) })
+    f.push_as(PREFIX, Kind::Switch { actor: a, query: q, cases: vec![Case { val: 0, ev: hit }, Case { val: 1, ev: miss }], params: Some(c) })
 }
 
 struct Tail {
@@ -167,11 +158,11 @@ fn path(f: &mut Flow, t: &Tail, family: &str, picked: usize, given: usize) -> Re
     if picked != given {
         next = settle(f, next)?;
     }
-    next = push(f, with_next(&t.own, next))?;
+    next = f.push_as(PREFIX, with_next(&t.own, next))?;
     if let Some(x) = &t.expand {
-        next = push(f, with_next(x, next))?;
+        next = f.push_as(PREFIX, with_next(x, next))?;
     }
-    next = push(f, with_next(&t.window, next))?;
+    next = f.push_as(PREFIX, with_next(&t.window, next))?;
     pouch(f, ts[given], 1, true, next)
 }
 
@@ -182,7 +173,7 @@ fn give(f: &mut Flow, t: &Tail, family: &str, picked: usize) -> Res<u16> {
     }
     let (a, q): (u16, u16) = crate::progressive::ensure(f, DATA, OWNS)?;
     let root: Kind = crate::progressive::chain(f, a, q, family, owners(family)?, &gives)?;
-    push(f, root)
+    f.push_as(PREFIX, root)
 }
 
 pub fn patch(f: &mut Flow, at: usize, name: &str, fams: &BS<&str>) -> Res<bool> {
@@ -217,7 +208,7 @@ pub fn patch(f: &mut Flow, at: usize, name: &str, fams: &BS<&str>) -> Res<bool> 
             hits.push((names(fam, picked)?, hit));
         }
     }
-    let rename: u16 = push(f, with_next(&f.events[set].kind.clone(), open))?;
+    let rename: u16 = f.push_as(PREFIX, with_next(&f.events[set].kind.clone(), open))?;
     let mut by_arg: u16 = rename;
     for (ns, hit) in hits.iter().rev() {
         for nm in ns.iter().rev() {
@@ -226,7 +217,7 @@ pub fn patch(f: &mut Flow, at: usize, name: &str, fams: &BS<&str>) -> Res<bool> 
     }
     let (da, dx): (u16, u16) = crate::start_state::slot(f, DATA, SET_TEXT)?;
     let copy: Cont = Cont { items: vec![("GameDataName".to_string(), Val::Str(NAME.to_string())), ("Value".to_string(), Val::Arg(ARG.to_string())), ("Index".to_string(), Val::Int(-1))] };
-    let from_arg: u16 = push(f, Kind::Action { next: by_arg, actor: da, act: dx, params: Some(copy) })?;
+    let from_arg: u16 = f.push_as(PREFIX, Kind::Action { next: by_arg, actor: da, act: dx, params: Some(copy) })?;
     let mut miss: u16 = from_arg;
     for (ns, hit) in hits.iter().rev() {
         for nm in ns.iter().rev() {

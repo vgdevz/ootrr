@@ -119,11 +119,11 @@ function showGame(info) {
     expect: "A built mod folder containing romfs/, a folder named romfs, or a folder with stage/<mod>/romfs."
   });
   const sData = makeField({
-    key: "data_dir", label: "Logic Editor data folder (ootrr_data_dir)", init: initData, optional: true,
+    key: "data_dir", label: "Data path (ootrr_data_dir)", init: initData, optional: true,
     pickFolder: true,
-    folderTitle: "Choose ootrr data/ folder",
-    desc: "Explicit OOTRR data/ directory read and written by Logic Editor, Cross-Map Hashes, and Vanilla Drops (leave blank to use the repo default).",
-    expect: "Folder containing locations.json, pots_catalog.json, pots_remake.json, free_remake.json, or rocks_catalog.json."
+    folderTitle: "Choose ootrr worktree or data/ folder",
+    desc: "OOTRR worktree or data/ folder used by Data tables, Enemy/Gate/GS editors, Difficulty, Score Weights, and Logic Editor. Leave blank for the relative repo default; also settable via --data.",
+    expect: "An ootrr worktree folder (with data/) or a data/ subfolder containing enemy_placements.json, locations.json, etc."
   });
 
   const applyAll = async () => {
@@ -153,9 +153,11 @@ function showGame(info) {
       why.className = "set-okmsg";
       why.textContent = "Applied game, mod, and data paths.";
       if (window.DataStudio && window.DataStudio.reload) window.DataStudio.reload();
+      if (window.GroupsStudio && window.GroupsStudio.reload) window.GroupsStudio.reload();
       if (window.LogicEditor && window.LogicEditor.reload) window.LogicEditor.reload();
       if (window.GSStudio && window.GSStudio.reload) window.GSStudio.reload();
       if (window.ScoreWeights && window.ScoreWeights.reload) window.ScoreWeights.reload();
+      if (window.ScaleStudio && window.ScaleStudio.reload) window.ScaleStudio.reload();
       await begin();
     } catch (e) {
       why.className = "set-err";
@@ -179,9 +181,11 @@ function showGame(info) {
       why.className = "set-okmsg";
       why.textContent = "Saved ootrr_data_dir.";
       if (window.DataStudio && window.DataStudio.reload) window.DataStudio.reload();
+      if (window.GroupsStudio && window.GroupsStudio.reload) window.GroupsStudio.reload();
       if (window.LogicEditor && window.LogicEditor.reload) window.LogicEditor.reload();
       if (window.GSStudio && window.GSStudio.reload) window.GSStudio.reload();
       if (window.ScoreWeights && window.ScoreWeights.reload) window.ScoreWeights.reload();
+      if (window.ScaleStudio && window.ScaleStudio.reload) window.ScaleStudio.reload();
       if (window.mapview && window.mapview.S && window.mapview.S.map && window.mapview.refreshMapActors) {
         await window.mapview.refreshMapActors();
       }
@@ -192,7 +196,7 @@ function showGame(info) {
   };
 
   box.replaceChildren(
-    para(info.open ? `Currently open: ${info.game}` : "Configure game files, optional mod overlays, and the Logic Editor data/ folder.", "soft"),
+    para(info.open ? `Currently open: ${info.game}` : "Configure game files, optional mod overlays, and the OOTRR data path.", "soft"),
     sGame, sUpdate, sMods, sData,
     el("div", { className: "row" }, button("Open / Apply All", applyAll), button("Apply Data Folder Only", applyExtraOnly)),
     why

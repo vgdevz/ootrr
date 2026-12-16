@@ -317,7 +317,7 @@ mod tests {
         }
         // Every item may go to the potion shop keeper: the build turns both hand overs into the
         // plain GetInEvent_NotTurn give and a dungeon item there credits its dungeon
-        // (crate::debug_names), so only crate::slice::generate::allowed judges it.
+        // (crate::dungeon_credit::gets), so only crate::slice::generate::allowed judges it.
         let p: crate::slice::support::Plan = plan_of(&with(true)).unwrap();
         let w: World = world_with(&d, &p.logic()).unwrap();
         for n in 0..3 {

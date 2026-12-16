@@ -213,6 +213,9 @@ async function lwSave() {
       LW.said = { text: `Saved to ${r.file}${moved}.`, bad: false };
     }
     toast(`Saved ${t.label || t.id} to ${r.file}`);
+    if (typeof window !== "undefined" && window.LogicEditor && typeof window.LogicEditor.onLogicWinSaved === "function") {
+      window.LogicEditor.onLogicWinSaved(r);
+    }
     if (t.kind === "gs_pool") {
       if (LW.pool) LW.pool.set(t.id, { id: t.id, region: r.region, rule: r.rule, file: r.file });
       if (typeof gsRuleSaved === "function") gsRuleSaved(t.id, r.region);
@@ -408,3 +411,4 @@ if (typeof document !== "undefined") {
 }
 if (typeof $ === "function" && $("lw-btn")) $("lw-btn").addEventListener("click", lwToggle);
 if (typeof $ === "function") lwShow();
+if (typeof window !== "undefined") window.LogicWindow = { openFor: lwOpenFor, select: lwSelect };

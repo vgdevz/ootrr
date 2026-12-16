@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "game": "oot-remake:07207bcc58d99aff",
+  "game": "oot-remake:209dddf47b0ba66d",
   "files": [
     "Banc/BottomOfTheWell/BottomOfTheWell_Dynamic.bcett.byml.zs",
     "Banc/BottomOfTheWell/BottomOfTheWell_Static.bcett.byml.zs",
@@ -13,6 +13,7 @@
     "Banc/ForestTemple/ForestTemple_Static.bcett.byml.zs",
     "Banc/GerudoFortress/GerudoFortress_Adult_Dynamic.bcett.byml.zs",
     "Banc/GerudoFortress/GerudoFortress_Adult_Static.bcett.byml.zs",
+    "Banc/GerudoTrainingGround/GerudoTrainingGround_Static.bcett.byml.zs",
     "Banc/GoronCity/GoronCity_Adult_Dynamic.bcett.byml.zs",
     "Banc/GoronCity/GoronCity_Adult_Static.bcett.byml.zs",
     "Banc/GoronCity/GoronCity_Child_Dynamic.bcett.byml.zs",
@@ -23,6 +24,7 @@
     "Banc/HyruleField/HyruleField_Adult_Dynamic.bcett.byml.zs",
     "Banc/HyruleField/HyruleField_Child_Dynamic.bcett.byml.zs",
     "Banc/IceCavern/IceCavern_Dynamic.bcett.byml.zs",
+    "Banc/IceCavern/IceCavern_Static.bcett.byml.zs",
     "Banc/InsideGanonCastle/InsideGanonCastle_Static.bcett.byml.zs",
     "Banc/InsideJabuJabuBelly/InsideJabuJabuBelly_Dynamic.bcett.byml.zs",
     "Banc/InsideJabuJabuBelly/InsideJabuJabuBelly_Static.bcett.byml.zs",
@@ -50,6 +52,10 @@
   ],
   "locations": [
     {
+      "name": "Bottom of the Well Basement Below Fire Keese Room Pot",
+      "state": "eligible"
+    },
+    {
       "name": "Bottom of the Well Basement Beneath Keese Locked Room Pot 1",
       "state": "eligible"
     },
@@ -58,7 +64,11 @@
       "state": "eligible"
     },
     {
-      "name": "Bottom of the Well Basement Near Pond Pot",
+      "name": "Bottom of the Well Basement Near Pond Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Bottom of the Well Basement Near Pond Pot 2",
       "state": "eligible"
     },
     {
@@ -67,6 +77,10 @@
     },
     {
       "name": "Bottom of the Well Deku Baba Locked Room Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Bottom of the Well Fire Keese Room Pot",
       "state": "eligible"
     },
     {
@@ -91,6 +105,14 @@
     },
     {
       "name": "Bottom of the Well Left Underwater Pot",
+      "state": "eligible"
+    },
+    {
+      "name": "Bottom of the Well Like Like Room Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Bottom of the Well Underwater Middle Right Pot",
       "state": "eligible"
     },
     {
@@ -190,31 +212,47 @@
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Flame Maze Left Side Pot 3",
+      "name": "Fire Temple Flame Maze Left Side Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Fire Temple Hammer Staircase Small Wooden Crate 1",
-      "state": "unmapped"
-    },
-    {
-      "name": "Fire Temple Hammer Staircase Small Wooden Crate 2",
-      "state": "unmapped"
-    },
-    {
       "name": "Fire Temple Near Boss Pot 1",
-      "state": "special"
+      "state": "eligible"
     },
     {
       "name": "Fire Temple Near Boss Pot 2",
-      "state": "special"
+      "state": "eligible"
     },
     {
       "name": "Fire Temple Near Boss Pot 3",
-      "state": "special"
+      "state": "eligible"
     },
     {
       "name": "Fire Temple Near Boss Pot 4",
+      "state": "eligible"
+    },
+    {
+      "name": "Fire Temple Pickable Block (Unshuffled) 1",
+      "state": "unmapped"
+    },
+    {
+      "name": "Fire Temple Pickable Block (Unshuffled) 2",
+      "state": "unmapped"
+    },
+    {
+      "name": "Forest Temple Basement Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Forest Temple Basement Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Forest Temple Basement Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Forest Temple Basement Pot 4",
       "state": "eligible"
     },
     {
@@ -227,7 +265,7 @@
     },
     {
       "name": "Forest Temple Blue Poe Room Pot 3",
-      "state": "special"
+      "state": "eligible"
     },
     {
       "name": "Forest Temple Center Room Left Pot 1",
@@ -259,7 +297,7 @@
     },
     {
       "name": "Forest Temple Green Poe Room Pot 1",
-      "state": "special"
+      "state": "eligible"
     },
     {
       "name": "Forest Temple Green Poe Room Pot 2",
@@ -330,6 +368,34 @@
       "state": "eligible"
     },
     {
+      "name": "GF Hideout Kitchen Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "GF Hideout Kitchen Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "GF Hideout Near Ganondorfs Chair Pot 1",
+      "state": "pooled"
+    },
+    {
+      "name": "Ganons Castle Fairy Fountain Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Fairy Fountain Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Fairy Fountain Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Fairy Fountain Pot 4",
+      "state": "eligible"
+    },
+    {
       "name": "Ganons Castle Fire Trial Pot 1",
       "state": "eligible"
     },
@@ -350,6 +416,22 @@
       "state": "eligible"
     },
     {
+      "name": "Ganons Castle Light Trial End Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Light Trial Fake End Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Shadow Trial End Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Shadow Trial End Pot 2",
+      "state": "eligible"
+    },
+    {
       "name": "Ganons Castle Shadow Trial Like Like Pot 1",
       "state": "eligible"
     },
@@ -358,11 +440,23 @@
       "state": "eligible"
     },
     {
-      "name": "Ganons Castle Shadow Trial Pot 1",
+      "name": "Ganons Castle Spirit Trial Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Ganons Castle Shadow Trial Pot 2",
+      "name": "Ganons Castle Tower Before Elevator Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Tower Before Elevator Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Tower Before Elevator Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Ganons Castle Tower Before Elevator Pot 4",
       "state": "eligible"
     },
     {
@@ -375,6 +469,14 @@
     },
     {
       "name": "Ganons Castle Water Trial Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Gerudo Training Ground Right Side First Room Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Gerudo Training Ground Right Side First Room Pot 2",
       "state": "eligible"
     },
     {
@@ -402,19 +504,27 @@
       "state": "eligible"
     },
     {
+      "name": "HF Outside Grotto Near Zora River Crate",
+      "state": "eligible"
+    },
+    {
       "name": "HF West of Castle Crate",
       "state": "eligible"
     },
     {
-      "name": "Hideout Break Room Pot 2",
-      "state": "pooled"
-    },
-    {
-      "name": "Hideout Kitchen Pot 1",
+      "name": "Ice Cavern Before Iron Boots Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Hideout Kitchen Pot 2",
+      "name": "Ice Cavern Before Iron Boots Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Ice Cavern Entrance Red Ice Pot",
+      "state": "eligible"
+    },
+    {
+      "name": "Ice Cavern Freezard Room Red Ice Pot 1",
       "state": "eligible"
     },
     {
@@ -426,12 +536,20 @@
       "state": "eligible"
     },
     {
-      "name": "Ice Cavern Near End Pot 2",
-      "state": "special"
+      "name": "Ice Cavern Map Room Red Ice Pot",
+      "state": "eligible"
+    },
+    {
+      "name": "Ice Cavern Map Room Right Side Pot",
+      "state": "eligible"
+    },
+    {
+      "name": "Ice Cavern Map Room Upper Pot 1",
+      "state": "eligible"
     },
     {
       "name": "Jabu Jabus Belly Above Big Octo Pot 1",
-      "state": "special"
+      "state": "eligible"
     },
     {
       "name": "Jabu Jabus Belly Above Big Octo Pot 2",
@@ -439,7 +557,7 @@
     },
     {
       "name": "Jabu Jabus Belly Above Big Octo Pot 3",
-      "state": "special"
+      "state": "eligible"
     },
     {
       "name": "Jabu Jabus Belly Barinade Pot 1",
@@ -467,15 +585,15 @@
     },
     {
       "name": "Jabu Jabus Belly Basement 2 Octoroks Pot 1",
-      "state": "special"
+      "state": "eligible"
     },
     {
       "name": "Jabu Jabus Belly Basement 2 Octoroks Pot 2",
-      "state": "special"
+      "state": "eligible"
     },
     {
       "name": "Jabu Jabus Belly Basement 2 Octoroks Pot 3",
-      "state": "special"
+      "state": "eligible"
     },
     {
       "name": "Jabu Jabus Belly Basement 2 Octoroks Pot 4",
@@ -487,11 +605,23 @@
     },
     {
       "name": "Jabu Jabus Belly Basement Switch Room Pot 2",
-      "state": "special"
+      "state": "eligible"
     },
     {
       "name": "Jabu Jabus Belly Basement Switch Room Pot 3",
-      "state": "special"
+      "state": "eligible"
+    },
+    {
+      "name": "Jabu Jabus Belly Before Barinade Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Jabu Jabus Belly Before Barinade Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Jabu Jabus Belly Before Barinade Pot 3",
+      "state": "eligible"
     },
     {
       "name": "KF Outside House of Twins Pot 1",
@@ -842,6 +972,10 @@
       "state": "eligible"
     },
     {
+      "name": "Shadow Temple After Torch Ring Room Pot 2",
+      "state": "eligible"
+    },
+    {
       "name": "Shadow Temple After Wind Flying Pot 1",
       "state": "eligible"
     },
@@ -851,10 +985,34 @@
     },
     {
       "name": "Shadow Temple After Wind Pot 1",
-      "state": "pooled"
+      "state": "eligible"
     },
     {
       "name": "Shadow Temple After Wind Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Before Invisible Blades Room Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Boss Room Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Boss Room Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Boss Room Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Early Silver Rupee Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Early Silver Rupee Pot 2",
       "state": "eligible"
     },
     {
@@ -866,6 +1024,66 @@
       "state": "eligible"
     },
     {
+      "name": "Shadow Temple Giant Skull Room Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Giant Skull Room Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Invisible Blades Room Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Invisible Blades Room Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Invisible Blades Room Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Invisible Blades Room Pot 4",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Invisible Blades Room Pot 5",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Invisible Blades Room Pot 6",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Invisible Blades Room Pot 7",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Invisible Blades Room Pot 8",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Invisible Floormaster Room Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Invisible Floormaster Room Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Invisible Spikes Upper Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Invisible Torch Ring Pot 4",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Late Silver Rupees Area Pot 2",
+      "state": "eligible"
+    },
+    {
       "name": "Shadow Temple Map Chest Room Pot 1",
       "state": "eligible"
     },
@@ -874,12 +1092,28 @@
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Near Boss Pot 2",
-      "state": "pooled"
+      "name": "Shadow Temple Rotating Skulls Pot 1",
+      "state": "eligible"
     },
     {
-      "name": "Shadow Temple Spike Walls Pot",
-      "state": "pooled"
+      "name": "Shadow Temple Rotating Skulls Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Scarecrow After Ship Ledge Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Scarecrow After Ship Ledge Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Scarecrow After Ship Ledge Pot 4",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Whispering Walls Entrance Pot 1",
+      "state": "eligible"
     },
     {
       "name": "Shadow Temple Whispering Walls Flying Pot",
@@ -894,19 +1128,15 @@
       "state": "eligible"
     },
     {
-      "name": "Shadow Temple Whispering Walls Left Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Shadow Temple Whispering Walls Left Pot 2",
-      "state": "eligible"
-    },
-    {
-      "name": "Shadow Temple Whispering Walls Left Pot 3",
-      "state": "eligible"
-    },
-    {
       "name": "Shadow Temple Whispering Walls Near Dead Hand Pot",
+      "state": "eligible"
+    },
+    {
+      "name": "Shadow Temple Wind Room Second Ledge Pot",
+      "state": "eligible"
+    },
+    {
+      "name": "Spirit Temple Adult Anubis Room Pot",
       "state": "eligible"
     },
     {
@@ -922,31 +1152,15 @@
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Big Mirror Flying Pot 1",
+      "name": "Spirit Temple Big Statue Room Flying Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Spirit Temple Big Mirror Flying Pot 4",
-      "state": "eligible"
-    },
-    {
-      "name": "Spirit Temple Big Mirror Flying Pot 5",
-      "state": "eligible"
-    },
-    {
-      "name": "Spirit Temple Big Mirror Flying Pot 6",
-      "state": "eligible"
-    },
-    {
-      "name": "Spirit Temple Central Chamber Flying Pot 1",
-      "state": "eligible"
-    },
-    {
-      "name": "Spirit Temple Child Anubis Pot 2",
+      "name": "Spirit Temple Child Anubis Room Pot 1",
       "state": "unmapped"
     },
     {
-      "name": "Spirit Temple Child Anubis Pot 4",
+      "name": "Spirit Temple Child Anubis Room Pot 2",
       "state": "eligible"
     },
     {
@@ -974,6 +1188,22 @@
       "state": "eligible"
     },
     {
+      "name": "Spirit Temple Upmost Big Mirror Flying Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Spirit Temple Upmost Big Mirror Flying Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Spirit Temple Upmost Big Mirror Flying Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Spirit Temple Upmost Big Mirror Flying Pot 4",
+      "state": "eligible"
+    },
+    {
       "name": "Wasteland Crate Near Colossus",
       "state": "eligible"
     },
@@ -994,47 +1224,63 @@
       "state": "eligible"
     },
     {
-      "name": "Water Temple Behind Gate Pot 1",
+      "name": "Water Temple Basement South Behind Chest Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Water Temple Behind Gate Pot 4",
+      "name": "Water Temple Basement South Behind Chest Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Water Temple L1 Torch Pot 1",
+      "name": "Water Temple Basements River Pot 3",
       "state": "eligible"
     },
     {
-      "name": "Water Temple L1 Torch Pot 2",
+      "name": "Water Temple Before Dark Link Room Pot 1",
       "state": "eligible"
     },
     {
-      "name": "Water Temple Like Like Pot 1",
-      "state": "special"
-    },
-    {
-      "name": "Water Temple Like Like Pot 2",
-      "state": "special"
-    },
-    {
-      "name": "Water Temple Main Room L2 Pot 1",
+      "name": "Water Temple Before Dark Link Room Pot 2",
       "state": "eligible"
     },
     {
-      "name": "Water Temple Main Room L2 Pot 2",
+      "name": "Water Temple Before Dark Link Room Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Water Temple Before Dark Link Room Pot 4",
+      "state": "eligible"
+    },
+    {
+      "name": "Water Temple Before Torch Room Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Water Temple Before Torch Room Pot 2",
+      "state": "eligible"
+    },
+    {
+      "name": "Water Temple Central Structure Basement Pot 1",
+      "state": "eligible"
+    },
+    {
+      "name": "Water Temple Central Structure Basement Pot 2",
       "state": "eligible"
     },
     {
       "name": "Water Temple Near Boss Pot 1",
-      "state": "special"
+      "state": "eligible"
     },
     {
       "name": "Water Temple Near Boss Pot 2",
-      "state": "special"
+      "state": "eligible"
     },
     {
-      "name": "Water Temple River Pot 2",
+      "name": "Water Temple Near Boss Pot 3",
+      "state": "eligible"
+    },
+    {
+      "name": "Water Temple Near Boss Pot 4",
       "state": "eligible"
     },
     {
@@ -1058,11 +1304,11 @@
       "state": "eligible"
     },
     {
-      "name": "ZF Hidden Cave Pot 2",
+      "name": "ZF Hidden Cave Pot 1",
       "state": "eligible"
     },
     {
-      "name": "ZF Hidden Cave Pot 3",
+      "name": "ZF Hidden Cave Pot 2",
       "state": "eligible"
     }
   ]

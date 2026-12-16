@@ -64,6 +64,8 @@ fn settings() -> Settings {
         s.set(k, Value::s("all")).unwrap();
     }
     s.set("shuffle_beehives", Value::Bool(true)).unwrap();
+    // Tokens land in breakables too.
+    s.set("shuffle_skulltulas", Value::s(crate::slice::skulls::ALL)).unwrap();
     s
 }
 
@@ -131,7 +133,13 @@ fn a_built_seed_gives_each_free_breakable_a_gold_twin_and_leaves_the_game_s_own_
                 let (now, was): &(Byml, Byml) = &files[f];
                 let t: u64 = twin_hash(r.hash);
                 let old: &Node = actor(was, r.hash).unwrap();
-                let own: &Node = actor(now, r.hash).unwrap_or_else(|| panic!("{} ({}) is gone from {f}, twin there: {}", l.name, r.hash, actor(now, t).is_some()));
+                // A copy that keeps the item itself may take the hash of another copy, so the item is given once.
+                let Some(own) = actor(now, r.hash) else {
+                    assert!(actor(now, t).is_none() && l.refs.iter().any(|o| o.hash != r.hash && actor(now, o.hash).is_some()), "{} ({}) is gone from {f}", l.name, r.hash);
+                    legacy += 1;
+                    *why.entry("shares the hash of another copy").or_insert(0) += 1;
+                    continue;
+                };
                 let Some(tw) = actor(now, t) else {
                     legacy += 1;
                     *why.entry(place::twinable(was, r.hash).err().unwrap_or("it could have had one")).or_insert(0) += 1;
@@ -148,7 +156,9 @@ fn a_built_seed_gives_each_free_breakable_a_gold_twin_and_leaves_the_game_s_own_
                 assert_eq!(bare.get(place::PRESENCE), Some(&place::after(&flag)), "{}", l.name);
                 bare.remove(place::PRESENCE);
                 assert_eq!(&bare, old, "{}", l.name);
-                assert_eq!((now_rows.get(&r.hash), stock_rows.get(&r.hash)), (Some(&88), Some(&88)), "{} keeps its refill", l.name);
+                // Its refill row as the game has it: 88, or none for a `_Respawn` pot.
+                assert_eq!(now_rows.get(&r.hash), stock_rows.get(&r.hash), "{} keeps its refill", l.name);
+                assert!(matches!(stock_rows.get(&r.hash), Some(&88) | None), "{} ({})", l.name, r.hash);
                 // The twin: the same spot, the gold class, gone once the flag is on.
                 assert_eq!(tw.get("Gyaml").and_then(|v| v.as_str()), Some(k.name().as_str()), "{}", l.name);
                 assert_eq!(tw.get(place::PRESENCE), Some(&place::before(&flag)), "{}", l.name);
@@ -244,15 +254,16 @@ fn a_built_seed_gives_each_free_breakable_a_gold_twin_and_leaves_the_game_s_own_
         }
     }
     assert!(rows::sorted(&info).unwrap() && rows::sorted(&game).unwrap());
-    // Each twin id is unique in its scene, and no hash is held twice.
+    // Each id is unique in its group (a room placed twice repeats the game's ids in two groups),
+    // and no hash is held twice.
     for (f, (now, _)) in &files {
-        let mut ids: BS<String> = BS::new();
         let mut hs: BS<u64> = BS::new();
         for a in now.root.get("Actors").and_then(|a| a.as_arr()).unwrap() {
             assert!(hash_of(a).is_none_or(|h| hs.insert(h)), "{f} holds a hash twice");
         }
         for gr in now.root.get(place::GROUPS).and_then(|a| a.as_arr()).unwrap_or(&[]) {
             if gr.get("Logic").and_then(|v| v.as_str()).is_some_and(|l| l.contains(logic::BASE)) {
+                let mut ids: BS<String> = BS::new();
                 for r in gr.get("References").and_then(|a| a.as_arr()).unwrap() {
                     assert!(ids.insert(r.get("Id").and_then(|v| v.as_str()).unwrap().to_string()), "{f}");
                 }

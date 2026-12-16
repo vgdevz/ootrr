@@ -2,6 +2,8 @@
 
 const RC_PRESETS_KEY = "ootrr.recolor.presets";
 const RC_DEBOUNCE_MS = 150;
+const RC_LIVE_BTNS = ["rc-spawn-btn", "rc-nearby-btn", "rc-target-btn", "rc-freeze-btn", "rc-refresh-btn", "rc-reset-btn", "rc-noon-btn", "rc-preset-load"];
+const RC_OFF_TEXT = "Longshot is not connected, so live recolor and spawning are off. Scale can still edit enemy_sizes.json.";
 
 const RC = {
   loaded: false,
@@ -115,7 +117,7 @@ function rcGetHashParams() {
 }
 
 function rcSyncHash(push) {
-  if (typeof window !== "undefined" && window.DevTools && window.DevTools.currentTab() === "recolor") {
+  if (typeof window !== "undefined" && window.DevTools && window.DevTools.currentTab() === "actor_mod" && window.DevTools.currentSub && window.DevTools.currentSub() === "color") {
     window.DevTools.syncHash(!!push);
   }
 }
@@ -342,6 +344,24 @@ async function rcPollLive() {
   }
   rcUpdateConnBadge();
   rcRenderPidSelect();
+  if (typeof window !== "undefined" && window.ScaleStudio && window.ScaleStudio.setLive) window.ScaleStudio.setLive(RC.liveInfo);
+}
+
+function rcApplyGate() {
+  const off = typeof window !== "undefined" && window.LONGSHOT_MOD === false;
+  for (const id of RC_LIVE_BTNS) {
+    const b = rcById(id);
+    if (!b) continue;
+    b.disabled = off;
+    b.title = off ? RC_OFF_TEXT : "";
+  }
+  if (off) {
+    RC.liveInfo = { live: false, why: RC_OFF_TEXT };
+    rcUpdateConnBadge();
+    const sel = rcById("rc-pid-select");
+    if (sel) sel.style.display = "none";
+  }
+  return off;
 }
 
 async function rcLoadKinds() {
@@ -793,11 +813,24 @@ function rcOpen(opts) {
   const o = opts || {};
   if (o.kind) RC.selectedKind = String(o.kind);
   RC.loaded = true;
+  if (rcApplyGate()) {
+    rcRenderPresets();
+    return;
+  }
   rcLoadKinds();
   rcRenderKindSelect();
   rcRenderPresets();
   rcPollLive();
   rcRefreshGames();
+}
+
+async function rcSharedLive() {
+  await rcPollLive();
+  return RC.liveInfo;
+}
+
+function rcGateChanged() {
+  if (!rcApplyGate() && RC.loaded) rcOpen();
 }
 
 function rcApplyHash(params) {
@@ -986,6 +1019,6 @@ function rcInit() {
 }
 
 if (typeof document !== "undefined" && typeof window !== "undefined") {
-  window.RecolorStudio = { open: rcOpen, applyHash: rcApplyHash, getHashParams: rcGetHashParams };
+  window.RecolorStudio = { open: rcOpen, applyHash: rcApplyHash, getHashParams: rcGetHashParams, pollLive: rcSharedLive, refreshGames: rcRefreshGames, gateChanged: rcGateChanged };
   rcInit();
 }

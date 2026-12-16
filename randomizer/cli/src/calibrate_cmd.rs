@@ -1,6 +1,6 @@
 use std::path::Path as P;
 
-use ootrr_core::calibrate::{self, Done, Plan};
+use crate::calibrate::{self, Done, Plan};
 use ootrr_core::catalog::Catalog;
 use ootrr_core::error::{Error, Res};
 use ootrr_core::romfs::Romfs;

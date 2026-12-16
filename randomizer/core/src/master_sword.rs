@@ -1,3 +1,4 @@
+use crate::bfevfl::idx;
 use crate::bfevfl::{Bf, Case, Cont, Event, Flow, Kind, Val};
 use crate::byml::{Byml, Node};
 use crate::error::{Error, Res};
@@ -41,16 +42,6 @@ pub fn is(name: &str) -> bool {
     name == LOC
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).ok().filter(|&i| i != NONE).ok_or(Error::Format("master sword: too many events in the flow"))
-}
-
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
-    Ok(i)
-}
-
 fn item(k: &str, v: Val) -> (String, Val) {
     (k.to_string(), v)
 }
@@ -88,12 +79,12 @@ fn text<'a>(e: &'a Event, k: &str) -> Option<&'a str> {
 fn ask_bool(f: &mut Flow, name: &str, yes: u16, no: u16) -> Res<u16> {
     let (a, q): (u16, u16) = query_slot(f, DATA, "EventQueryIsGameDataBool")?;
     let cases: Vec<Case> = [(0, yes), (1, no)].into_iter().filter(|c| c.1 != NONE).map(|(val, ev)| Case { val, ev }).collect();
-    push(f, Kind::Switch { actor: a, query: q, cases, params: Some(Cont { items: vec![item("GameDataName", Val::Str(name.to_string())), item("Index", Val::Int(-1))] }) })
+    f.push_as(PREFIX, Kind::Switch { actor: a, query: q, cases, params: Some(Cont { items: vec![item("GameDataName", Val::Str(name.to_string())), item("Index", Val::Int(-1))] }) })
 }
 
 fn set_true(f: &mut Flow, name: &str, next: u16) -> Res<u16> {
     let (a, x): (u16, u16) = slot(f, DATA, "EventTriggerSetGameDataBool")?;
-    push(f, Kind::Action { next, actor: a, act: x, params: Some(Cont { items: vec![item("Index", Val::Int(-1)), item("GameDataName", Val::Str(name.to_string())), item("Value", Val::Bool(1))] }) })
+    f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: Some(Cont { items: vec![item("Index", Val::Int(-1)), item("GameDataName", Val::Str(name.to_string())), item("Value", Val::Bool(1))] }) })
 }
 
 pub fn patch_draw(b: &mut Bf, g: &SceneGive) -> Res<()> {
@@ -129,14 +120,14 @@ pub fn patch_era(b: &mut Bf) -> Res<()> {
     let (da, dq): (u16, u16) = query_slot(f, DATA, "EventQueryIsGameDataString64")?;
     let (sa, sx): (u16, u16) = slot(f, DATA, "EventTriggerSetGameDataString64")?;
     let (pa, pq): (u16, u16) = query_slot(f, POUCH, "EventQueryIsExistInPouch")?;
-    let bare: u16 = push(f, Kind::Action { next: old, actor: sa, act: sx, params: Some(Cont { items: vec![item("GameDataName", Val::Str(EQUIP.to_string())), item("Value", Val::Str(String::new())), item("Index", Val::Int(-1))] }) })?;
-    let owned: u16 = push(f, Kind::Switch { actor: pa, query: pq, cases: vec![Case { val: 0, ev: old }, Case { val: 1, ev: bare }], params: Some(Cont { items: vec![item("Actor", Val::Str(SWORD.to_string())), item("Num", Val::Int(1))] }) })?;
-    let held: u16 = push(f, Kind::Switch { actor: da, query: dq, cases: vec![Case { val: 0, ev: owned }, Case { val: 1, ev: old }], params: Some(Cont { items: vec![item("GameDataName", Val::Str(EQUIP.to_string())), item("Value", Val::Str(SWORD.to_string())), item("Index", Val::Int(-1))] }) })?;
+    let bare: u16 = f.push_as(PREFIX, Kind::Action { next: old, actor: sa, act: sx, params: Some(Cont { items: vec![item("GameDataName", Val::Str(EQUIP.to_string())), item("Value", Val::Str(String::new())), item("Index", Val::Int(-1))] }) })?;
+    let owned: u16 = f.push_as(PREFIX, Kind::Switch { actor: pa, query: pq, cases: vec![Case { val: 0, ev: old }, Case { val: 1, ev: bare }], params: Some(Cont { items: vec![item("Actor", Val::Str(SWORD.to_string())), item("Num", Val::Int(1))] }) })?;
+    let held: u16 = f.push_as(PREFIX, Kind::Switch { actor: da, query: dq, cases: vec![Case { val: 0, ev: owned }, Case { val: 1, ev: old }], params: Some(Cont { items: vec![item("GameDataName", Val::Str(EQUIP.to_string())), item("Value", Val::Str(SWORD.to_string())), item("Index", Val::Int(-1))] }) })?;
     // The swap's weapon copy is a queued write: read in the same frame, the check saw the child's
     // weapon and left an unfound Master Sword in the adult's hand. Wait a frame first, as the Song
     // of Time swap does (sot_swap::weapon).
     let (wa, wx): (u16, u16) = slot(f, "EventSystemActor", "EventWait")?;
-    let wait: u16 = push(f, Kind::Action { next: held, actor: wa, act: wx, params: Some(Cont { items: vec![item("Frames", Val::Int(1)), item("IsWaitEnd", Val::Bool(1))] }) })?;
+    let wait: u16 = f.push_as(PREFIX, Kind::Action { next: held, actor: wa, act: wx, params: Some(Cont { items: vec![item("Frames", Val::Int(1)), item("IsWaitEnd", Val::Bool(1))] }) })?;
     if let Kind::Sub { next, .. } = &mut f.events[at].kind {
         *next = wait;
     }
@@ -145,12 +136,12 @@ pub fn patch_era(b: &mut Bf) -> Res<()> {
 
 fn knock_away(f: &mut Flow, then: u16) -> Res<u16> {
     let (da, dx): (u16, u16) = slot(f, DATA, "EventTriggerSetGameDataBool")?;
-    let clear: u16 = push(f, Kind::Action { next: then, actor: da, act: dx, params: Some(Cont { items: vec![item("Index", Val::Int(-1)), item("GameDataName", Val::Str(GOT.to_string())), item("Value", Val::Bool(0))] }) })?;
+    let clear: u16 = f.push_as(PREFIX, Kind::Action { next: then, actor: da, act: dx, params: Some(Cont { items: vec![item("Index", Val::Int(-1)), item("GameDataName", Val::Str(GOT.to_string())), item("Value", Val::Bool(0))] }) })?;
     let (ra, rx): (u16, u16) = slot(f, POUCH, "EventTriggerRemoveWeaponKeepSheath")?;
-    let take: u16 = push(f, Kind::Action { next: clear, actor: ra, act: rx, params: Some(Cont { items: vec![item("Actor", Val::Str(SWORD.to_string()))] }) })?;
+    let take: u16 = f.push_as(PREFIX, Kind::Action { next: clear, actor: ra, act: rx, params: Some(Cont { items: vec![item("Actor", Val::Str(SWORD.to_string()))] }) })?;
     let (aa, ax): (u16, u16) = slot(f, POUCH, "EventTriggerAddOrRemovePouchContent")?;
-    let hand: u16 = push(
-        f,
+    let hand: u16 = f.push_as(
+        PREFIX,
         Kind::Action {
             next: take,
             actor: aa,

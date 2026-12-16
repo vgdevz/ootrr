@@ -77,7 +77,10 @@ pub fn playthrough(w: &World, place: &Placement) -> Res<Spoiler> {
     if !won {
         return Err(E::Format("the game is not beatable with this placement"));
     }
-    let mut keep: Placement = place.clone();
+    let mut keep: Placement = Placement::new(place.item.len());
+    for l in first.iter().flatten() {
+        keep.item[*l] = place.item[*l];
+    }
     let mut required: Vec<LocId> = Vec::new();
     for sphere in first.iter().rev() {
         for l in sphere.iter().rev() {
@@ -338,6 +341,81 @@ mod tests {
             assert!(explore(&w, &have, &[]).won());
         }
         assert!(deepest >= 3);
+    }
+
+    fn agree(w: &World, sp: &Spoiler, tag: &str) {
+        let mut walked: Vec<&str> = sp.spheres.iter().flatten().map(|(l, _)| w.locs[*l].name.as_str()).collect();
+        walked.sort_unstable();
+        let mut listed: Vec<&str> = sp.required.iter().map(|l| w.locs[*l].name.as_str()).collect();
+        listed.sort_unstable();
+        assert_eq!(walked, listed, "{tag}: the spheres walk the first list, required is the second");
+        let mut only: Placement = Placement::new(w.locs.len());
+        for (l, i) in sp.spheres.iter().flatten() {
+            only.put(*l, *i);
+        }
+        assert!(explore(w, &only, &[]).won(), "{tag}: the required locations alone do not win");
+    }
+
+    #[test]
+    fn the_spheres_walk_exactly_the_required_locations_when_a_later_copy_could_stand_in() {
+        let w: World = world(
+            r#"{
+            "goal": "Sword",
+            "items": [{"name": "Key", "advancement": true}, {"name": "Sword", "advancement": true, "count": 2},
+                      {"name": "Junk"}],
+            "regions": [{"region_name": "Root",
+                "locations": {"Far": "Key", "Gate": "True", "Near": "True", "Past": "Key"}}]
+        }"#,
+        );
+        assert!(w.loc("Near").unwrap() > w.loc("Gate").unwrap());
+        let mut p: Placement = Placement::new(w.locs.len());
+        put(&w, &mut p, "Near", "Sword");
+        put(&w, &mut p, "Gate", "Key");
+        put(&w, &mut p, "Far", "Sword");
+        put(&w, &mut p, "Past", "Junk");
+        let sp: Spoiler = playthrough(&w, &p).unwrap();
+        agree(&w, &sp, "copy");
+        let names: Vec<Vec<&str>> = sp
+            .spheres
+            .iter()
+            .map(|s| s.iter().map(|(l, _)| w.locs[*l].name.as_str()).collect())
+            .collect();
+        assert_eq!(names, vec![vec!["Near"]]);
+        assert_eq!(sp.required, vec![w.loc("Near").unwrap()]);
+    }
+
+    #[test]
+    fn the_spheres_walk_exactly_the_required_locations_on_generated_worlds() {
+        use crate::fill::{fill, FillCfg, Filled};
+        use crate::logic_synth::{synth_spec, synth_world};
+        use crate::rng::Rng;
+        for k in 0..12u64 {
+            let w: World = synth_world(60 + (k as usize) * 40, k).unwrap();
+            let pool: Vec<ItemId> = w.pool();
+            let f: Filled = fill(&w, &pool, &mut Rng::from_seed(k + 100), &FillCfg::new()).unwrap();
+            let sp: Spoiler = playthrough(&w, &f.place).unwrap();
+            agree(&w, &sp, &format!("world {k}"));
+        }
+        for k in 0..12u64 {
+            let mut s: Spec = synth_spec(80 + (k as usize) * 30, k).unwrap();
+            for it in s.items.iter_mut().filter(|it| it.name == "Junk") {
+                it.count -= 9;
+            }
+            s.add_item("Shard", true, 9);
+            s.goal = "(Shard, 4)".to_string();
+            let w: World = World::build(&s).unwrap();
+            let pool: Vec<ItemId> = w.pool();
+            let f: Filled = fill(&w, &pool, &mut Rng::from_seed(k + 200), &FillCfg::new()).unwrap();
+            let sp: Spoiler = playthrough(&w, &f.place).unwrap();
+            agree(&w, &sp, &format!("shard world {k}"));
+        }
+        for seed in ["a", "b", "c", "d", "e", "f", "g", "h"] {
+            let w: World = crate::logic_demo::demo_world().unwrap();
+            let pool: Vec<ItemId> = w.pool();
+            let f: Filled = fill(&w, &pool, &mut Rng::from_text(seed), &FillCfg::new()).unwrap();
+            let sp: Spoiler = playthrough(&w, &f.place).unwrap();
+            agree(&w, &sp, seed);
+        }
     }
 
     #[test]

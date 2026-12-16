@@ -84,7 +84,7 @@ pub fn patch(b: &mut Bf) -> Res<()> {
             return Err(Error::Msg(format!("any fish: expected one fish size check at {limit}, found {}", hits.len())));
         };
         if limit == LIMITS[0] {
-            first = Some(crate::dungeon_credit::idx(*i)?);
+            first = Some(crate::bfevfl::idx16(*i)?);
         }
         if let Some(c) = f.events[*i].kind.params_mut() {
             for (k, v) in c.items.iter_mut() {

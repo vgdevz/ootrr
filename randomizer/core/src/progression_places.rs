@@ -20,7 +20,7 @@ pub const GS_REWARD_CAT: &str = "gs_reward";
 pub const GRANNY: &str = "Kak Granny Buy Blue Potion";
 pub const SKULLS_BOX: &str = "skulltulas";
 
-pub const BOXES: [(&str, &str, &str); 18] = [
+pub const BOXES: [(&str, &str, &str); 19] = [
     ("chests", "Chests", "Treasure chests, in dungeons and outside."),
     ("shops", "Shops", "The special deals on the shelves of the shops."),
     ("hearts", "Pieces of Heart on the ground", "Heart pieces lying out in the open."),
@@ -39,12 +39,13 @@ pub const BOXES: [(&str, &str, &str); 18] = [
     ("rocks", "Small Rocks", "Rocks you can lift."),
     ("grass", "Grass", "Tufts of grass."),
     ("hives", "Beehives", "The beehives."),
+    ("enemies", "Enemies", "Enemies that give up an item when beaten."),
 ];
 
 pub const GROUPS: [(&str, &[&str]); 3] = [
     ("Always shuffled", &["chests", "hearts", "boss_hearts", "givers", "fairies"]),
     ("From the Shuffle and Dungeons pages", &["shops", "songs", "rewards", "skulltulas", "cows", "scrubs", "merchants"]),
-    ("From the Sanities above", &["pots", "crates", "rocks", "grass", "hives", "loose"]),
+    ("From the Sanities above", &["pots", "crates", "rocks", "grass", "hives", "loose", "enemies"]),
 ];
 
 pub fn settings() -> Vec<Setting> {
@@ -80,7 +81,7 @@ const NO_DUNGEON_ROCKS: &[&str] = &["overworld", "all"];
 const DEALS: &[&str] = &crate::shops::plan::DEAL_LEVELS;
 const SKULLS: &[&str] = &[crate::slice::skulls::ALL, crate::slice::skulls::DUNGEONS];
 
-pub const OPEN: [Open; 18] = [
+pub const OPEN: [Open; 19] = [
     Open { id: "chests", any: &[], why: "" },
     Open { id: "shops", any: &[&[("shuffle_shops", DEALS)]], why: "Shop deals aren't shuffled." },
     Open { id: "hearts", any: &[], why: "" },
@@ -99,6 +100,7 @@ pub const OPEN: [Open; 18] = [
     Open { id: "rocks", any: &[&[("shuffle_rocks", NO_DUNGEON_ROCKS)]], why: "Small Rocks aren't shuffled." },
     Open { id: "grass", any: &[&[("shuffle_grass", WIDE)]], why: "Grass isn't shuffled." },
     Open { id: "hives", any: &[&[("shuffle_beehives", SWITCHED)]], why: "Beehives aren't shuffled." },
+    Open { id: "enemies", any: &[&[(crate::enemy_insanity::plan::SETTING, WIDE)]], why: "Enemy items aren't shuffled." },
 ];
 
 fn cond(vs: &[&str]) -> Cd {
@@ -230,6 +232,9 @@ pub fn boxes_of(d: &Data, name: &str) -> Vec<&'static str> {
     }
     if crate::slice::skulls::is_skull(d, name) {
         out.push(SKULLS_BOX);
+    }
+    if crate::enemy_insanity::check::is_check(name) {
+        out.push("enemies");
     }
     if crate::slice::silver::is_spot(name) {
         out.push("loose");

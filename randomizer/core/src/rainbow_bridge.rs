@@ -136,15 +136,15 @@ pub fn patch_lacs_step(b: &mut Bf) -> Res<()> {
                 actor.queries.len() - 1
             }
         };
-        crate::dungeon_credit::idx(j)?
+        crate::bfevfl::idx16(j)?
     };
-    let at: u16 = crate::dungeon_credit::idx(f.events.len())?;
+    let at: u16 = crate::bfevfl::idx16(f.events.len())?;
     f.events.push(Event {
         name: "OOTRRBridgeStep".to_string(),
         kind: Kind::Switch {
             actor: a,
             query: q,
-            cases: vec![Case { val: 1, ev: crate::dungeon_credit::idx(i)? }],
+            cases: vec![Case { val: 1, ev: crate::bfevfl::idx16(i)? }],
             params: Some(Cont { items: vec![("GameDataName".to_string(), Val::Str(READY_EXP.to_string()))] }),
         },
     });
@@ -297,7 +297,17 @@ mod tests {
             assert!(o[i].is_some(), "{f} not written with the bridge open");
             assert!(o[i] == z[i], "{f} differs between open and zero dungeon rewards");
         }
-        assert!(v[0].is_none(), "the bridge module is written with the vanilla bridge");
+        assert!(v[0] == o[0], "the bridge module differs between the vanilla and the open bridge");
+        assert!(v[1].is_some() && v[1] != o[1], "the flag list of the vanilla bridge is the open bridge's");
+        let mut rf: Romfs = Romfs::open(&root).unwrap();
+        let mut same = |z: &Option<Vec<u8>>, e: Edit| -> bool {
+            let mut y: crate::byml::Byml = crate::byml::Byml::parse(&rf.zs.decompress(z.as_ref().unwrap()).unwrap()).unwrap();
+            !crate::start_defaults::apply_one(&mut y, &e).unwrap()
+        };
+        assert!(same(&v[1], crate::boss_kills::bridge()), "the vanilla bridge formula is not the two boss kills");
+        assert!(!same(&o[1], crate::boss_kills::bridge()));
+        assert!(same(&o[1], exp(Goal::Rewards(0))), "the open bridge formula is not zero rewards");
+        assert!(!same(&v[1], exp(Goal::Rewards(0))));
         let a: Ainb = Ainb::parse(o[0].as_ref().unwrap()).unwrap();
         let reads: Vec<usize> = a.find_els(READ_EXP);
         assert_eq!(reads.iter().filter(|&&i| a.in_str(i, EXP_IN) == Some(BRIDGE_EXP)).count(), 1);

@@ -2060,7 +2060,7 @@ function swEnsureShell() {
   const catBreakdown = swEl("div", { id: "sw-cat-breakdown", className: "sw-catbar" });
   const topbar = swEl("div", { id: "sw-topbar", className: "sw-topbar" },
     swEl("div", { className: "sw-toprow" },
-      swEl("span", { className: "sw-title", textContent: "UI Manager" }),
+      swEl("span", { className: "sw-title", textContent: "Score Manager" }),
       srcWrap,
       pathEl,
       countsPill,

@@ -1,9 +1,10 @@
+use crate::bfevfl::idx16;
 use std::collections::{BTreeMap as BM, BTreeSet as BS, HashSet as HS};
 
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Bf, Case, Cont, Entry, Flow, Kind as Ev, Val};
 use crate::byml::{Byml, Node};
-use crate::dungeon_credit::{action_slot, add_int, flag, idx, push, set_bool, sound, DROP, HOLDER, SET};
+use crate::dungeon_credit::{action_slot, add_int, flag, push, set_bool, sound, DROP, HOLDER, SET};
 use crate::dungeon_grant::{merge, OURS, ROOT_ENTRY};
 use crate::dungeon_text::NAMES;
 use crate::error::{Error as E, Res};
@@ -372,7 +373,7 @@ fn query_slot(f: &mut Flow, actor: u16) -> Res<u16> {
             a.queries.len() - 1
         }
     };
-    idx(j)
+    idx16(j)
 }
 
 pub const ADD: &str = "EventTriggerAddOrSubGameDataInt";
@@ -392,7 +393,7 @@ pub fn credit(f: &mut Flow, r: &Room) -> Res<()> {
     let pad: u16 = f.entries.iter().find(|e| e.name == ROOT_ENTRY).map(|e| e.pad).ok_or(E::Format("silver: the chest flow has no Success_ entry"))?;
     let (a, set): (u16, u16) = action_slot(f, HOLDER, SET)?;
     let q: u16 = query_slot(f, a)?;
-    let base: u16 = idx(f.events.len())?;
+    let base: u16 = idx16(f.events.len())?;
     let give: u16 = base;
     let first: u16 = base + 1;
     let solved: u16 = first + 2 * r.spare.len() as u16;
@@ -431,10 +432,7 @@ fn flow_file(raw: &[u8], used: &BS<&'static str>) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     let f: &mut Flow = b.flows.first_mut().ok_or(E::Format("silver: the flow file has no flow"))?;
     edit_flow(f, used)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(E::Format("silver: the written flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 

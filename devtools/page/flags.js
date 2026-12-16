@@ -19,7 +19,7 @@
   };
 
   function syncHash(push) {
-    if (window.DevTools && window.DevTools.currentTab() === "flags") window.DevTools.syncHash(!!push);
+    if (window.DevTools && window.DevTools.currentTab() === "romfs" && window.DevTools.currentSub && window.DevTools.currentSub() === "flags") window.DevTools.syncHash(!!push);
   }
 
   function getHashParams() {

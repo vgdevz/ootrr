@@ -29,7 +29,9 @@
         "locations": {
             "Water Temple Near Boss Pot 1": "True",
             "Water Temple Near Boss Pot 2": "True",
-            "Fairy Pot": "has_bottle"
+            "Fairy Pot": "has_bottle",
+            "Water Temple Near Boss Pot 3": "True",
+            "Water Temple Near Boss Pot 4": "True"
         },
         "exits": {
             "Morpha Boss Room": "Boss_Key_Water_Temple"
@@ -52,9 +54,11 @@
         "dungeon": "Water Temple",
         "locations": {
             # Arrows shot through the lit candle light the two braziers.
-            "Water Temple Torches Chest": "Bow or can_use(Dins_Fire)",
+            "Water Temple East Basement Torches Chest": "Bow or can_use(Dins_Fire)",
             "Water Temple L1 Torch Pot 1": "True",
-            "Water Temple L1 Torch Pot 2": "True"
+            "Water Temple L1 Torch Pot 2": "True",
+            "Water Temple Before Torch Room Pot 1": "True",
+            "Water Temple Before Torch Room Pot 2": "True"
         },
         "exits": {
             # Bomb the rocks of the south room, then sink and hookshot along the channel.
@@ -69,14 +73,16 @@
         "region_name": "Water Temple South Basement",
         "dungeon": "Water Temple",
         "locations": {
-            "Water Temple Compass Chest": "True",
+            "Water Temple Basement South Big Chest": "can_use(Hookshot)",
             "Water Temple Behind Gate Pot 1": "True",
             "Water Temple Behind Gate Pot 2": "True",
             "Water Temple Behind Gate Pot 3": "True",
             "Water Temple Behind Gate Pot 4": "True",
             "Water Temple Near Compass Pot 1": "True",
             "Water Temple Near Compass Pot 2": "True",
-            "Water Temple Near Compass Pot 3": "True"
+            "Water Temple Near Compass Pot 3": "True",
+            "Water Temple Basement South Behind Chest Pot 1": "True",
+            "Water Temple Basement South Behind Chest Pot 2": "True"
         }
     },
     {
@@ -84,7 +90,7 @@
         "dungeon": "Water Temple",
         "locations": {
             # At the top of the pillar shaft, with the water at 1F.
-            "Water Temple GS Central Pillar": "can_use(Longshot)"
+            "Water Temple GS Ceiling Central Structure": "can_use(Longshot)"
         },
         "exits": {
             # Zelda's Lullaby inside the pillar raises the water to 2F; a hole in the pillar
@@ -97,11 +103,13 @@
         "region_name": "Water Temple Central Pillar Basement",
         "dungeon": "Water Temple",
         "locations": {
-            "Water Temple Central Pillar Chest": "can_use(Hookshot)",
+            "Water Temple Central Structure Basement Chest": "can_use(Hookshot)",
             # Behind a gate that a green switch opens.
-            "Water Temple GS Behind Gate": "can_use(Hookshot)",
-            "Water Temple Main Room L2 Pot 1": "True",
-            "Water Temple Main Room L2 Pot 2": "True"
+            "Water Temple GS Central Structure Basement": "can_use(Hookshot)",
+            "Water Temple Main Room L2 Pot 1": "can_use(Iron_Boots) and can_use(Zora_Tunic) and can_play(Zeldas_Lullaby)",
+            "Water Temple Main Room L2 Pot 2": "can_use(Iron_Boots) and can_use(Zora_Tunic) and can_play(Zeldas_Lullaby)",
+            "Water Temple Central Structure Basement Pot 1": "can_use(Iron_Boots) and can_use(Zora_Tunic) and can_play(Zeldas_Lullaby)",
+            "Water Temple Central Structure Basement Pot 2": "can_use(Iron_Boots) and can_use(Zora_Tunic) and can_play(Zeldas_Lullaby)"
         }
     },
     {
@@ -127,16 +135,16 @@
         "locations": {
             # The remake's skulltula behind the first cracked wall takes the N64 falling
             # platform name; the falling platform room has none.
-            "Water Temple GS Falling Platform Room": "armed_any",
+            "Water Temple GS Above Torches Room Bombable Wall": "armed_any",
             # A second cracked wall and a crystal switch further east.
-            "Water Temple Compass Room Chest": "True"
+            "Water Temple East Second Floor Bombable Wall Room Chest": "True"
         }
     },
     {
         "region_name": "Water Temple Central Bow Target",
         "dungeon": "Water Temple",
         "locations": {
-            "Water Temple Central Bow Target Chest": "True",
+            "Water Temple North Eye Switch Chest": "can_use(Longshot) and can_use(Iron_Boots)",
             "Water Temple Central Bow Target Pot 1": "True",
             "Water Temple Central Bow Target Pot 2": "True"
         }
@@ -165,7 +173,11 @@
         "locations": {
             "Water Temple Longshot Chest": "True",
             "Water Temple Like Like Pot 1": "True",
-            "Water Temple Like Like Pot 2": "True"
+            "Water Temple Like Like Pot 2": "True",
+            "Water Temple Before Dark Link Room Pot 1": "True",
+            "Water Temple Before Dark Link Room Pot 2": "True",
+            "Water Temple Before Dark Link Room Pot 3": "True",
+            "Water Temple Before Dark Link Room Pot 4": "True"
         },
         "exits": {
             # The Longshot pulls Link through the bars; there is no Song of Time block.
@@ -179,8 +191,9 @@
             "Water Temple River Pot 1": "True",
             "Water Temple River Pot 2": "True",
             # On a rock wall, taken with the Longshot.
-            "Water Temple GS River": "armed_any",
-            "Fairy Pot": "has_bottle"
+            "Water Temple GS On Wall Basements River": "armed_any",
+            "Fairy Pot": "has_bottle",
+            "Water Temple Basements River Pot 3": "True"
         },
         "exits": {
             "Water Temple Dragon Statue": "Bow"
@@ -200,7 +213,7 @@
             "Water Temple North Basement Block Puzzle Pot 1": "True",
             "Water Temple North Basement Block Puzzle Pot 2": "True",
             # In the passage beside the Boss Key chest.
-            "Water Temple GS Near Boss Key Chest": "armed_any"
+            "Water Temple GS High Outside Boss Key Chest Room": "can_use(Hookshot)"
         },
         "exits": {
             # A cracked wall, then a block to push.

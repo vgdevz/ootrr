@@ -1,32 +1,35 @@
-use std::fs;
 use std::path::PathBuf as PB;
 
+use crate::custom_enemies::readback as rb;
 use crate::ainb::build::{Spec, QUERY};
-use crate::ainb::{audit, Ainb, Plug};
+use crate::ainb::{Ainb, Plug};
 use crate::byml::{Byml, Node};
+pub use crate::custom_enemies::pack::{actor_file, pack_of, table_file};
+use crate::custom_enemies::pack::{self, current, work};
 use crate::cow_clone::rows::heap;
 use crate::difficulty::ambush::{actor, euler, fresh};
 use crate::difficulty::hook::{flag, switch};
 use crate::error::{Error as E, Res};
 use crate::flow_locations::dict_id;
 use crate::modpack::Pack;
-use crate::pickup_pack::rows::{self, ACTOR_INFO, GAME_ACTOR_INFO, HEAP, ROW_ID};
+use crate::pickup_pack::rows::{ACTOR_INFO, GAME_ACTOR_INFO};
 use crate::pickup_pack::sizes::{file_size, pack_size};
 use crate::pickup_pack::tag::{Table, TAG};
 use crate::pickup_pack::PACK_DICT;
 use crate::romfs::Romfs;
 use crate::rsizetable::{self, Rst};
 use crate::sarc::{self, Entry};
-use crate::staging::{Out, BANC_DICT, MARGIN};
+use crate::staging::{Out, MARGIN};
 use crate::zs;
 
 pub const BASE: &str = "Enemy_LikeLike";
 pub const CLASS: &str = "Enemy_C_LikeLikeStorage";
 pub const SEED: &str = "ootrr mega like likes";
 pub const SHIELDS: [&str; 3] = ["Weapon_Shield_Mirror", "Weapon_Shield_Hylian", "Weapon_Shield_Deku"];
+pub const NEVER: f32 = 1.0e9;
 pub const LIFE_TIMES: i32 = 3;
 pub const GRIP_TIMES: f32 = 1.5;
-pub const SIZE: f32 = 1.6;
+pub const SIZE: f32 = 1.8;
 pub const ATTACK: i32 = 0;
 pub const GRAB_DAMAGE: i32 = 0;
 pub const ATTACK_BASE: &str = "GameBalance/AttackParam/Enemy_LikeLike.game__gamebalance__AttackParam.bgyml";
@@ -48,7 +51,7 @@ pub const IDLE: &str = "ExecuteGenericDummyAction";
 pub const SEQUENCE: u16 = 2;
 pub const BY_NUMBER: u16 = 1;
 pub const STATE: u16 = 500;
-pub const NOTE: &str = "Mega Like Likes: three bigger and tougher Like Likes (a copy of the Like Like under its own actor name that does not use the game's own shield steal, three times the life, a longer grip, and 1.6 times the size) wait in the Deku Tree meadow of Kokiri Forest, as a child and as an adult. When one swallows you it takes one of your shields, any of them, the Mirror Shield first, then the Hylian Shield, then the Deku Shield: the shield leaves the pouch and your hand. Nothing is written down: the missing shield is the record, read from the game's own flags (a shield you have owned and now have none of). When any mega Like Like dies it hands back one such shield, the Mirror Shield first. The Mirror Shield goes straight back into the pouch, with the Farore's Wind sparkle rings and orb around the Like Like as the sign. A swallow deals no damage. Experimental.";
+pub const NOTE: &str = "Mega Like Likes: three bigger and tougher Like Likes (a copy of the Like Like under its own actor name that does not use the game's own shield steal, three times the life, a longer grip, and nearly twice the size) wait in the Deku Tree meadow of Kokiri Forest, as a child and as an adult. When one swallows you it takes one of your shields, any of them, the Mirror Shield first, then the Hylian Shield, then the Deku Shield: the shield leaves the pouch and your hand. Nothing is written down: the missing shield is the record, read from the game's own flags (a shield you have owned and now have none of). When any mega Like Like dies it hands back one such shield, the Mirror Shield first. The Mirror Shield goes straight back into the pouch, with the Farore's Wind sparkle rings and orb around the Like Like as the sign. A swallow deals no damage.";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spot {
@@ -81,18 +84,6 @@ pub fn maps() -> Vec<&'static str> {
     m
 }
 
-pub fn pack_of(name: &str) -> String {
-    format!("Pack/Actor/{name}.pack.zs")
-}
-
-pub fn actor_file(name: &str) -> String {
-    format!("Actor/{name}.engine__actor__ActorParam.bgyml")
-}
-
-pub fn table_file(name: &str) -> String {
-    format!("GameParameter/GameParameterTable/{name}.engine__actor__GameParameterTable.bgyml")
-}
-
 pub fn life_ref(name: &str) -> String {
     format!("Component/LifeParam/{name}.game__component__LifeParam.bgyml")
 }
@@ -109,15 +100,12 @@ pub fn attack_file(name: &str) -> String {
     format!("GameBalance/AttackParam/{name}.game__gamebalance__AttackParam.bgyml")
 }
 
-pub fn own() -> [String; 6] {
-    [actor_file(CLASS), table_file(CLASS), life_ref(CLASS), life_file(CLASS), grip_file(CLASS), attack_file(CLASS)]
+pub fn model_file(name: &str) -> String {
+    format!("Component/ModelInfo/{name}.engine__component__ModelInfo.bgyml")
 }
 
-fn work(p: &str) -> String {
-    match p.strip_suffix(".bgyml") {
-        Some(s) => format!("Work/{s}.gyml"),
-        None => format!("Work/{p}"),
-    }
+pub fn own() -> [String; 7] {
+    [actor_file(CLASS), table_file(CLASS), life_ref(CLASS), life_file(CLASS), grip_file(CLASS), attack_file(CLASS), model_file(CLASS)]
 }
 
 fn get<'a>(es: &'a [Entry], p: &str) -> Res<&'a Entry> {
@@ -141,10 +129,20 @@ pub fn actor_param(base: &[u8]) -> Res<Vec<u8>> {
     let c: &mut Node = comps(&mut y)?;
     expect(c, "GameParameterTableRef", &format!("?{}", table_file(BASE)))?;
     expect(c, "LifeRef", &format!("?{}", life_ref(BASE)))?;
+    expect(c, "ModelInfoRef", &format!("?{}", model_file(BASE)))?;
     let mut inner: Node = Node::Map(Vec::new());
     inner.set("GameParameterTableRef", Node::Str(format!("?{}", table_file(CLASS))));
     inner.set("LifeRef", Node::Str(format!("?{}", life_ref(CLASS))));
+    inner.set("ModelInfoRef", Node::Str(format!("?{}", model_file(CLASS))));
     y.root = Node::Map(vec![("$parent".to_string(), Node::Str(work(&actor_file(BASE)))), ("Components".to_string(), inner)]);
+    y.write()
+}
+
+pub fn model_info(base: &[u8]) -> Res<Vec<u8>> {
+    let mut y: Byml = Byml::parse(base)?;
+    if !y.root.set("DebugModelScale", Node::Map(vec![("X".to_string(), Node::F32(SIZE)), ("Y".to_string(), Node::F32(SIZE)), ("Z".to_string(), Node::F32(SIZE))])) {
+        return Err(E::Format("mega like likes: the Like Like model info has no map root, the game files differ"));
+    }
     y.write()
 }
 
@@ -171,7 +169,8 @@ pub fn life(base: &[u8]) -> Res<Vec<u8>> {
         Some(Node::I32(v)) => *v,
         _ => return Err(E::Format("mega like likes: the Like Like life file has no MaxLife, the game files differ")),
     };
-    y.root.set("MaxLife", Node::I32(v.saturating_mul(LIFE_TIMES)));
+    let n: i32 = if v <= 1 { v } else { v.saturating_mul(LIFE_TIMES).min(99) };
+    y.root.set("MaxLife", Node::I32(n));
     y.write()
 }
 
@@ -326,16 +325,8 @@ pub fn give(a: &mut Ainb, tag: &str) -> Res<usize> {
 }
 
 fn finish(a: Ainb, what: &str) -> Res<Vec<u8>> {
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("mega like likes: {what}: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins || back.outs != a.outs || back.qids != a.qids {
-        return Err(E::Msg(format!("mega like likes: {what}: the written graph does not read back")));
-    }
-    Ok(out)
+    rb::sound(&a, format_args!("mega like likes: {what}: "), "; ")?;
+    rb::graph(&a, rb::Keep::Links, E::Msg(format!("mega like likes: {what}: the written graph does not read back")))
 }
 
 pub fn eaten(raw: &[u8]) -> Res<Vec<u8>> {
@@ -373,6 +364,17 @@ fn has_predation(a: &Ainb, from: usize) -> bool {
     false
 }
 
+pub fn no_backup(a: &mut Ainb) -> Res<usize> {
+    let mut n: usize = 0;
+    for i in 0..a.els.len() {
+        if a.el_type(i) == 0 && a.el_name(i) == crate::difficulty::backup::TIMER && a.prop_f32(i, "CountFrames") == Some(crate::difficulty::backup::FRAMES) && a.prop_f32(i, "RandomAddCountFrames") == Some(crate::difficulty::backup::RANDOM_FRAMES) {
+            a.set_prop_f32(i, "CountFrames", NEVER)?;
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
 pub fn quiet(raw: &[u8]) -> Res<Vec<u8>> {
     let mut a: Ainb = Ainb::parse(raw)?;
     let nodes: Vec<usize> = a.find_els(RIDER);
@@ -387,6 +389,7 @@ pub fn quiet(raw: &[u8]) -> Res<Vec<u8>> {
     }
     a.params[root].remove_plug(2, at + 1)?;
     a.params[root].remove_plug(2, at)?;
+    no_backup(&mut a)?;
     finish(a, "the utility graph")
 }
 
@@ -434,48 +437,22 @@ pub fn build(base: &[Entry]) -> Res<(Vec<Entry>, Vec<(String, usize, usize)>)> {
     out.push(Entry { name: life_file(CLASS), data: life(&get(base, &life_file(BASE))?.data)? });
     out.push(Entry { name: grip_file(CLASS), data: grip(&get(base, &grip_file(BASE))?.data)? });
     out.push(Entry { name: attack_file(CLASS), data: attack(&get(base, ATTACK_BASE)?.data)? });
+    out.push(Entry { name: model_file(CLASS), data: model_info(&get(base, &model_file(BASE))?.data)? });
     Ok((out, grown))
 }
 
 pub fn rows(info: &mut Byml, game: &mut Byml, base_len: usize, len: usize) -> Res<usize> {
-    let mut a: Node = rows::need(info, BASE, ACTOR_INFO)?.clone();
-    let h: i32 = heap(rows::own_heap(info, BASE)?, base_len, len)?.checked_add(HEAP_EXTRA).ok_or(E::Format("mega like likes: the heap size does not fit"))?;
-    let v: Node = match a.get(HEAP) {
-        Some(Node::U32(_)) => Node::U32(h.max(0) as u32),
-        _ => Node::I32(h),
-    };
-    a.set(HEAP, v);
-    a.set(ROW_ID, Node::Str(CLASS.to_string()));
-    let mut g: Node = rows::need(game, BASE, GAME_ACTOR_INFO)?.clone();
-    g.set(ROW_ID, Node::Str(CLASS.to_string()));
-    if rows::find(info, CLASS).is_some() || rows::find(game, CLASS).is_some() {
-        return Err(E::Msg(format!("mega like likes: the actor tables already hold {CLASS}")));
-    }
-    let i: usize = rows::insert(info, a)?;
-    let j: usize = rows::insert(game, g)?;
-    if i != j {
-        return Err(E::Msg(format!("mega like likes: {CLASS} sits at {i} in the actor table and at {j} in the game actor table")));
-    }
-    Ok(i)
+    pack::rows_by("mega like likes", info, game, BASE, CLASS, |own| heap(own, base_len, len)?.checked_add(HEAP_EXTRA).ok_or(E::Format("mega like likes: the heap size does not fit")), &[])
 }
 
 pub fn tags(t: &mut Table) -> Res<()> {
-    let own: Vec<String> = t.tags_of(BASE);
-    if own.is_empty() {
-        return Err(E::Msg(format!("mega like likes: {BASE} has no tag row, the game files differ")));
-    }
-    if t.find(CLASS).is_some() {
-        return Err(E::Msg(format!("mega like likes: the tag table already holds {CLASS}")));
-    }
-    t.insert(CLASS, &own)?;
-    Ok(())
+    pack::tags_as("mega like likes", t, BASE, CLASS)
 }
 
 pub fn place(y: &mut Byml, s: &Spot, raws: &[&[u8]]) -> Res<u64> {
     let id: u64 = fresh(raws, &format!("{SEED} {} {}", s.map, s.name));
     let mut m: Node = actor(CLASS, id, s.at, euler(0.0, s.turn));
     m.set("Dynamic", Node::Map(vec![("Drop__DropTable".to_string(), Node::Str("None".to_string()))]));
-    m.set("Scale", crate::difficulty::ambush::floats([SIZE; 3]));
     let acts: &mut Vec<Node> = y.root.get_mut("Actors").and_then(|a| a.as_arr_mut()).ok_or(E::Format("mega like likes: the map has no actor list"))?;
     acts.push(m);
     Ok(id)
@@ -489,27 +466,12 @@ pub struct Made {
     pub lines: Vec<String>,
 }
 
-fn current(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, p: &str) -> Res<(Vec<u8>, u32)> {
-    let z: Vec<u8> = match have(p) {
-        Some(z) => z,
-        None => rf.read(p)?,
-    };
-    let id: u32 = match dict_id(&z) {
-        Some(i) => i,
-        None => rf.read_opt(p)?.and_then(|b| dict_id(&b)).unwrap_or(BANC_DICT),
-    };
-    Ok((rf.zs.decompress(&z)?, id))
-}
-
 pub fn stage(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst) -> Res<Made> {
     let mut m: Made = Made::default();
     if rf.has(&pack_of(CLASS))? {
         return Err(E::Msg(format!("mega like likes: the game already ships {CLASS}")));
     }
-    let bz: Vec<u8> = match have(&pack_of(BASE)) {
-        Some(z) => z,
-        None => rf.read(&pack_of(BASE))?,
-    };
+    let bz: Vec<u8> = pack::read_z(rf, have, &pack_of(BASE))?;
     let braw: Vec<u8> = rf.zs.decompress(&bz)?;
     let base: Vec<Entry> = sarc::parse(&braw)?;
     let pid: u32 = dict_id(&bz).unwrap_or(PACK_DICT);
@@ -518,7 +480,13 @@ pub fn stage(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst) 
     let near: Vec<(String, usize)> = base.iter().map(|e| (e.name.clone(), e.data.len())).collect();
     for p in own() {
         let len: usize = get(&es, &p)?.data.len();
-        m.sizes.push((p.clone(), file_size(rst, &near, &p, len)?));
+        let learned: u32 = file_size(rst, &near, &p, len)?;
+        let sz: u32 = if p == actor_file(CLASS) {
+            learned.max(rst.get(&actor_file(BASE)).map_or(0, |s| s.saturating_add(rsizetable::align(len as u64) as u32)))
+        } else {
+            learned
+        };
+        m.sizes.push((p, sz));
     }
     m.sizes.push((pack_of(CLASS), pack_size(raw.len())?));
     m.grown = grown;
@@ -550,7 +518,7 @@ pub fn stage(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst) 
         }
         let mout: Vec<u8> = y.write()?;
         m.outs.push(Out { path: file.clone(), z: zs::compress_raw(&mout, Some(mid))?, old: mraw.len(), new: mout.len() });
-        m.lines.push(format!("{file}: {n} {CLASS} placed, scale {SIZE}"));
+        m.lines.push(format!("{file}: {n} {CLASS} placed"));
     }
     m.lines.push(format!("{CLASS}: new actor class, pack {} bytes with {} files ({} of its own, three graphs changed)", raw.len(), es.len(), own().len()));
     Ok(m)
@@ -579,8 +547,7 @@ pub fn write(rf: &mut Romfs, pk: &Pack, rst: &mut Option<Rst>) -> Res<(usize, Ve
         *rst = Some(rsizetable::load(rf)?);
     }
     let t: &mut Rst = rst.as_mut().ok_or(E::Format("mega like likes: no size table"))?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    let m: Made = stage(rf, &have, t)?;
+    let m: Made = crate::staging::with_staged(&root, |have| stage(rf, have, t))?;
     for o in &m.outs {
         pk.write_romfs(&o.path, &o.z)?;
     }
@@ -591,6 +558,7 @@ pub fn write(rf: &mut Romfs, pk: &Pack, rst: &mut Option<Rst>) -> Res<(usize, Ve
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ainb::audit;
 
     fn root() -> Option<PB> {
         let p: PB = ootrr_game::test_romfs::path();
@@ -603,13 +571,21 @@ mod tests {
     }
 
     #[test]
-    fn the_clone_adds_six_files_and_changes_three_graphs() {
+    fn the_clone_adds_seven_files_and_changes_three_graphs() {
         let Some(b) = base() else { return };
         let (es, grown): (Vec<Entry>, Vec<(String, usize, usize)>) = build(&b).unwrap();
-        assert_eq!(es.len(), b.len() + 6);
+        assert_eq!(own().len(), 7);
+        assert_eq!(es.len(), b.len() + 7);
         assert_eq!(grown.len(), 3);
         for p in own() {
             assert!(sarc::get(&es, &p).is_some(), "{p}");
+        }
+        let ap: Byml = Byml::parse(&sarc::get(&es, &actor_file(CLASS)).unwrap().data).unwrap();
+        assert_eq!(ap.root.get("Components").and_then(|c| c.get("ModelInfoRef")).and_then(|v| v.as_str()), Some(format!("?{}", model_file(CLASS)).as_str()));
+        let mi: Byml = Byml::parse(&sarc::get(&es, &model_file(CLASS)).unwrap().data).unwrap();
+        let sc: &Node = mi.root.get("DebugModelScale").unwrap();
+        for k in ["X", "Y", "Z"] {
+            assert_eq!(sc.get(k), Some(&Node::F32(SIZE)), "{k}");
         }
         let y: Byml = Byml::parse(&sarc::get(&es, &life_file(CLASS)).unwrap().data).unwrap();
         let v: Byml = Byml::parse(&sarc::get(&b, &life_file(BASE)).unwrap().data).unwrap();
@@ -623,6 +599,7 @@ mod tests {
         let g: Byml = Byml::parse(&sarc::get(&es, &grip_file(CLASS)).unwrap().data).unwrap();
         assert_eq!(g.root.get(crate::difficulty::hurt::GRAB_KEY), Some(&Node::I32(GRAB_DAMAGE)));
         assert_eq!(crate::difficulty::hurt::grab(&sarc::get(&es, &grip_file(CLASS)).unwrap().data, crate::difficulty::hurt::Hurt::OneHit).unwrap(), None);
+        assert_eq!(crate::difficulty::hurt::grab_scaled(&sarc::get(&es, &grip_file(CLASS)).unwrap().data, crate::difficulty::hurt::Hurt::OneHit, 300).unwrap(), None);
         let plain_grip: Byml = Byml::parse(&sarc::get(&es, &grip_file(BASE)).unwrap().data).unwrap();
         assert_eq!(plain_grip.root.get(crate::difficulty::hurt::GRAB_KEY), None);
         let plain: Byml = Byml::parse(&sarc::get(&es, ATTACK_BASE).unwrap().data).unwrap();
@@ -630,6 +607,44 @@ mod tests {
         assert_eq!(crate::difficulty::stats::attack(&sarc::get(&es, &attack_file(CLASS)).unwrap().data, 1000).unwrap(), None);
         let t: Byml = Byml::parse(&sarc::get(&es, &table_file(CLASS)).unwrap().data).unwrap();
         assert_eq!(t.root.get("Components").and_then(|c| c.get("RestraintParam")).and_then(|v| v.as_str()), Some(format!("?{}", grip_file(CLASS)).as_str()));
+    }
+
+    #[test]
+    fn life_scales_by_three_clamps_to_ninety_nine_and_keeps_one() {
+        let make = |n: i32| -> Vec<u8> { Byml { root: Node::Map(vec![("MaxLife".to_string(), Node::I32(n))]), version: 7, big: false }.write().unwrap() };
+        let read = |b: &[u8]| -> Option<Node> { Byml::parse(b).unwrap().root.get("MaxLife").cloned() };
+        for (was, want) in [(12, 36), (60, 99), (1, 1)] {
+            assert_eq!(read(&life(&make(was)).unwrap()), Some(Node::I32(want)), "{was}");
+        }
+    }
+
+    #[test]
+    fn no_backup_pushes_backup_timer_past_any_fight() {
+        let Some(b) = base() else { return };
+        let old: Vec<u8> = sarc::get(&b, UTILITY_GRAPH).unwrap().data.clone();
+        let mut a: Ainb = Ainb::parse(&old).unwrap();
+        assert_eq!(no_backup(&mut a).unwrap(), 0);
+        let patched: Vec<u8> = crate::difficulty::hook::patch_graph(&old, &crate::difficulty::backup::HOOK).unwrap().unwrap();
+        let out: Vec<u8> = quiet(&patched).unwrap();
+        let got: Ainb = Ainb::parse(&out).unwrap();
+        let timers: Vec<f32> = got.find_els(crate::difficulty::backup::TIMER).iter().filter_map(|&i| got.prop_f32(i, "CountFrames")).collect();
+        assert_eq!(timers, vec![NEVER]);
+        assert!(audit(&got).is_empty());
+    }
+
+    #[test]
+    fn staging_covers_the_parent_actor_size_and_the_note_drops_experimental() {
+        assert!(NOTE.contains("nearly twice the size") && !NOTE.contains("Experimental"));
+        let Some(r) = root() else { return };
+        let mut rf: Romfs = Romfs::open(&r).unwrap();
+        let rst: Rst = rsizetable::load(&mut rf).unwrap();
+        let none = |_p: &str| -> Option<Vec<u8>> { None };
+        let m: Made = stage(&mut rf, &none, &rst).unwrap();
+        let pk: Vec<Entry> = sarc::parse(&rf.zs.decompress(&m.outs[0].z).unwrap()).unwrap();
+        let len: usize = sarc::get(&pk, &actor_file(CLASS)).unwrap().data.len();
+        let floor: u32 = rst.get(&actor_file(BASE)).unwrap().saturating_add(rsizetable::align(len as u64) as u32);
+        let got: u32 = m.sizes.iter().find(|(p, _)| *p == actor_file(CLASS)).unwrap().1;
+        assert!(got >= floor, "{got} < {floor}");
     }
 
     #[test]
@@ -668,13 +683,13 @@ mod tests {
     }
 
     #[test]
-    fn a_spot_adds_one_scaled_actor() {
+    fn a_spot_adds_one_actor_without_scale() {
         let mut y: Byml = Byml { root: Node::Map(vec![("Actors".to_string(), Node::Arr(vec![]))]), version: 7, big: false };
         place(&mut y, &SPOTS[0], &[]).unwrap();
         let acts: &[Node] = y.root.get("Actors").unwrap().as_arr().unwrap();
         assert_eq!(acts.len(), 1);
         assert_eq!(acts[0].get("Gyaml").and_then(|v| v.as_str()), Some(CLASS));
-        assert!(acts[0].get("Scale").is_some());
+        assert_eq!(acts[0].get("Scale"), None);
     }
 
     #[test]

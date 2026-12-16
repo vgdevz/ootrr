@@ -17,8 +17,8 @@
 //! row in RSDB/GameAnalyzedEventInfo lists the file, and even with the row edited a get-item
 //! call spliced into Saria's bridge event hung the game (2026-11-15, twice).
 
-use std::fs;
 
+use crate::bfevfl::idx;
 use crate::bfevfl::{Bf, Cont, Event, Flow, Kind, Val};
 use crate::error::{Error, Res};
 use crate::qol::{edit_zs, Have};
@@ -105,13 +105,6 @@ fn flag(v: bool) -> Val {
 
 fn item(k: &str, v: Val) -> (String, Val) {
     (k.to_string(), v)
-}
-
-fn idx(n: usize) -> Res<u16> {
-    if n >= NONE as usize {
-        return Err(Error::Format("story skip: too many events in the flow"));
-    }
-    Ok(n as u16)
 }
 
 fn find(f: &Flow, name: &str) -> Res<usize> {
@@ -204,10 +197,7 @@ fn flow_mut<'a>(b: &'a mut Bf, name: &str) -> Res<&'a mut Flow> {
 fn rebuild(raw: &[u8], edit: impl FnOnce(&mut Bf) -> Res<()>) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     edit(&mut b)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("story skip: the patched flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 
@@ -866,8 +856,7 @@ pub fn stage_endings(rf: &mut Romfs, have: Have) -> Res<Vec<Out>> {
 
 pub fn worked_endings(rf: &mut Romfs, pk: &crate::modpack::Pack) -> Res<Vec<Out>> {
     let root: std::path::PathBuf = pk.work.join("romfs");
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    stage_endings(rf, &have)
+    crate::staging::with_staged(&root, |have| stage_endings(rf, have))
 }
 
 // ---------------------------------------------------------------- light arrows
@@ -1567,8 +1556,7 @@ pub fn stage_fairy_give(rf: &mut Romfs, late: &mut Vec<Out>, work: &std::path::P
     if late.iter().any(|o| o.path == path) {
         return crate::dungeon_grant::merge(rf, late, &path, |raw| rebuild(raw, |b| patch_fairy_give(b, flow, g)));
     }
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(work.to_path_buf(), |a, s| a.join(s))).ok() };
-    late.push(edit_zs(rf, &have, &path, |raw| rebuild(raw, |b| patch_fairy_give(b, flow, g)))?);
+    late.push(crate::staging::with_staged(work, |have| edit_zs(rf, have, &path, |raw| rebuild(raw, |b| patch_fairy_give(b, flow, g))))?);
     Ok(())
 }
 
@@ -1865,8 +1853,7 @@ pub fn stage_late(rf: &mut Romfs, late: &mut Vec<Out>, work: &std::path::Path, f
     if late.iter().any(|o| o.path == path) {
         return crate::dungeon_grant::merge(rf, late, &path, |raw| rebuild(raw, edit));
     }
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(work.to_path_buf(), |a, s| a.join(s))).ok() };
-    late.push(edit_zs(rf, &have, &path, |raw| rebuild(raw, edit))?);
+    late.push(crate::staging::with_staged(work, |have| edit_zs(rf, have, &path, |raw| rebuild(raw, edit)))?);
     Ok(())
 }
 
@@ -2339,8 +2326,7 @@ pub fn stage_late_file(rf: &mut Romfs, late: &mut Vec<Out>, work: &std::path::Pa
     if late.iter().any(|o| o.path == path) {
         return crate::dungeon_grant::merge(rf, late, path, edit);
     }
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(work.to_path_buf(), |a, s| a.join(s))).ok() };
-    late.push(edit_zs(rf, &have, path, edit)?);
+    late.push(crate::staging::with_staged(work, |have| edit_zs(rf, have, path, edit))?);
     Ok(())
 }
 
@@ -2473,13 +2459,13 @@ pub fn stage(rf: &mut Romfs, have: Have) -> Res<Vec<Out>> {
 
 pub fn worked(rf: &mut Romfs, pk: &crate::modpack::Pack) -> Res<Vec<Out>> {
     let root: std::path::PathBuf = pk.work.join("romfs");
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    stage(rf, &have)
+    crate::staging::with_staged(&root, |have| stage(rf, have))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     fn dump() -> Option<std::path::PathBuf> {
         let p: std::path::PathBuf = ootrr_game::test_romfs::path();
@@ -3228,5 +3214,38 @@ mod tests {
         assert_eq!(text(last, "NextBanc"), Some("SageRoom"));
         assert_eq!(text(last, "BootEventName"), Some("FireTemple_SageOfFire_SageRoom"));
         Bf::parse(&b.write().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_work_file_that_cannot_be_read_fails_the_late_edit_instead_of_starting_from_the_game_file() {
+        let Some(root) = dump() else { return };
+        let mut rf: Romfs = Romfs::open(&root).unwrap();
+        let path: &str = crate::progressive::SETTING_TABLE;
+        let work: std::path::PathBuf = std::env::temp_dir().join(format!("ootrr_story_skip_unreadable_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&work);
+        let at: std::path::PathBuf = path.split('/').fold(work.clone(), |a, s| a.join(s));
+        fs::create_dir_all(at.parent().unwrap()).unwrap();
+        fs::write(&at, crate::zs::compress_raw(b"the earlier edit", None).unwrap()).unwrap();
+        let mut seen: Vec<u8> = Vec::new();
+        let mut late: Vec<Out> = Vec::new();
+        stage_late_file(&mut rf, &mut late, &work, path, |raw| {
+            seen = raw.to_vec();
+            Ok(raw.to_vec())
+        })
+        .unwrap();
+        assert_eq!(seen, b"the earlier edit");
+        fs::remove_file(&at).unwrap();
+        fs::create_dir(&at).unwrap();
+        let mut seen: Vec<u8> = Vec::new();
+        let mut late: Vec<Out> = Vec::new();
+        let r: Res<()> = stage_late_file(&mut rf, &mut late, &work, path, |raw| {
+            seen = raw.to_vec();
+            Ok(raw.to_vec())
+        });
+        let _ = fs::remove_dir_all(&work);
+        let game: usize = rf.read_zs(path).unwrap().len();
+        assert!(r.is_err(), "the work file could not be read and the edit went on from {} bytes (the game's file has {game}), staging {} file", seen.len(), late.len());
+        assert!(late.is_empty());
+        assert!(r.unwrap_err().to_string().contains("EventSetting"));
     }
 }

@@ -125,7 +125,7 @@ pub fn dungeon_pick(d: &Data, item: &str) -> Option<Pick> {
     };
     let name: String = format!("{DUNGEON_PREFIX}{tag}_{dungeon}");
     // Pressed, so its get runs the Dm_SY_Get add that the key sweep follows
-    // (crate::debug_names::key_sweep_after_add). A skulltula kit is always taken by touch.
+    // (crate::dungeon_credit::gets::key_sweep_after_add). A skulltula kit is always taken by touch.
     let mut args: Vec<String> = vec!["--name".to_string(), name.clone(), "--heap".to_string(), "199928".to_string(), "--press".to_string()];
     if soul.is_some() {
         args.extend(["--model-from".to_string(), crate::soul_model::TOKEN.to_string()]);
@@ -275,7 +275,7 @@ pub fn widened(d: &Data, name: &str, item: &str) -> bool {
     if crate::slice::skulls::is_skull(d, name) {
         return !crate::slice::skulls::shared().is_some_and(|t| crate::slice::skulls::pickup(t, d, item).is_some());
     }
-    if d.pots.has(name) {
+    if crate::pot_slice::targets::is_loc(d, name) {
         return crate::pot_slice::pickup::of(item).is_none();
     }
     d.cat.by_name(name).is_some_and(crate::slice::pickups::is_world) && crate::slice::pickups::world_actor(item).is_none()
@@ -477,5 +477,12 @@ mod tests {
                 assert_eq!(placeable(x, "Progressive Wallet", at), judge(x, "Progressive Wallet", at), "{at:?} {:?}", x.family("Progressive Wallet"));
             }
         }
+    }
+
+    #[test]
+    fn an_enemy_check_is_widened_for_non_pickup_items() {
+        let d: Data = d();
+        assert!(widened(&d, "Hyrule Field Enemy 4", "Progressive Hookshot"));
+        assert!(!widened(&d, "Hyrule Field Enemy 4", "Rupees (5)"));
     }
 }

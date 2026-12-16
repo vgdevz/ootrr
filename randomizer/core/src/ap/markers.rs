@@ -64,15 +64,6 @@ pub fn patch(b: &mut Bf, h: Hook, flag: &str) -> Res<u16> {
     Ok(at)
 }
 
-fn targets(k: &Kind) -> Vec<u16> {
-    match k {
-        Kind::Action { next, .. } | Kind::Sub { next, .. } | Kind::Join { next } => vec![*next],
-        Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-        Kind::Fork { join, forks } => forks.iter().copied().chain(std::iter::once(*join)).collect(),
-        Kind::Label { .. } => Vec::new(),
-    }
-}
-
 pub fn reached(f: &Flow, goal: u16) -> bool {
     let mut seen: Vec<bool> = vec![false; f.events.len()];
     let mut q: Vec<u16> = f.entries.iter().map(|e| e.main).collect();
@@ -85,7 +76,7 @@ pub fn reached(f: &Flow, goal: u16) -> bool {
         if i == goal {
             return true;
         }
-        q.extend(targets(&e.kind));
+        q.extend(e.kind.nexts());
     }
     false
 }
@@ -98,10 +89,7 @@ mod tests {
     fn edit_raw(raw: &[u8], h: Hook, flag: &str) -> Res<Vec<u8>> {
         let mut b: Bf = Bf::parse(raw)?;
         patch(&mut b, h, flag)?;
-        let out: Vec<u8> = b.write()?;
-        if Bf::parse(&out)? != b {
-            return Err(Error::Format("markers: the patched flow does not parse back to the edited model"));
-        }
+        let out: Vec<u8> = b.write_checked()?;
         Ok(out)
     }
     use crate::bfevfl::Val;

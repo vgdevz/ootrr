@@ -197,9 +197,8 @@ pub fn write(rf: &mut Romfs, pk: &Pack, rst: &mut Option<Rst>) -> Res<(usize, Ve
         *rst = Some(rsizetable::load(rf)?);
     }
     let t: &mut Rst = rst.as_mut().ok_or(E::Format("cow clone: no size table"))?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
     let refs: Vec<&Cow> = cows.iter().collect();
-    let m: Made = stage(rf, &have, &refs, t, &flows)?;
+    let m: Made = crate::staging::with_staged(&root, |have| stage(rf, have, &refs, t, &flows))?;
     for o in &m.outs {
         pk.write_romfs(&o.path, &o.z)?;
     }

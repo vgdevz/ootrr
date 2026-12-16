@@ -1,10 +1,10 @@
+use crate::bfevfl::idx16;
 use std::collections::{BTreeMap as BM, BTreeSet as BS};
-use std::fs;
 use std::path::Path as P;
 
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Actor, Bf, Cont, Entry, Event, Flow, Kind, Val};
-use crate::dungeon_credit::{action_slot, idx, sound};
+use crate::dungeon_credit::{action_slot, sound};
 use crate::error::{Error, Res};
 use crate::progressive::{BIG_FLOW, NO_BAG, SMALL_FLOW};
 use crate::qol::chest_anim::{entry_events, remap, STARTER};
@@ -118,15 +118,6 @@ fn guard_calls(flows: &[Flow]) -> Res<Vec<(usize, u16)>> {
     Ok(out.into_iter().collect())
 }
 
-fn targets(k: &Kind) -> Vec<u16> {
-    match k {
-        Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => vec![*next],
-        Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-        Kind::Fork { join, forks } => forks.iter().copied().chain([*join]).collect(),
-        Kind::Label { .. } => Vec::new(),
-    }
-}
-
 fn player_act<'a>(f: &'a Flow, k: &Kind) -> Option<&'a str> {
     let Kind::Action { actor, act, .. } = k else {
         return None;
@@ -154,7 +145,7 @@ fn runs(flows: &[Flow], at: usize, start: u16) -> BS<(usize, u16)> {
         if !seen.insert((i, x)) {
             continue;
         }
-        todo.extend(targets(&e.kind).into_iter().map(|t| (i, t)));
+        todo.extend(e.kind.nexts().into_iter().map(|t| (i, t)));
         if let Some((j, n)) = callee(flows, i, &e.kind)
             && let Some(e) = flows[j].entries.iter().find(|e| e.name == n)
         {
@@ -265,7 +256,7 @@ fn first_calls(f: &Flow, e: &Entry) -> Res<BS<u16>> {
                 out.insert(i);
             }
             Kind::Fork { .. } => return Err(Error::Msg(format!("no bag view: {} of {} splits before the chest opens, the game files differ", e.name, f.name))),
-            k => todo.extend(targets(k)),
+            k => todo.extend(k.nexts()),
         }
     }
     Ok(out)
@@ -331,7 +322,7 @@ fn puts_away(flows: &[Flow], at: usize, start: u16, deep: usize) -> bool {
 }
 
 fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
+    let i: u16 = idx16(f.events.len())?;
     f.events.push(Event { name: format!("{EVENT}{i}"), kind });
     Ok(i)
 }
@@ -372,7 +363,7 @@ fn copy(flows: &mut [Flow], at: usize, dirty: &BS<Spot>) -> Res<()> {
     let base: usize = flows[at].events.len();
     let mut m: BM<u16, u16> = BM::new();
     for (k, i) in all.iter().enumerate() {
-        m.insert(*i, idx(base + k)?);
+        m.insert(*i, idx16(base + k)?);
     }
     let mut done: BS<u16> = BS::new();
     for n in &names {
@@ -475,11 +466,11 @@ pub fn apply(flows: &mut [Flow]) -> Res<usize> {
 }
 
 pub fn stage(rf: &mut Romfs, work: &P) -> Res<Vec<Out>> {
-    let staged = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(work.to_path_buf(), |a, s| a.join(s))).ok() };
+    let staged = |p: &str| -> Res<Option<Vec<u8>>> { crate::staging::staged(work, p) };
     let paths: [String; 3] = flow_paths();
     let mut guarded: bool = false;
     for p in &paths {
-        if let Some(z) = staged(p) {
+        if let Some(z) = staged(p)? {
             let b: Bf = Bf::parse(&rf.zs.decompress(&z)?)?;
             guarded |= !guard_calls(&b.flows)?.is_empty();
         }
@@ -490,7 +481,7 @@ pub fn stage(rf: &mut Romfs, work: &P) -> Res<Vec<Out>> {
     let mut files: Vec<(Bf, usize, Option<u32>)> = Vec::new();
     let mut flows: Vec<Flow> = Vec::new();
     for p in &paths {
-        let z: Vec<u8> = match staged(p) {
+        let z: Vec<u8> = match staged(p)? {
             Some(z) => z,
             None => rf.read(p)?,
         };
@@ -506,10 +497,7 @@ pub fn stage(rf: &mut Romfs, work: &P) -> Res<Vec<Out>> {
             continue;
         }
         b.flows[0] = f;
-        let out: Vec<u8> = b.write()?;
-        if Bf::parse(&out)? != b {
-            return Err(Error::Format("no bag view: the written flow does not parse back to the edited model"));
-        }
+        let out: Vec<u8> = b.write_checked()?;
         outs.push(Out { path: p.clone(), old, new: out.len(), z: crate::zs::compress_raw(&out, id)? });
     }
     Ok(outs)
@@ -602,7 +590,7 @@ mod tests {
             let main: u16 = entry_named(&flows[j], &n).unwrap().main;
             now = follow(flows, j, main, Run { mini: inner, ..run }, was, bad);
         }
-        let mut nexts: BS<u16> = targets(&e.kind).into_iter().collect();
+        let mut nexts: BS<u16> = e.kind.nexts().into_iter().collect();
         match &e.kind {
             Kind::Switch { actor, query, cases, params } => {
                 let q: &str = f.actors[usize::from(*actor)].queries[usize::from(*query)].as_str();

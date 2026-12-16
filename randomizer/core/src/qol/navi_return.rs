@@ -6,9 +6,10 @@
 //! sequence only listens for the D-pad while an area hint is registered, so it is rerouted
 //! to listen always.
 
+use crate::bfevfl::idx;
 use crate::ainb::Ainb;
 use crate::bfevfl::{Actor, Bf, Case, Cont, Flow, Kind, Val};
-use crate::bfevfl::flow::{Event, NONE};
+use crate::bfevfl::flow::NONE;
 use crate::error::{Error, Res};
 use crate::msbt::{self, Msbt};
 use crate::qol::{edit_plain, edit_zs, Have};
@@ -174,16 +175,6 @@ pub fn message_id(label: &str) -> String {
     format!("{MSG_ID}:{label}")
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).ok().filter(|&x| x != NONE).ok_or(Error::Format("navi return: too many events in the flow"))
-}
-
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
-    Ok(i)
-}
-
 fn cont(items: Vec<(&str, Val)>) -> Cont {
     Cont { items: items.into_iter().map(|(k, v)| (k.to_string(), v)).collect() }
 }
@@ -250,17 +241,17 @@ struct Slots {
 
 /// The question, the answer switch and the map change, returning the question.
 fn offer(f: &mut Flow, s: &Slots, label: &str, to: (&str, &str), stay: u16) -> Res<u16> {
-    let go: u16 = push(f, Kind::Action { next: NONE, actor: s.warp.0, act: s.warp.1, params: Some(warp(to.0, to.1)) })?;
-    let hide: u16 = push(f, Kind::Action { next: go, actor: s.hide.0, act: s.hide.1, params: None })?;
-    let stop: u16 = push(f, Kind::Action { next: hide, actor: s.stop.0, act: s.stop.1, params: None })?;
-    let leave: u16 = push(f, Kind::Action { next: stop, actor: s.leave.0, act: s.leave.1, params: None })?;
-    let pick: u16 = push(f, Kind::Switch { actor: s.choice.0, query: s.choice.1, cases: two(leave, stay), params: None })?;
-    push(f, Kind::Action { next: pick, actor: s.talk.0, act: s.talk.1, params: Some(talk(label)) })
+    let go: u16 = f.push_as(PREFIX, Kind::Action { next: NONE, actor: s.warp.0, act: s.warp.1, params: Some(warp(to.0, to.1)) })?;
+    let hide: u16 = f.push_as(PREFIX, Kind::Action { next: go, actor: s.hide.0, act: s.hide.1, params: None })?;
+    let stop: u16 = f.push_as(PREFIX, Kind::Action { next: hide, actor: s.stop.0, act: s.stop.1, params: None })?;
+    let leave: u16 = f.push_as(PREFIX, Kind::Action { next: stop, actor: s.leave.0, act: s.leave.1, params: None })?;
+    let pick: u16 = f.push_as(PREFIX, Kind::Switch { actor: s.choice.0, query: s.choice.1, cases: two(leave, stay), params: None })?;
+    f.push_as(PREFIX, Kind::Action { next: pick, actor: s.talk.0, act: s.talk.1, params: Some(talk(label)) })
 }
 
 fn is_map(f: &mut Flow, s: &Slots, map: &str, yes: u16, no: u16) -> Res<u16> {
     let c: Cont = cont(vec![("Index", Val::Int(-1)), ("GameDataName", Val::Str(CURRENT.to_string())), ("Value", Val::Str(map.to_string()))]);
-    push(f, Kind::Switch { actor: s.map.0, query: s.map.1, cases: two(yes, no), params: Some(c) })
+    f.push_as(PREFIX, Kind::Switch { actor: s.map.0, query: s.map.1, cases: two(yes, no), params: Some(c) })
 }
 
 pub fn is_nothing(f: &Flow, i: usize) -> bool {
@@ -302,7 +293,7 @@ pub fn patch_flow_to(b: &mut Bf, mode: Mode, homes: &Homes) -> Res<usize> {
     if mode == Mode::Everywhere {
         let kid: u16 = offer(f, &s, ASK_CHILD, homes.child, stay)?;
         let adult: u16 = offer(f, &s, ASK_ADULT, homes.adult, stay)?;
-        tail = push(f, Kind::Switch { actor: s.child.0, query: s.child.1, cases: two(kid, adult), params: None })?;
+        tail = f.push_as(PREFIX, Kind::Switch { actor: s.child.0, query: s.child.1, cases: two(kid, adult), params: None })?;
         for m in STAY.iter().rev() {
             tail = is_map(f, &s, m, stay, tail)?;
         }
@@ -318,7 +309,7 @@ pub fn patch_flow_to(b: &mut Bf, mode: Mode, homes: &Homes) -> Res<usize> {
         let q: u16 = asked.iter().find(|(b, _)| b == banc).map(|x| x.1).ok_or(Error::Format("navi return: a dungeon lost its question"))?;
         tail = is_map(f, &s, map, q, tail)?;
     }
-    tail = push(f, Kind::Switch { actor: s.timer.0, query: s.timer.1, cases: two(stay, tail), params: None })?;
+    tail = f.push_as(PREFIX, Kind::Switch { actor: s.timer.0, query: s.timer.1, cases: two(stay, tail), params: None })?;
     f.entries[e].main = tail;
     Ok(f.events.len() - before)
 }
@@ -330,10 +321,7 @@ pub fn patch(raw: &[u8], mode: Mode) -> Res<Vec<u8>> {
 pub fn patch_to(raw: &[u8], mode: Mode, homes: &Homes) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     patch_flow_to(&mut b, mode, homes)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(Error::Format("navi return: the written flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 
@@ -525,6 +513,7 @@ pub fn stage_to(rf: &mut Romfs, mode: Mode, homes: &Homes, have: Have) -> Res<Ve
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bfevfl::Event;
     use crate::bfevfl::Actor;
     use crate::bfevfl::flow::Entry;
 

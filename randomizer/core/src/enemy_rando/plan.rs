@@ -2,6 +2,9 @@ use std::collections::{BTreeMap as Tree, BTreeSet as Set, HashMap as Map};
 
 use crate::enemy_rando::data::{self as ed, Age, Data, Kind, Placement, Scope, Source, RANK_MIN};
 use crate::custom_enemies::moblin_spear as rl;
+use crate::enemy_insanity::pick::counts;
+use crate::difficulty::size_data::SizeTable;
+use crate::difficulty::size_place as sp;
 use crate::enemy_rando::write::clings as cl;
 use crate::enemy_rando::swap_mix::{self as mx, Mix, RANKS};
 use crate::enemy_rando::swap_plando::Entry;
@@ -55,6 +58,7 @@ pub struct Plan {
 
 pub struct Fits<'a> {
     pub at: Vec<Vec<&'a Kind>>,
+    pub must: Set<&'a str>,
     pub filtered: bool,
 }
 
@@ -84,6 +88,17 @@ pub fn eligible_kinds<'a>(d: &'a Data, souls: Option<&[String]>) -> Vec<&'a Kind
 }
 
 pub fn fits_of_with<'a>(d: &'a Data, minibosses_anywhere: bool, souls: Option<&[String]>) -> Fits<'a> {
+    fits_of_sized(d, minibosses_anywhere, souls, None)
+}
+
+fn space_fits(k: &Kind, p: &Placement, sizes: Option<&SizeTable>) -> bool {
+    match sizes {
+        None => ed::fit_why(k, p.spot.as_ref(), 1.0).is_ok(),
+        Some(t) => sp::any_fits(k, p.spot.as_ref(), t),
+    }
+}
+
+pub fn fits_of_sized<'a>(d: &'a Data, minibosses_anywhere: bool, souls: Option<&[String]>, sizes: Option<&SizeTable>) -> Fits<'a> {
     let pool: Vec<&Kind> = eligible_kinds(d, souls);
     let watched: Set<&str> = termed(d);
     let mut at: Vec<Vec<&Kind>> = vec![Vec::new(); d.placements.len()];
@@ -93,10 +108,10 @@ pub fn fits_of_with<'a>(d: &'a Data, minibosses_anywhere: bool, souls: Option<&[
         at[i] = pool
             .iter()
             .copied()
-            .filter(|k| (minibosses_anywhere || k.is_miniboss() == spot_mb) && gate_refusal(d, k, p).is_none() && age_fits(k, p, gated) && ed::fit_why(k, p.spot.as_ref(), 1.0).is_ok() && holds(d, k, p) && rails(k, p))
+            .filter(|k| (minibosses_anywhere || k.is_miniboss() == spot_mb) && gate_refusal(d, k, p).is_none() && age_fits(k, p, gated) && space_fits(k, p, sizes) && holds(d, k, p) && rails(k, p))
             .collect();
     }
-    Fits { at, filtered: souls.is_some() }
+    Fits { at, must: Set::new(), filtered: souls.is_some() }
 }
 
 pub fn fits_of_souls<'a>(d: &'a Data, souls: Option<&[String]>) -> Fits<'a> {
@@ -105,6 +120,27 @@ pub fn fits_of_souls<'a>(d: &'a Data, souls: Option<&[String]>) -> Fits<'a> {
 
 pub fn fits_of(d: &Data) -> Fits<'_> {
     fits_of_with(d, true, None)
+}
+
+pub fn fits_for(d: &Data, insanity: bool) -> Fits<'_> {
+    fits_for_with(d, true, None, insanity)
+}
+
+pub fn fits_for_with<'a>(d: &'a Data, minibosses_anywhere: bool, souls: Option<&[String]>, insanity: bool) -> Fits<'a> {
+    holding(d, fits_of_with(d, minibosses_anywhere, souls), insanity)
+}
+
+pub fn holding<'a>(d: &'a Data, mut f: Fits<'a>, insanity: bool) -> Fits<'a> {
+    if !insanity {
+        return f;
+    }
+    f.must = crate::enemy_insanity::pick::held(d);
+    for (i, p) in present(d) {
+        if f.must.contains(p.id.as_str()) {
+            f.at[i].retain(|k| counts(k));
+        }
+    }
+    f
 }
 
 fn always(d: &Data) -> impl Iterator<Item = &Placement> + '_ {
@@ -253,6 +289,9 @@ pub fn planned<'a>(seed: &str, mix: Mix, d: &'a Data, f: &Fits<'a>, forced: &'a 
             if !done.insert(p.id.as_str()) {
                 continue;
             }
+            if f.must.contains(p.id.as_str()) && !d.kind(&e.kind).is_some_and(counts) {
+                return Err(E::Msg(format!("enemy plan: the forced entry {e} puts {} at {}, which holds a shuffled item and needs a kind that is proven to hold one (holds_item) and has a kill rule", e.kind, p.id)));
+            }
             rooms.put(room(p), p.kind.as_str(), e.kind.as_str());
             if p.kind != e.kind || e.moves() {
                 out.picks.push(Pick { id: p.id.clone(), map: p.map.clone(), hash: e.hash, from: p.kind.clone(), to: e.kind.clone() });
@@ -399,8 +438,21 @@ pub struct Add {
 }
 
 pub const MAX_EXTRAS_PER_ROOM: usize = 12;
+pub const EXTRA_MINIBOSS_PCT: i64 = 400;
 pub const NEAR_RADIUS_SQ: f64 = 80.0 * 80.0;
 pub const MAX_NEAR_ENEMIES: usize = 120;
+
+fn extra_kind_remap(kind: &str) -> &str {
+    match kind {
+        "Enemy_Guay_Fixed" => "Enemy_Guay",
+        "Enemy_Wallmaster" => "Enemy_C_Wallmaster",
+        _ => kind,
+    }
+}
+
+fn extra_miniboss_allowed(extra_pct: i64, p: &Placement) -> bool {
+    extra_pct >= EXTRA_MINIBOSS_PCT && p.age == Age::Adult && p.map != "InsideTheDekuTree"
+}
 
 struct Near<'a> {
     pts: Map<(&'a str, u8), Vec<([f64; 3], usize)>>,
@@ -540,15 +592,31 @@ pub fn extras_with(seed: &str, mix: Mix, extra_pct: i64, d: &Data, groups: Optio
     }
     let mut out: Vec<Add> = Vec::with_capacity(active.len());
     for p in active {
-        let mut kind: &str = p.kind.as_str();
+        let mut kind: &str = if p.always { p.kind.as_str() } else { extra_kind_remap(p.kind.as_str()) };
+        let mb_ok: bool = p.always || extra_miniboss_allowed(extra_pct, p);
         let mut r: Rng = Rng::from_text(&format!("enemy-extra|{seed}|{}", p.id));
-        if mix.on() && p.can_be_swapped {
-            let ok: Vec<&Kind> = bag.iter().copied().filter(|k| gate_refusal(d, k, p).is_none() && age_fits(k, p, false) && ed::fit_why(k, p.spot.as_ref(), 1.0).is_ok() && holds(d, k, p) && rails(k, p) && caps.allows(d, p.map.as_str(), p.room, p.age, &k.id)).collect();
+        let swappable: bool = mix.on() && p.can_be_swapped;
+        if swappable {
+            let ok: Vec<&Kind> = bag
+                .iter()
+                .copied()
+                .filter(|k| (mb_ok || !k.is_miniboss()) && gate_refusal(d, k, p).is_none() && age_fits(k, p, false) && ed::fit_why(k, p.spot.as_ref(), 1.0).is_ok() && holds(d, k, p) && rails(k, p) && caps.allows(d, p.map.as_str(), p.room, p.age, &k.id))
+                .collect();
             let ws: Vec<u64> = weigh(&w, &ok);
             let total: u64 = ws.iter().sum();
             if total > 0 {
                 kind = ok[mx::at(&ws, r.below(total))].id.as_str();
             }
+        }
+        if !p.always {
+            let Some(k) = d.kind(kind) else {
+                continue;
+            };
+            if !k.can_be_randomly_placed || (!mb_ok && k.is_miniboss()) {
+                continue;
+            }
+        }
+        if swappable {
             caps.put(p.map.as_str(), p.room, p.age, kind);
         }
         out.push(Add { id: p.id.clone(), map: p.map.clone(), age: p.age, room: p.room, kind: kind.to_string(), pos: [p.pos[0], d.lifted_on(kind, p), p.pos[2]], rot_y: p.rot_y, scale: p.scale, behavior: p.behavior.clone() });
@@ -1041,7 +1109,10 @@ mod tests {
         let always_n: usize = d.placements.iter().filter(|p| p.source == Source::Extra && p.setting.as_deref() == Some("more_enemies") && p.always).count();
         assert!(low.len() > always_n && high.len() > low.len());
         assert_eq!(low.iter().take(always_n).count(), always_n);
-        assert!(low.iter().all(|a| a.kind == find_extra(d, &g1, &a.id).kind));
+        assert!(low.iter().all(|a| {
+            let fp: &Placement = find_extra(d, &g1, &a.id);
+            a.kind == if fp.always { fp.kind.as_str() } else { extra_kind_remap(&fp.kind) }
+        }));
         for mix in [Mix::PureRandom, Mix::Hard, Mix::Shuffle] {
             for seed in ["s1", "s2", "s3"] {
                 let gs: Map<String, Placement> = fill_map(seed);
@@ -1108,7 +1179,10 @@ mod tests {
         let ge: Map<String, Placement> = fill_map("every1");
         for pct in [400, 900] {
             let adds: Vec<Add> = extras("every1", Mix::Vanilla, pct, d).unwrap();
-            assert!(adds.iter().all(|a| a.kind == find_extra(d, &ge, &a.id).kind));
+            assert!(adds.iter().all(|a| {
+                let fp: &Placement = find_extra(d, &ge, &a.id);
+                a.kind == if fp.always { fp.kind.as_str() } else { extra_kind_remap(&fp.kind) }
+            }));
             got.insert(format!("extras_{pct}"), format!("{} {}", adds.len(), fnv(&format!("{adds:?}"))));
         }
         let picks: Vec<Pick> = plan("every1", Mix::Vanilla, d, std::slice::from_ref(&e)).unwrap();
@@ -1220,6 +1294,125 @@ mod tests {
         assert!(d.ground_y("Enemy_Bari", h, low.pos[1]).is_some_and(|y| y >= low.pos[1] + lift - 1e-6));
         let vanilla: &Placement = present(d).find(|x| x.1.kind == "Enemy_Bari").unwrap().1;
         assert_eq!(d.ground_y("Enemy_Bari", vanilla.hash.unwrap(), vanilla.pos[1]), None);
+    }
+
+    fn insane(skip: &str) -> Data {
+        let mut alt: Data = data().clone();
+        for k in alt.kinds.values_mut() {
+            k.holds_item = Some(k.id != skip);
+            k.dies = Some(ed::Death::Once);
+        }
+        for p in alt.placements.iter_mut().filter(|p| p.source == Source::Vanilla && p.scope == Scope::Enemy && p.region.is_some()) {
+            p.item_spot = Some([0.0, 0.0, 0.0]);
+        }
+        alt
+    }
+
+    fn most_drawn(d: &Data) -> String {
+        let f: Fits = fits_of(d);
+        let mut n: Tree<&str, usize> = Tree::new();
+        for (i, p) in present(d).filter(|(_, p)| p.can_be_swapped && p.region.is_some()) {
+            for k in f.at[i].iter().filter(|k| k.can_kill.is_some() && k.id != p.kind) {
+                *n.entry(k.id.as_str()).or_insert(0) += 1;
+            }
+        }
+        n.into_iter().max_by_key(|x| x.1).map(|x| x.0.to_string()).unwrap()
+    }
+
+    #[test]
+    fn with_insanity_on_a_counted_placement_draws_only_kinds_that_hold_an_item() {
+        let skip: String = most_drawn(&insane(""));
+        let d: Data = insane(&skip);
+        let must: Set<&str> = crate::enemy_insanity::pick::held(&d);
+        assert!(must.len() > 100, "{}", must.len());
+        let on: Fits = fits_for(&d, true);
+        let off: Fits = fits_for(&d, false);
+        assert_eq!(on.must, must);
+        assert!(off.must.is_empty());
+        for (i, p) in present(&d) {
+            if must.contains(p.id.as_str()) {
+                assert!(on.at[i].iter().all(|k| counts(k) && k.id != skip), "{}", p.id);
+            } else {
+                assert_eq!(on.at[i].len(), off.at[i].len(), "{}", p.id);
+            }
+        }
+        let (mut cut_on, mut cut_off): (usize, usize) = (0, 0);
+        for mix in [Mix::PureRandom, Mix::Easy, Mix::Hard, Mix::VeryHard, Mix::Shuffle] {
+            for s in 0..10 {
+                let seed: String = format!("holds-{s}");
+                let a: Plan = planned(&seed, mix, &d, &on, &[]).unwrap();
+                let b: Plan = planned(&seed, mix, &d, &off, &[]).unwrap();
+                cut_on += a.picks.iter().filter(|k| must.contains(k.id.as_str()) && k.to == skip).count();
+                cut_off += b.picks.iter().filter(|k| must.contains(k.id.as_str()) && k.to == skip).count();
+                assert!(a.picks.iter().filter(|k| must.contains(k.id.as_str())).all(|k| d.kind(&k.to).is_some_and(counts)), "{mix:?} {seed}");
+            }
+        }
+        println!("{skip} is not proven: drawn at a counted placement {cut_on} times with the fit, {cut_off} times without it");
+        assert_eq!(cut_on, 0);
+        assert!(cut_off > 0);
+    }
+
+    #[test]
+    fn a_kind_refused_as_vanilla_is_refused_as_drawn() {
+        let skip: String = most_drawn(&insane(""));
+        let mut d: Data = insane("");
+        d.kinds.get_mut(&skip).unwrap().dies = Some(ed::Death::Splits);
+        let must: Set<&str> = crate::enemy_insanity::pick::held(&d);
+        assert!(must.len() > 100, "{}", must.len());
+        assert!(present(&d).filter(|(_, p)| p.kind == skip).all(|(_, p)| !must.contains(p.id.as_str())));
+        let on: Fits = fits_for(&d, true);
+        let off: Fits = fits_for(&d, false);
+        let mut drawn_off: usize = 0;
+        for (i, p) in present(&d) {
+            if must.contains(p.id.as_str()) {
+                assert!(on.at[i].iter().all(|k| k.id != skip), "{}", p.id);
+            }
+            drawn_off += usize::from(off.at[i].iter().any(|k| k.id == skip));
+        }
+        println!("{skip} splits: refused as vanilla and as drawn, allowed at {drawn_off} placements with the fit off");
+        assert!(drawn_off > 0);
+        let p: &Placement = present(&d).map(|x| x.1).find(|p| must.contains(p.id.as_str()) && p.hash.is_some_and(|h| d.at_hash(h).len() == 1)).unwrap();
+        let e: Entry = Entry { map: Some(p.map.clone()), hash: p.hash.unwrap(), kind: skip, at: None, yaw: None };
+        assert!(planned("forced", Mix::Vanilla, &d, &on, &[e]).unwrap_err().to_string().contains("holds_item"));
+    }
+
+    #[test]
+    fn extra_gate_guards_are_never_counted_placements() {
+        let d: Data = insane("");
+        let must: Set<&str> = crate::enemy_insanity::pick::held(&d);
+        assert!(must.len() > 100, "{}", must.len());
+        let mut watched: usize = 0;
+        for (id, g) in d.gates.iter().filter(|x| x.0.starts_with("extra/gate_")) {
+            for w in &g.watches {
+                if d.placement(&w.placement).is_some_and(|p| p.source == Source::Extra) {
+                    watched += 1;
+                    assert!(!must.contains(w.placement.as_str()), "{id} watches {}", w.placement);
+                }
+            }
+        }
+        println!("{watched} extra-gate watches, none of them a counted placement");
+        assert!(watched > 0);
+    }
+
+    #[test]
+    fn a_seed_that_forces_a_kind_without_holds_item_on_a_counted_placement_cannot_be_generated() {
+        let skip: String = most_drawn(&insane(""));
+        let d: Data = insane(&skip);
+        let must: Set<&str> = crate::enemy_insanity::pick::held(&d);
+        let p: &Placement = present(&d).map(|x| x.1).find(|p| must.contains(p.id.as_str()) && p.hash.is_some_and(|h| d.at_hash(h).len() == 1) && p.kind != skip).unwrap();
+        let e: Entry = Entry { map: Some(p.map.clone()), hash: p.hash.unwrap(), kind: skip.clone(), at: None, yaw: None };
+        let on: Fits = fits_for(&d, true);
+        let off: Fits = fits_for(&d, false);
+        for mix in [Mix::Vanilla, Mix::PureRandom] {
+            let err: String = planned("forced", mix, &d, &on, std::slice::from_ref(&e)).unwrap_err().to_string();
+            assert!(err.contains("holds_item"), "{err}");
+            assert!(planned("forced", mix, &d, &off, std::slice::from_ref(&e)).is_ok());
+        }
+        let own: Entry = Entry { kind: p.kind.clone(), ..e.clone() };
+        assert!(planned("forced", Mix::PureRandom, &d, &on, &[own]).is_ok());
+        let free: &Placement = present(&d).map(|x| x.1).find(|p| !must.contains(p.id.as_str()) && p.hash.is_some_and(|h| d.at_hash(h).len() == 1) && p.kind != skip).unwrap();
+        let loose: Entry = Entry { map: Some(free.map.clone()), hash: free.hash.unwrap(), ..e };
+        assert!(planned("forced", Mix::Vanilla, &d, &on, &[loose]).is_ok(), "a placement that holds no item may take any kind");
     }
 
     #[test]
@@ -1359,7 +1552,8 @@ mod tests {
         let adds: Vec<Add> = extras_with("grp-1", Mix::PureRandom, 100, d, Some(&allow)).unwrap();
         let g1: Map<String, Placement> = fill_map("grp-1");
         for a in &adds {
-            let orig: &str = find_extra(d, &g1, &a.id).kind.as_str();
+            let fp: &Placement = find_extra(d, &g1, &a.id);
+            let orig: &str = if fp.always { fp.kind.as_str() } else { extra_kind_remap(fp.kind.as_str()) };
             if a.kind != orig {
                 assert!(allow.iter().any(|s| s.eq_ignore_ascii_case(d.kind(&a.kind).unwrap().filter_key())));
             }
@@ -1598,5 +1792,38 @@ mod tests {
             }
         }
         assert!(drawn > 0, "expected picks on lava red bubble spots");
+    }
+
+    #[test]
+    fn extra_fill_remaps_unplaceable_kinds_and_gates_minibosses_to_5x_non_child() {
+        let d: &Data = data();
+        let always_ids: Set<&str> = always(d).map(|p| p.id.as_str()).collect();
+        let low: Vec<Add> = extras("reg-305-seed", Mix::Vanilla, 200, d).unwrap();
+        assert!(!low.is_empty());
+        for a in &low {
+            if always_ids.contains(a.id.as_str()) {
+                continue;
+            }
+            assert_ne!(a.kind, "Enemy_Guay_Fixed");
+            assert_ne!(a.kind, "Enemy_Wallmaster");
+            let k: &Kind = d.kind(&a.kind).expect("extra kind");
+            assert!(k.can_be_randomly_placed, "unplaceable extra kind {}", a.kind);
+            assert!(!k.is_miniboss(), "miniboss {} appeared at 2x ({})", a.kind, a.map);
+        }
+        let high: Vec<Add> = extras("reg-305-seed", Mix::Vanilla, 500, d).unwrap();
+        let mut high_mb: usize = 0;
+        for a in &high {
+            if always_ids.contains(a.id.as_str()) {
+                continue;
+            }
+            let k: &Kind = d.kind(&a.kind).expect("extra kind");
+            assert!(k.can_be_randomly_placed, "unplaceable extra kind {}", a.kind);
+            if k.is_miniboss() {
+                assert_ne!(a.age, Age::Child, "miniboss {} on Child map {}", a.kind, a.map);
+                assert_ne!(a.map, "InsideTheDekuTree", "miniboss {} in Deku Tree", a.kind);
+                high_mb += 1;
+            }
+        }
+        assert!(high_mb > 0, "expected adult minibosses at 5x");
     }
 }

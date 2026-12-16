@@ -79,7 +79,7 @@
         "scene": "Kakariko Village",
         "hint": "KAKARIKO_VILLAGE",
         "locations": {
-            "Kak GS Above Impas House": "(is_adult and can_get_night_gs) and armed_any"
+            "Kak GS Above Impas House": "(is_adult and can_get_night_gs) and can_use(Hookshot)"
         },
         "exits": {
             "Kak Impas Ledge": "True",

@@ -31,7 +31,9 @@
             "Ice Cavern Spinning Scythe Silver Rupee Center Back": "True",
             "Ice Cavern Spinning Scythe Silver Rupee Center Right": "True",
             "Ice Cavern Spinning Scythe Silver Rupee Ledge": "is_adult",
-            "Ice Cavern GS Spinning Scythe Room": "can_use(Hookshot) or can_use(Boomerang)"
+            "Ice Cavern GS Spinning Scythe Room": "can_use(Hookshot) or can_use(Boomerang)",
+            "Ice Cavern Entrance Red Ice Pot": "True",
+            "Ice Cavern Freezard Room Red Ice Pot 1": "True"
         },
         "exits": {
             "Ice Cavern Map Room": "is_adult and (Silver_Rupee_Ice_Cavern_Spinning_Scythe, 5)",
@@ -44,7 +46,10 @@
         "locations": {
             "Ice Cavern Map Chest": "can_melt_red_ice",
             "Ice Cavern Frozen Pot": "can_melt_red_ice or logic_ice_frozen_pot",
-            "Blue Fire": "has_bottle"
+            "Blue Fire": "has_bottle",
+            "Ice Cavern Map Room Upper Pot 1": "True",
+            "Ice Cavern Map Room Right Side Pot": "True",
+            "Ice Cavern Map Room Red Ice Pot": "True"
         }
     },
     {
@@ -85,7 +90,9 @@
             "Sheik in Ice Cavern": "
                 adult_attack or child_only(Slingshot) or child_only(Sticks) or child_only(Kokiri_Sword) or can_use(Dins_Fire)",
             "Ice Cavern Near End Pot 1": "True",
-            "Ice Cavern Near End Pot 2": "True"
+            "Ice Cavern Near End Pot 2": "True",
+            "Ice Cavern Before Iron Boots Pot 2": "True",
+            "Ice Cavern Before Iron Boots Pot 1": "True"
         }
     }
 ]

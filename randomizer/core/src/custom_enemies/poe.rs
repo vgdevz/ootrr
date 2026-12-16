@@ -1,27 +1,23 @@
-use std::fs;
-use std::path::PathBuf as PB;
-
 use super::floormaster_mini::{file, rename, repoint, stem};
 use super::leevers::GLOBAL;
+use crate::custom_enemies::readback as rb;
 use crate::ainb::build::{Spec, LINKED};
-use crate::ainb::{audit, retitle, Ainb, Plug};
+use crate::ainb::{retitle, Ainb, Plug};
 use crate::byml::{Byml, Node};
 use crate::custom_enemies::pack::{self as pk, Made};
 use crate::difficulty::hook;
 use crate::error::{Error as E, Res};
 use crate::flow_locations::dict_id;
 use crate::modpack::Pack;
-use crate::pickup_pack::sizes::{file_size, pack_size};
-use crate::pickup_pack::tag::{Table, TAG};
+use crate::pickup_pack::sizes::file_size;
 use crate::pickup_pack::{
-    rows::{self, ACTOR_INFO, GAME_ACTOR_INFO, RESPAWN},
+    rows::{self, RESPAWN},
     PACK_DICT,
 };
 use crate::romfs::Romfs;
-use crate::rsizetable::{self, Rst};
+use crate::rsizetable::Rst;
 use crate::sarc::{self, Entry};
 use crate::staging::Out;
-use crate::zs;
 
 pub const HYRULE_BASE: &str = "Enemy_Poe_Hyrule";
 pub const AMY_BASE: &str = "Enemy_Poe_Amy";
@@ -385,29 +381,13 @@ pub fn patch_sisters_brain(raw: &[u8]) -> Res<(Vec<u8>, bool)> {
     gate_spec.link_extra = 8;
     let gate: usize = a.add_node(&gate_spec)?;
     a.params[boot_sel].plugs[plug_idx].a = gate as u32;
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("enemy fix poe: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(E::Format("enemy fix poe: patched sisters brain does not read back"));
-    }
-    Ok((out, true))
+    rb::sound(&a, format_args!("enemy fix poe: "), "; ")?;
+    Ok((rb::graph(&a, rb::Keep::Ins, E::Format("enemy fix poe: patched sisters brain does not read back"))?, true))
 }
 
 fn finish_ainb(a: Ainb, ctx: &str) -> Res<(Vec<u8>, bool)> {
-    let bad: Vec<String> = audit(&a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("enemy fix poe: {ctx}: {}", bad.join("; "))));
-    }
-    let out: Vec<u8> = a.write()?;
-    let back: Ainb = Ainb::parse(&out)?;
-    if back.write()? != out || back.params != a.params || back.ins != a.ins {
-        return Err(E::Msg(format!("enemy fix poe: patched {ctx} does not read back")));
-    }
-    Ok((out, true))
+    rb::sound(&a, format_args!("enemy fix poe: {ctx}: "), "; ")?;
+    Ok((rb::graph(&a, rb::Keep::Ins, E::Msg(format!("enemy fix poe: patched {ctx} does not read back")))?, true))
 }
 
 pub(super) fn patch_land_room(raw: &[u8], file: &str) -> Res<(Vec<u8>, bool)> {
@@ -1446,29 +1426,18 @@ pub fn stage(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, 
     }
     let modules: Vec<Entry> = sarc::parse(&rf.read_zs(GLOBAL)?)?;
     let hyrule_pack: Vec<Entry> = if classes.iter().any(|c| is_big(c)) {
-        let hz: Vec<u8> = match have(&pk::pack_of(HYRULE_BASE)) {
-            Some(z) => z,
-            None => rf.read(&pk::pack_of(HYRULE_BASE))?,
-        };
+        let hz: Vec<u8> = pk::read_z(rf, have, &pk::pack_of(HYRULE_BASE))?;
         sarc::parse(&rf.zs.decompress(&hz)?)?
     } else {
         Vec::new()
     };
-    let (iraw, iid): (Vec<u8>, u32) = pk::current(rf, have, ACTOR_INFO)?;
-    let (graw, gid): (Vec<u8>, u32) = pk::current(rf, have, GAME_ACTOR_INFO)?;
-    let (traw, tid): (Vec<u8>, u32) = pk::current(rf, have, TAG)?;
-    let mut info: Byml = Byml::parse(&iraw)?;
-    let mut game: Byml = Byml::parse(&graw)?;
-    let mut tag: Table = Table::parse(&traw)?;
+    let mut t: pk::Tables = pk::Tables::load(rf, have)?;
     for class in classes {
         let from: &str = base_of(class).ok_or_else(|| E::Msg(format!("enemy fix poe: {class} is not one of the clones")))?;
         if rf.has(&pk::pack_of(class))? {
             return Err(E::Msg(format!("enemy fix poe: the game already ships {class}")));
         }
-        let bz: Vec<u8> = match have(&pk::pack_of(from)) {
-            Some(z) => z,
-            None => rf.read(&pk::pack_of(from))?,
-        };
+        let bz: Vec<u8> = pk::read_z(rf, have, &pk::pack_of(from))?;
         let braw: Vec<u8> = rf.zs.decompress(&bz)?;
         let base: Vec<Entry> = sarc::parse(&braw)?;
         let pid: u32 = dict_id(&bz).unwrap_or(PACK_DICT);
@@ -1498,28 +1467,17 @@ pub fn stage(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, 
             let len: usize = entry(&es, &p)?.data.len();
             m.sizes.push((p.clone(), file_size(rst, &near, &p, len)?));
         }
-        for e in es.iter().filter(|e| rst.get(&e.name).is_some()) {
-            let was: usize = base.iter().chain(modules.iter()).chain(hyrule_pack.iter()).find(|b| b.name == e.name).map(|b| b.data.len()).unwrap_or(e.data.len());
-            if e.data.len() > was {
-                m.grown.push((e.name.clone(), was, e.data.len()));
-            }
-        }
-        m.sizes.push((pk::pack_of(class), pack_size(raw.len())?));
-        m.outs.push(Out { path: pk::pack_of(class), z: zs::compress_raw(&raw, Some(pid))?, old: 0, new: raw.len() });
-        pk::rows(&mut info, &mut game, from, class, braw.len(), raw.len())?;
+        pk::grown(&mut m, rst, &es, &[&base, &modules, &hyrule_pack]);
+        pk::packed(&mut m, class, &raw, pid)?;
+        pk::rows(&mut t.info, &mut t.game, from, class, braw.len(), raw.len())?;
         if is_big(class) {
-            let arr: &mut Vec<Node> = game.root.as_arr_mut().ok_or(E::Format("enemy fix poe: game actor info is not a list"))?;
+            let arr: &mut Vec<Node> = t.game.root.as_arr_mut().ok_or(E::Format("enemy fix poe: game actor info is not a list"))?;
             let row: &mut Node = arr.iter_mut().find(|r| rows::id(r) == Some(class)).ok_or(E::Format("enemy fix poe: missing big poe game actor row"))?;
             row.set(RESPAWN, Node::Bool(true));
         }
-        pk::tags(&mut tag, from, class)?;
+        pk::tags(&mut t.tag, from, class)?;
     }
-    for (p, y, old, id) in [(ACTOR_INFO, &info, iraw.len(), iid), (GAME_ACTOR_INFO, &game, graw.len(), gid)] {
-        let out: Vec<u8> = y.write()?;
-        m.outs.push(Out { path: p.to_string(), z: zs::compress_raw(&out, Some(id))?, old, new: out.len() });
-    }
-    let tout: Vec<u8> = tag.write()?;
-    m.outs.push(Out { path: TAG.to_string(), z: zs::compress_raw(&tout, Some(tid))?, old: traw.len(), new: tout.len() });
+    t.outs(&mut m.outs)?;
     Ok(m)
 }
 
@@ -1527,18 +1485,7 @@ pub fn write(rf: &mut Romfs, pack: &Pack, rst: &mut Option<Rst>, classes: &[&str
     if classes.is_empty() {
         return Ok(0);
     }
-    let root: PB = pack.work.join("romfs");
-    if rst.is_none() {
-        *rst = Some(rsizetable::load(rf)?);
-    }
-    let t: &mut Rst = rst.as_mut().ok_or(E::Format("enemy fix poe: no size table"))?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    let m: Made = stage(rf, &have, t, classes)?;
-    for o in &m.outs {
-        pack.write_romfs(&o.path, &o.z)?;
-    }
-    pk::sized(rf, t, &m)?;
-    Ok(m.outs.len())
+    pk::write_staged(rf, pack, rst, "enemy fix poe: no size table", |rf, have, t| stage(rf, have, t, classes))
 }
 
 #[cfg(test)]
@@ -1546,6 +1493,8 @@ mod tests {
     use std::path::PathBuf as PB;
 
     use super::*;
+    use crate::pickup_pack::rows::GAME_ACTOR_INFO;
+    use crate::ainb::audit;
     use crate::enemy_rando::data::{self as ed, Age, Placement, Scope, Source as Src};
     use crate::enemy_rando::write as ew;
     use crate::enemy_rando::swap_plando::parse as pe;

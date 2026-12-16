@@ -126,17 +126,17 @@ const MOVES: [(&str, &str); 32] = [
     ("SFM Adult Grass 6", "SFM Fairy Grotto"),
     ("SFM Child Grass 1", "SFM Fairy Grotto"),
     ("SFM Child Grass 6", "SFM Fairy Grotto"),
-    ("Zora River Adult Remake Pot 1", "ZR Storms Grotto"),
-    ("Zora River Adult Remake Pot 2", "ZR Storms Grotto"),
-    ("Zora River Adult Remake Pot 3", "ZR Storms Grotto"),
-    ("Zora River Adult Remake Pot 4", "ZR Storms Grotto"),
+    ("ZR Storms Grotto Adult Pot 1", "ZR Storms Grotto"),
+    ("ZR Storms Grotto Adult Pot 2", "ZR Storms Grotto"),
+    ("ZR Storms Grotto Adult Pot 3", "ZR Storms Grotto"),
+    ("ZR Storms Grotto Adult Pot 4", "ZR Storms Grotto"),
 ];
 
 const MORE_MOVES: [(&str, &str); 4] = [
-    ("Zora River Child Remake Pot 1", "ZR Storms Grotto"),
-    ("Zora River Child Remake Pot 2", "ZR Storms Grotto"),
-    ("Zora River Child Remake Pot 3", "ZR Storms Grotto"),
-    ("Zora River Child Remake Pot 4", "ZR Storms Grotto"),
+    ("ZR Storms Grotto Pot 1", "ZR Storms Grotto"),
+    ("ZR Storms Grotto Pot 2", "ZR Storms Grotto"),
+    ("ZR Storms Grotto Pot 3", "ZR Storms Grotto"),
+    ("ZR Storms Grotto Pot 4", "ZR Storms Grotto"),
 ];
 
 pub fn read(s: &Settings) -> bool {
@@ -788,16 +788,6 @@ pub fn apply_maps(rf: &mut Romfs, p: &Pairing, edits: &mut Vec<Edited>) -> Res<u
     Ok(n)
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).ok().filter(|v| *v != NONE).ok_or(E::Format("grotto shuffle: the flow has too many events"))
-}
-
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
-    Ok(i)
-}
-
 fn cont(items: Vec<(&str, Val)>) -> Cont {
     Cont { items: items.into_iter().map(|(k, v)| (k.to_string(), v)).collect() }
 }
@@ -815,9 +805,9 @@ pub fn patch_entry(b: &mut Bf) -> Res<()> {
     let set: (u16, u16) = slot(f, "GameDataActor", "EventTriggerSetGameDataBool")?;
     let wait: (u16, u16) = slot(f, "GameSystemActor", "EventWait")?;
     let old: Event = f.events[i].clone();
-    let fall: u16 = push(f, old.kind)?;
+    let fall: u16 = f.push_as(PREFIX, old.kind)?;
     let c: Cont = cont(vec![("GameDataName", Val::Str(GUARD.to_string())), ("Index", Val::Int(-1)), ("Value", Val::Bool(1))]);
-    let guard: u16 = push(f, Kind::Action { next: fall, actor: set.0, act: set.1, params: Some(c) })?;
+    let guard: u16 = f.push_as(PREFIX, Kind::Action { next: fall, actor: set.0, act: set.1, params: Some(c) })?;
     let w: Cont = cont(vec![("IsWaitEnd", Val::Bool(1)), ("Frames", Val::Int(10))]);
     f.events[i].kind = Kind::Action { next: guard, actor: wait.0, act: wait.1, params: Some(w) };
     Ok(())
@@ -925,9 +915,9 @@ fn change(map: &str, s: &Spot) -> Cont {
 fn identify(f: &mut Flow, k: &Slots, entry: &str, list: &[&Trip]) -> Res<()> {
     let n: usize = f.entries.iter().position(|e| e.name == entry).ok_or_else(|| E::Msg(format!("grotto shuffle: the flow has no {entry}")))?;
     let rest: u16 = f.entries[n].main;
-    let mut next: u16 = push(f, Kind::Action { next: rest, actor: k.set_int.0, act: k.set_int.1, params: Some(trip_int(0)) })?;
+    let mut next: u16 = f.push_as(PREFIX, Kind::Action { next: rest, actor: k.set_int.0, act: k.set_int.1, params: Some(trip_int(0)) })?;
     for t in list.iter().rev() {
-        let set: u16 = push(f, Kind::Action { next: rest, actor: k.set_int.0, act: k.set_int.1, params: Some(trip_int(t.id)) })?;
+        let set: u16 = f.push_as(PREFIX, Kind::Action { next: rest, actor: k.set_int.0, act: k.set_int.1, params: Some(trip_int(t.id)) })?;
         let q: Cont = cont(vec![
             ("ActorNameA", Val::Str("Player_Event".to_string())),
             ("InstanceNameA", Val::Str(String::new())),
@@ -938,28 +928,28 @@ fn identify(f: &mut Flow, k: &Slots, entry: &str, list: &[&Trip]) -> Res<()> {
             ("IsTargetPlayingAllEvent", Val::Bool(0)),
             ("CheckDistance", Val::Float(NEAR)),
         ]);
-        let near: u16 = push(f, Kind::Switch { actor: k.near.0, query: k.near.1, cases: vec![Case { val: 0, ev: set }, Case { val: 1, ev: next }], params: Some(q) })?;
+        let near: u16 = f.push_as(PREFIX, Kind::Switch { actor: k.near.0, query: k.near.1, cases: vec![Case { val: 0, ev: set }, Case { val: 1, ev: next }], params: Some(q) })?;
         let c: Cont = cont(vec![("Index", Val::Int(-1)), ("GameDataName", Val::Str(CURRENT.to_string())), ("Value", Val::Str(t.map.clone()))]);
-        next = push(f, Kind::Switch { actor: k.is_map.0, query: k.is_map.1, cases: vec![Case { val: 0, ev: near }, Case { val: 1, ev: next }], params: Some(c) })?;
+        next = f.push_as(PREFIX, Kind::Switch { actor: k.is_map.0, query: k.is_map.1, cases: vec![Case { val: 0, ev: near }, Case { val: 1, ev: next }], params: Some(c) })?;
     }
     f.entries[n].main = next;
     Ok(())
 }
 
 fn travel(f: &mut Flow, k: &Slots, t: &Trip) -> Res<u16> {
-    let main: u16 = push(f, Kind::Action { next: NONE, actor: k.go.0, act: k.go.1, params: Some(change(&t.to.map, &t.to.spot)) })?;
+    let main: u16 = f.push_as(PREFIX, Kind::Action { next: NONE, actor: k.go.0, act: k.go.1, params: Some(change(&t.to.map, &t.to.spot)) })?;
     let pick: u16 = match &t.to.alt {
         Some((flag, alt)) => {
-            let other: u16 = push(f, Kind::Action { next: NONE, actor: k.go.0, act: k.go.1, params: Some(change(alt, &t.to.spot)) })?;
+            let other: u16 = f.push_as(PREFIX, Kind::Action { next: NONE, actor: k.go.0, act: k.go.1, params: Some(change(alt, &t.to.spot)) })?;
             let c: Cont = cont(vec![("Index", Val::Int(-1)), ("GameDataName", Val::Str(flag.clone()))]);
-            push(f, Kind::Switch { actor: k.is_bool.0, query: k.is_bool.1, cases: vec![Case { val: 0, ev: other }, Case { val: 1, ev: main }], params: Some(c) })?
+            f.push_as(PREFIX, Kind::Switch { actor: k.is_bool.0, query: k.is_bool.1, cases: vec![Case { val: 0, ev: other }, Case { val: 1, ev: main }], params: Some(c) })?
         }
         None => main,
     };
-    let leave: u16 = push(f, Kind::Action { next: pick, actor: k.leave.0, act: k.leave.1, params: None })?;
+    let leave: u16 = f.push_as(PREFIX, Kind::Action { next: pick, actor: k.leave.0, act: k.leave.1, params: None })?;
     let g: Cont = cont(vec![("GameDataName", Val::Str(GUARD.to_string())), ("Index", Val::Int(-1)), ("Value", Val::Bool(u32::from(t.enter)))]);
-    let guard: u16 = push(f, Kind::Action { next: leave, actor: k.set_bool.0, act: k.set_bool.1, params: Some(g) })?;
-    push(f, Kind::Action { next: guard, actor: k.set_int.0, act: k.set_int.1, params: Some(trip_int(0)) })
+    let guard: u16 = f.push_as(PREFIX, Kind::Action { next: leave, actor: k.set_bool.0, act: k.set_bool.1, params: Some(g) })?;
+    f.push_as(PREFIX, Kind::Action { next: guard, actor: k.set_int.0, act: k.set_int.1, params: Some(trip_int(0)) })
 }
 
 fn divert(f: &mut Flow, k: &Slots, entry: &str, anchor: &str, list: &[&Trip]) -> Res<()> {
@@ -969,7 +959,7 @@ fn divert(f: &mut Flow, k: &Slots, entry: &str, anchor: &str, list: &[&Trip]) ->
     for t in list.iter().rev() {
         let go: u16 = travel(f, k, t)?;
         let cases: Vec<Case> = vec![Case { val: 0, ev: next }, Case { val: 1, ev: go }, Case { val: 2, ev: next }];
-        next = push(f, Kind::Switch { actor: k.is_int.0, query: k.is_int.1, cases, params: Some(trip_int(t.id)) })?;
+        next = f.push_as(PREFIX, Kind::Switch { actor: k.is_int.0, query: k.is_int.1, cases, params: Some(trip_int(t.id)) })?;
     }
     redirect_before(f, warp, next, below);
     Ok(())

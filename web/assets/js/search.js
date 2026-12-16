@@ -10,6 +10,7 @@ const ALIASES = {
   shuffle_songs: "songsanity",
   shuffle_shops: "shopsanity",
   shuffle_cows: "cowsanity",
+  shuffle_enemy_items: "enemysanity enemies monsters kills defeat",
   shuffle_boss_souls: "soul souls soulsanity boss gohma dodongo barinade phantom volvagia morpha bongo twinrova",
   shuffle_ganon_soul: "soul souls soulsanity boss ganon ganondorf tower navi door",
   shuffle_enemy_souls: "soul souls soulsanity enemy enemies kill kinds navi",

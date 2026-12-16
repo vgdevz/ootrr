@@ -55,7 +55,7 @@ fn set_int(name: &str, v: i32) -> crate::bfevfl::Cont {
 
 pub fn patch(b: &mut Bf) -> Res<()> {
     let f: &mut Flow = b.flows.iter_mut().find(|f| f.name == FLOW).ok_or(Error::Format("faster ocarina minigame: Npc_SkullKid_Child_02 has no flow of its name"))?;
-    let idx = |i: usize| crate::dungeon_credit::idx(i);
+    let idx = |i: usize| crate::bfevfl::idx16(i);
     let ask: usize = named(f, "Event64")?;
     let ok: bool = call(f, &f.events[ask]).as_deref() == Some(&format!("{DATA}.{BOOL_QUERY}")) && param(&f.events[ask], "GameDataName") == Some(&Val::Str(HEART.to_string()));
     if !ok {

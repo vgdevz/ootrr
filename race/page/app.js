@@ -4,6 +4,7 @@
 // browser's storage, so a reload puts you back in your place.
 
 import { readRaceFile, seedKey } from "./racefile.js";
+import { lobbyKeys, pickRelay, relayOrigin, webLink } from "./relay.js";
 
 const CATS = [
   ["checks", "Checks"],
@@ -32,11 +33,6 @@ const store = {
   },
 };
 
-const relayOverride = (() => {
-  const q = new URLSearchParams(location.search).get("relay");
-  if (q) sessionStorage.setItem("ootrr-race-relay", q);
-  return q || sessionStorage.getItem("ootrr-race-relay") || "";
-})();
 // A relay address saved without its scheme (ootrr-race.name.workers.dev) would be read as a
 // path on this site: GitHub Pages then answers 404, or 405 to a POST.
 function relayAddress(a) {
@@ -44,7 +40,28 @@ function relayAddress(a) {
   if (/^https?:\/\//i.test(a)) return a;
   return (/^(localhost|127\.|\[::1\])/i.test(a) ? "http://" : "https://") + a;
 }
-const RELAY = relayAddress(relayOverride || window.OOTRR_RELAY || location.origin);
+const USUAL_RELAY = relayAddress(window.OOTRR_RELAY || location.origin);
+const { relay: RELAY, override: relayOverride, foreign: relayForeign } = (() => {
+  const q = relayOrigin(new URLSearchParams(location.search).get("relay"));
+  if (q) sessionStorage.setItem("ootrr-race-relay", q);
+  return pickRelay(q || sessionStorage.getItem("ootrr-race-relay"), USUAL_RELAY, location.origin);
+})();
+let relayAsk = relayForeign && sessionStorage.getItem("ootrr-race-relay-ok") !== relayOverride;
+
+const seat = {
+  get(code) {
+    for (const k of lobbyKeys(code, RELAY, USUAL_RELAY)) {
+      const v = store.get(k, null);
+      if (v) return v;
+    }
+    return {};
+  },
+  set(code, value) {
+    const [k, old] = lobbyKeys(code, RELAY, USUAL_RELAY);
+    store.set(k, value);
+    if (old) store.set(old, null);
+  },
+};
 
 async function api(path, opts = {}) {
   const r = await fetch(RELAY + path, {
@@ -379,7 +396,7 @@ function renderHome() {
               raceFile: raceFile?.text ?? null,
             }),
           });
-          store.set(`lobby:${r.code}`, { hostKey: r.hostKey, password: vis === "private" ? f.password.value : "" });
+          seat.set(r.code, { hostKey: r.hostKey, password: vis === "private" ? f.password.value : "" });
           location.hash = r.code;
         } catch (err) {
           toast(err.message);
@@ -470,7 +487,7 @@ async function enterLobby(code) {
   S.you = null;
   S.joined = false;
   document.title = `${code} · Race lobbies · OOTRR`;
-  const saved = store.get(`lobby:${code}`, {});
+  const saved = seat.get(code);
   if (saved.token || (saved.hostKey && S.name)) {
     fill(app(), h("p", { class: "muted" }, `Joining ${code}…`));
     return connect({ role: "racer" });
@@ -499,8 +516,8 @@ function renderJoin(info, error) {
           e.preventDefault();
           if (needName("join-name")) return;
           const password = info.password ? e.target.password.value : "";
-          const prev = store.get(`lobby:${info.code}`, {});
-          store.set(`lobby:${info.code}`, { ...prev, password });
+          const prev = seat.get(info.code);
+          seat.set(info.code, { ...prev, password });
           connect({ role: e.target.role.value, password, info });
         },
       },
@@ -541,7 +558,7 @@ function connect(opts = {}) {
   S.ws = ws;
   let ping = null;
   ws.onopen = () => {
-    const saved = store.get(`lobby:${code}`, {});
+    const saved = seat.get(code);
     ws.send(
       JSON.stringify({
         type: "join",
@@ -570,8 +587,8 @@ function connect(opts = {}) {
         S.you = msg.you;
         S.joined = true;
         S.retry = 0;
-        const prev = store.get(`lobby:${code}`, {});
-        store.set(`lobby:${code}`, { ...prev, token: msg.you.token });
+        const prev = seat.get(code);
+        seat.set(code, { ...prev, token: msg.you.token });
         S.lobby = msg.lobby;
         S.raceFile = msg.raceFile ?? null;
         renderLobby(true);
@@ -589,22 +606,22 @@ function connect(opts = {}) {
         if (!S.joined) {
           S.ws = null;
           ws.close();
-          if (msg.code === "join" || msg.code === "bad") store.set(`lobby:${code}`, null);
+          if (msg.code === "join" || msg.code === "bad") seat.set(code, null);
           if (opts.info) renderJoin(opts.info, msg.message);
           else {
             // A saved place that no longer works (removed, renamed elsewhere): start over.
-            store.set(`lobby:${code}`, { hostKey: store.get(`lobby:${code}`, {}).hostKey });
+            seat.set(code, { hostKey: seat.get(code).hostKey });
             api(`/api/lobbies/${code}`).then((info) => S.code === code && renderJoin(info, msg.message), (err) => toast(err.message));
           }
         } else toast(msg.message);
         break;
       case "kicked":
-        store.set(`lobby:${code}`, null);
+        seat.set(code, null);
         toast("The host removed you from the lobby.");
         leaveTo("");
         break;
       case "left":
-        store.set(`lobby:${code}`, null);
+        seat.set(code, null);
         leaveTo("");
         break;
     }
@@ -701,7 +718,7 @@ function renderHead() {
         h("span", { id: "conn" }, h("span", { class: "st ok" }, "Connected")),
         h("span", null, L.password ? "Password" : L.public ? "Public" : "Code only"),
         h("span", null, plural(racers, "racer"), watching ? `, ${watching} watching` : ""),
-        L.settings.racetime && h("a", { href: L.settings.racetime, target: "_blank", rel: "noopener" }, "racetime.gg room ↗"),
+        webLink(L.settings.racetime) && h("a", { href: webLink(L.settings.racetime), target: "_blank", rel: "noopener" }, "racetime.gg room ↗"),
       ),
     ),
     h(
@@ -1172,7 +1189,53 @@ function renderHost() {
 
 // ---- routing -------------------------------------------------------------
 
+function renderRelayAsk() {
+  clearInterval(S.homeTimer);
+  document.title = "Race lobbies · OOTRR";
+  fill(
+    app(),
+    h(
+      "div",
+      { class: "narrow" },
+      h("h1", null, "A different relay"),
+      h("p", { class: "notice warn" }, "This link uses the race relay at ", h("b", { class: "mono" }, new URL(RELAY).host), " and not the usual one."),
+      h("p", { class: "muted" }, "Your name and anything you type in a lobby there go to that relay. Continue only if you trust whoever runs it."),
+      h(
+        "div",
+        { class: "row" },
+        h(
+          "button",
+          {
+            type: "button",
+            class: "btn",
+            onclick: () => {
+              sessionStorage.setItem("ootrr-race-relay-ok", relayOverride);
+              relayAsk = false;
+              route();
+            },
+          },
+          "Use this relay",
+        ),
+        h(
+          "button",
+          {
+            type: "button",
+            class: "btn quiet",
+            onclick: () => {
+              sessionStorage.removeItem("ootrr-race-relay");
+              sessionStorage.removeItem("ootrr-race-relay-ok");
+              location.replace(location.pathname);
+            },
+          },
+          "Use the usual relay",
+        ),
+      ),
+    ),
+  );
+}
+
 function route() {
+  if (relayAsk) return renderRelayAsk();
   const code = normalizeCode(location.hash.slice(1));
   if (code) {
     if (code !== S.code || !S.ws) enterLobby(code);

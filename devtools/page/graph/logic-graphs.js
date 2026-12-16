@@ -985,7 +985,7 @@
       s.appendChild(h('div', { class: 'sec', text: 'GameData flag' }));
       flags.forEach(function (fl) {
         var rowEl = h('div', { class: 'pad' }, h('span', { text: fl.dir + ' ' }));
-        var lnk = h('span', { class: 'lnk', text: fl.name, title: 'Inspect this flag across the whole game in the Flags tab' });
+        var lnk = h('span', { class: 'lnk', text: fl.name, title: 'Inspect this flag across the whole game in RomFS > Flags' });
         lnk.onclick = function () {
           try { if (window.parent && window.parent.DevTools && window.parent.DevTools.openFlag) window.parent.DevTools.openFlag(fl.name); } catch (e) {}
         };

@@ -1,15 +1,16 @@
-use std::fs;
 use std::path::PathBuf as PB;
 
 use super::volvagia_die as vd;
 use crate::byml::{Byml, Node};
+pub use crate::custom_enemies::pack::{actor_file, pack_of, table_file};
+use crate::custom_enemies::pack::{self, current, work};
 use crate::cow_clone::rows::heap;
 use crate::difficulty::ambush::{actor, fresh, vec3};
 use crate::difficulty::respawn;
 use crate::error::{Error as E, Res};
 use crate::flow_locations::dict_id;
 use crate::modpack::Pack;
-use crate::pickup_pack::rows::{self, ACTOR_INFO, GAME_ACTOR_INFO, HEAP, ROW_ID};
+use crate::pickup_pack::rows::{ACTOR_INFO, GAME_ACTOR_INFO};
 use crate::pickup_pack::sizes::{file_size, pack_size};
 use crate::pickup_pack::tag::{Table, TAG};
 use crate::pickup_pack::PACK_DICT;
@@ -17,7 +18,7 @@ use crate::placement::hash_of;
 use crate::romfs::Romfs;
 use crate::rsizetable::{self, Rst};
 use crate::sarc::{self, Entry};
-use crate::staging::{grow_out, Out, BANC_DICT};
+use crate::staging::{grow_out, Out};
 use crate::zs;
 
 pub const BASE: &str = "Enemy_DungeonBoss_Volvagia";
@@ -68,18 +69,6 @@ pub struct Shape {
 
 pub const SHAPE: Shape = Shape { arena: FIELD, lift: 0.0, scale: 1.0 };
 
-pub fn pack_of(name: &str) -> String {
-    format!("Pack/Actor/{name}.pack.zs")
-}
-
-pub fn actor_file(name: &str) -> String {
-    format!("Actor/{name}.engine__actor__ActorParam.bgyml")
-}
-
-pub fn table_file(name: &str) -> String {
-    format!("GameParameter/GameParameterTable/{name}.engine__actor__GameParameterTable.bgyml")
-}
-
 pub fn boss_file(name: &str) -> String {
     format!("Game/DungeonBossCommonParam/{name}.game__enemy__DungeonBossCommonParam.bgyml")
 }
@@ -104,13 +93,6 @@ pub fn own() -> [String; 9] {
 
 pub fn death_table() -> String {
     respawn::file(CLASS)
-}
-
-fn work(p: &str) -> String {
-    match p.strip_suffix(".bgyml") {
-        Some(s) => format!("Work/{s}.gyml"),
-        None => format!("Work/{p}"),
-    }
 }
 
 fn get<'a>(es: &'a [Entry], p: &str) -> Res<&'a Entry> {
@@ -240,38 +222,11 @@ pub fn build(base: &[Entry], scale: f32) -> Res<Vec<Entry>> {
 }
 
 pub fn rows(info: &mut Byml, game: &mut Byml, base_len: usize, len: usize, extra: i32) -> Res<usize> {
-    let mut a: Node = rows::need(info, BASE, ACTOR_INFO)?.clone();
-    let own_h: i32 = rows::own_heap(info, BASE)?.checked_add(extra).ok_or(E::Format("volvagia roams: the heap size does not fit"))?;
-    let h: i32 = heap(own_h, base_len, len)?;
-    let v: Node = match a.get(HEAP) {
-        Some(Node::U32(_)) => Node::U32(h.max(0) as u32),
-        _ => Node::I32(h),
-    };
-    a.set(HEAP, v);
-    a.set(ROW_ID, Node::Str(CLASS.to_string()));
-    let mut g: Node = rows::need(game, BASE, GAME_ACTOR_INFO)?.clone();
-    g.set(ROW_ID, Node::Str(CLASS.to_string()));
-    if rows::find(info, CLASS).is_some() || rows::find(game, CLASS).is_some() {
-        return Err(E::Msg(format!("volvagia roams: the actor tables already hold {CLASS}")));
-    }
-    let i: usize = rows::insert(info, a)?;
-    let j: usize = rows::insert(game, g)?;
-    if i != j {
-        return Err(E::Msg(format!("volvagia roams: {CLASS} sits at {i} in the actor table and at {j} in the game actor table")));
-    }
-    Ok(i)
+    pack::rows_by("volvagia roams", info, game, BASE, CLASS, |own| heap(own.checked_add(extra).ok_or(E::Format("volvagia roams: the heap size does not fit"))?, base_len, len), &[])
 }
 
 pub fn tags(t: &mut Table) -> Res<()> {
-    let own: Vec<String> = t.tags_of(BASE);
-    if own.is_empty() {
-        return Err(E::Msg(format!("volvagia roams: {BASE} has no tag row, the game files differ")));
-    }
-    if t.find(CLASS).is_some() {
-        return Err(E::Msg(format!("volvagia roams: the tag table already holds {CLASS}")));
-    }
-    t.insert(CLASS, &own)?;
-    Ok(())
+    pack::tags_as("volvagia roams", t, BASE, CLASS)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -385,27 +340,12 @@ pub struct Made {
     pub lines: Vec<String>,
 }
 
-fn current(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, p: &str) -> Res<(Vec<u8>, u32)> {
-    let z: Vec<u8> = match have(p) {
-        Some(z) => z,
-        None => rf.read(p)?,
-    };
-    let id: u32 = match dict_id(&z) {
-        Some(i) => i,
-        None => rf.read_opt(p)?.and_then(|b| dict_id(&b)).unwrap_or(BANC_DICT),
-    };
-    Ok((rf.zs.decompress(&z)?, id))
-}
-
 pub fn stage(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, s: &Shape) -> Res<Made> {
     let mut m: Made = Made::default();
     if rf.has(&pack_of(CLASS))? {
         return Err(E::Msg(format!("volvagia roams: the game already ships {CLASS}")));
     }
-    let bz: Vec<u8> = match have(&pack_of(BASE)) {
-        Some(z) => z,
-        None => rf.read(&pack_of(BASE))?,
-    };
+    let bz: Vec<u8> = pack::read_z(rf, have, &pack_of(BASE))?;
     let braw: Vec<u8> = rf.zs.decompress(&bz)?;
     let base: Vec<Entry> = sarc::parse(&braw)?;
     let pid: u32 = dict_id(&bz).unwrap_or(PACK_DICT);
@@ -433,10 +373,7 @@ pub fn stage(rf: &mut Romfs, have: &dyn Fn(&str) -> Option<Vec<u8>>, rst: &Rst, 
     let tout: Vec<u8> = t.write()?;
     m.outs.push(Out { path: TAG.to_string(), z: zs::compress_raw(&tout, Some(tid))?, old: traw.len(), new: tout.len() });
     let tp: String = respawn::file(DEATH_TABLE_BASE);
-    let traw2: Vec<u8> = match have(&tp) {
-        Some(b) => b,
-        None => rf.read(&tp)?,
-    };
+    let traw2: Vec<u8> = pack::read_z(rf, have, &tp)?;
     let dt: Vec<u8> = procedures(&traw2)?;
     let parent: String = respawn::file(DEATH_TABLE_PARENT);
     let peers: Vec<(String, usize)> = vec![(tp.clone(), traw2.len()), (parent.clone(), rf.read(&parent)?.len())];
@@ -477,8 +414,7 @@ pub fn write(rf: &mut Romfs, pk: &Pack, rst: &mut Option<Rst>) -> Res<(usize, Ve
         *rst = Some(rsizetable::load(rf)?);
     }
     let t: &mut Rst = rst.as_mut().ok_or(E::Format("volvagia roams: no size table"))?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    let m: Made = stage(rf, &have, t, &SHAPE)?;
+    let m: Made = crate::staging::with_staged(&root, |have| stage(rf, have, t, &SHAPE))?;
     for o in &m.outs {
         pk.write_romfs(&o.path, &o.z)?;
     }
@@ -490,6 +426,7 @@ pub fn write(rf: &mut Romfs, pk: &Pack, rst: &mut Option<Rst>) -> Res<(usize, Ve
 mod tests {
     use super::super::floormaster_mini as fm;
     use super::*;
+    use crate::pickup_pack::rows;
     use crate::ainb::{audit, Ainb};
 
     fn root() -> Option<PB> {

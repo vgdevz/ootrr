@@ -135,31 +135,8 @@ pub fn pickup(f: &mut Flow, event: &str, child: bool) -> Res<bool> {
     Ok(true)
 }
 
-fn reach(f: &Flow, from: u16) -> BS<u16> {
-    let mut seen: BS<u16> = BS::new();
-    let mut todo: Vec<u16> = vec![from];
-    while let Some(i) = todo.pop() {
-        let Some(e) = f.events.get(usize::from(i)) else {
-            continue;
-        };
-        if !seen.insert(i) {
-            continue;
-        }
-        match &e.kind {
-            Kind::Action { next, .. } | Kind::Sub { next, .. } | Kind::Join { next } => todo.push(*next),
-            Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => todo.extend(cases.iter().map(|c| c.ev)),
-            Kind::Fork { join, forks } => {
-                todo.push(*join);
-                todo.extend(forks.iter().copied());
-            }
-            _ => {}
-        }
-    }
-    seen
-}
-
 pub fn tails(f: &Flow, at: usize, then: u16) -> Vec<(usize, u16)> {
-    let after: BS<u16> = reach(f, then);
+    let after: BS<u16> = f.reach([then]);
     let mut out: Vec<(usize, u16)> = vec![(at, then)];
     for i in 0..f.events.len() {
         let tier: bool = f.events[i].name.starts_with(crate::pickup_tiers::PREFIX) && u16::try_from(i).is_ok_and(|x| !after.contains(&x));

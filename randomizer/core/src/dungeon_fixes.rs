@@ -101,8 +101,7 @@ pub fn patch_bow_room(raw: &[u8]) -> Res<Vec<u8>> {
 
 /// Stages every fix into `late`, reading files the build already wrote from `work`.
 pub fn stage(rf: &mut Romfs, late: &mut Vec<Out>, work: &Path) -> Res<()> {
-    let have = |p: &str| -> Option<Vec<u8>> { std::fs::read(p.split('/').fold(work.to_path_buf(), |a, s| a.join(s))).ok() };
-    late.push(crate::qol::edit_plain(rf, &have, BOW_ROOM, patch_bow_room)?);
+    late.push(crate::staging::with_staged(work, |have| crate::qol::edit_plain(rf, have, BOW_ROOM, patch_bow_room))?);
     Ok(())
 }
 

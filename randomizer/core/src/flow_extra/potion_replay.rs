@@ -13,9 +13,9 @@
 //! and the player's bug stays in its bottle. The question and the yes answer are new labels in
 //! English in every language; the no answer is the shop's own localized "Chat" label (9012).
 
+use crate::bfevfl::idx;
 use std::path::Path as P;
 
-use crate::bfevfl::flow::{Event, NONE};
 use crate::bfevfl::{Bf, Case, Cont, Flow, Kind, Val};
 use crate::error::{Error as E, Res};
 use crate::msbt::{self, Msbt};
@@ -79,10 +79,6 @@ fn at(f: &Flow, name: &str) -> Res<u16> {
     idx(i)
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).ok().filter(|&x| x != NONE).ok_or(E::Format("potion replay: too many events in the keeper flow"))
-}
-
 /// The actor (with no sub name) and the index of one of its actions or queries; never adds one.
 fn member(f: &Flow, actor: &str, name: &str, query: bool) -> Res<(u16, u16)> {
     let i: usize = f.actors.iter().position(|a| a.name == actor && a.sub.is_empty()).ok_or_else(|| E::Msg(format!("potion replay: the keeper flow has no {actor}")))?;
@@ -113,12 +109,6 @@ fn set(c: &mut Cont, k: &str, v: Val) -> Res<()> {
     Ok(())
 }
 
-fn push(f: &mut Flow, kind: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind });
-    Ok(i)
-}
-
 struct Slots {
     talk: (u16, u16),
     feel: (u16, u16),
@@ -133,7 +123,7 @@ struct Slots {
 }
 
 fn act(f: &mut Flow, s: (u16, u16), params: Option<Cont>, next: u16) -> Res<u16> {
-    push(f, Kind::Action { next, actor: s.0, act: s.1, params })
+    f.push_as(PREFIX, Kind::Action { next, actor: s.0, act: s.1, params })
 }
 
 /// A copy of one of the scene's lines spoken by the shop's event starter.
@@ -221,18 +211,18 @@ pub fn patch_flow(f: &mut Flow) -> Res<usize> {
         };
         cases.push(Case { val: c.val, ev });
     }
-    tail = push(f, Kind::Switch { actor: la, query: lq, cases, params: lp })?;
+    tail = f.push_as(PREFIX, Kind::Switch { actor: la, query: lq, cases, params: lp })?;
     tail = line(f, &s, PRAISE, tail)?;
     tail = act(f, s.talk, Some(wow), tail)?;
     tail = act(f, s.fade_in, Some(fade_in), tail)?;
     tail = act(f, s.camera, Some(close_up), tail)?;
     tail = act(f, s.hide_num, None, tail)?;
     let replay: u16 = act(f, s.fade_out, Some(fade_out), tail)?;
-    let pick: u16 = push(f, Kind::Switch { actor: s.choice.0, query: s.choice.1, cases: vec![Case { val: 0, ev: replay }, Case { val: 1, ev: chat }], params: None })?;
+    let pick: u16 = f.push_as(PREFIX, Kind::Switch { actor: s.choice.0, query: s.choice.1, cases: vec![Case { val: 0, ev: replay }, Case { val: 1, ev: chat }], params: None })?;
     let question: u16 = act(f, s.talk, Some(ask), pick)?;
     let cleared: Cont = Cont { items: vec![("GameDataName".to_string(), Val::Str(CLEARED.to_string())), ("Index".to_string(), Val::Int(-1))] };
     // A bool switch takes case 0 for true.
-    let gate: u16 = push(f, Kind::Switch { actor: s.flag.0, query: s.flag.1, cases: vec![Case { val: 0, ev: question }, Case { val: 1, ev: chat }], params: Some(cleared) })?;
+    let gate: u16 = f.push_as(PREFIX, Kind::Switch { actor: s.flag.0, query: s.flag.1, cases: vec![Case { val: 0, ev: question }, Case { val: 1, ev: chat }], params: Some(cleared) })?;
     let Kind::Switch { cases, .. } = &mut f.events[usize::from(menu)].kind else {
         return Err(E::Format("potion replay: the shop menu changed while patching"));
     };
@@ -246,10 +236,7 @@ pub fn patch(raw: &[u8]) -> Res<Vec<u8>> {
     let mut b: Bf = Bf::parse(raw)?;
     let f: &mut Flow = b.flows.first_mut().ok_or(E::Format("potion replay: the keeper file holds no flow"))?;
     patch_flow(f)?;
-    let out: Vec<u8> = b.write()?;
-    if Bf::parse(&out)? != b {
-        return Err(E::Format("potion replay: the written flow does not parse back to the edited model"));
-    }
+    let out: Vec<u8> = b.write_checked()?;
     Ok(out)
 }
 
@@ -284,6 +271,7 @@ mod tests {
     use std::path::PathBuf as PB;
 
     use super::*;
+    use crate::bfevfl::flow::{Event, NONE};
     use crate::bfevfl::flow::Entry as FlowEntry;
     use crate::flow_extra::sim::{edited, granted, run, sim, Scene};
     use crate::flow_sim::run::{lines, End, Fin, Sim};
@@ -323,15 +311,6 @@ mod tests {
         }
     }
 
-    fn next_of(k: &Kind) -> Vec<u16> {
-        match k {
-            Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => vec![*next],
-            Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-            Kind::Fork { join, forks } => forks.iter().copied().chain([*join]).collect(),
-            Kind::Label { .. } => Vec::new(),
-        }
-    }
-
     /// Every event reachable from `from` before reaching one of the vanilla events.
     fn branch(f: &Flow, from: u16, old: usize) -> (BS<u16>, BS<u16>) {
         let (mut seen, mut exits): (BS<u16>, BS<u16>) = (BS::new(), BS::new());
@@ -346,7 +325,7 @@ mod tests {
                 continue;
             }
             if seen.insert(i) {
-                todo.extend(next_of(&f.events[usize::from(i)].kind));
+                todo.extend(f.events[usize::from(i)].kind.nexts());
             }
         }
         (seen, exits)

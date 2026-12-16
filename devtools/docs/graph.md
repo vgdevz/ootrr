@@ -22,7 +22,7 @@ Blueprint-style viewer for the game's AINB logic graphs (`v0x408`) and EventFlow
 
 ## Cross-Linking & Deep Links
 
-- The browser URL hash updates live as you browse (`#tab=graph&g=...&n=...`), and legacy bare links (`#g=...`, `#gate=...`, `#gm=...`) route straight to the Graph tab.
+- The browser URL hash updates live as you browse (`#tab=romfs&sub=graph&g=...&n=...`), and legacy links (`#tab=graph&...`, bare `#g=...`, `#gate=...`, `#gm=...`) route straight to **`RomFS` -> `Graph`**.
 - **From `Map`:** Click any actor to open its `AiGroup` or **Actor Pack**.
 - **From `Graph`:** Jump directly from a node to its **Actor Pack**, its **EventFlow** (via `RequestEventName` or `SubFlow`), its **GameData flag** in the **Flags** tab, or its **3D Map** position.
 

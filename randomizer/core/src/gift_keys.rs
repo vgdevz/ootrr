@@ -8,10 +8,11 @@
 //! crate::dungeon_grant for the rest): the dungeon's key count and flags, then the line that names
 //! the dungeon. The location patcher has already pointed the grant's ActorName at the item's actor.
 
+use crate::bfevfl::idx16;
 use std::collections::BTreeSet as BS;
 
 use crate::bfevfl::{Case, Cont, Flow, Kind, Val};
-use crate::dungeon_credit::{action_slot, flag, idx, push, set_bool, talk, HOLDER, SET, TALK, TALKER};
+use crate::dungeon_credit::{action_slot, flag, push, set_bool, talk, HOLDER, SET, TALK, TALKER};
 use crate::dungeon_grant::{struct_of, Kind as Grant};
 use crate::error::{Error as E, Res};
 use crate::romfs::Romfs;
@@ -132,7 +133,7 @@ fn action_name(f: &Flow, i: usize) -> Option<String> {
 /// The credit writes and the dungeon line, ending on `end`. Returns the first event.
 pub fn credit(f: &mut Flow, item: Item, d: &'static str, end: u16) -> Res<u16> {
     let (a, set): (u16, u16) = action_slot(f, HOLDER, SET)?;
-    let at: u16 = idx(f.events.len())?;
+    let at: u16 = idx16(f.events.len())?;
     match item {
         Item::Small => {
             let (t, say): (u16, u16) = action_slot(f, TALKER, TALK)?;

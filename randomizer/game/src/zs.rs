@@ -6,6 +6,7 @@ use crate::error::{Error, Res};
 
 const MAGIC: [u8; 4] = [0x28, 0xB5, 0x2F, 0xFD];
 const BLOCK_MAX: usize = 131072;
+const OUT_MAX: u64 = 1 << 30;
 
 pub struct Zs {
     dec: FrameDecoder,
@@ -25,12 +26,20 @@ impl Zs {
     }
 
     pub fn decompress(&mut self, b: &[u8]) -> Res<Vec<u8>> {
-        let mut s: StreamingDecoder<&[u8], &mut FrameDecoder> =
+        self.bounded(b, OUT_MAX)
+    }
+
+    fn bounded(&mut self, b: &[u8], max: u64) -> Res<Vec<u8>> {
+        let s: StreamingDecoder<&[u8], &mut FrameDecoder> =
             StreamingDecoder::new_with_decoder(b, &mut self.dec)
                 .map_err(|e| Error::Zstd(format!("{e:?}")))?;
         let mut out: Vec<u8> = Vec::new();
-        s.read_to_end(&mut out)
+        s.take(max.saturating_add(1))
+            .read_to_end(&mut out)
             .map_err(|e| Error::Zstd(e.to_string()))?;
+        if out.len() as u64 > max {
+            return Err(Error::Format("zstd: decompressed data too large"));
+        }
         Ok(out)
     }
 }
@@ -121,6 +130,29 @@ mod tests {
         let mut f: Vec<u8> = MAGIC.to_vec();
         f.extend_from_slice(&[0x20, 0x0A, 0x53, 0x00, 0x00, 0x41]);
         assert_eq!(Zs::new().decompress(&f).unwrap(), vec![0x41; 10]);
+    }
+
+    fn bomb(n: usize) -> Vec<u8> {
+        let mut f: Vec<u8> = MAGIC.to_vec();
+        f.extend_from_slice(&[0x00, 0x58]);
+        for _ in 1..n {
+            f.extend_from_slice(&[0xFA, 0xFF, 0x0F, 0x41]);
+        }
+        f.extend_from_slice(&[0xFB, 0xFF, 0x0F, 0x41]);
+        f
+    }
+
+    #[test]
+    fn a_frame_that_expands_past_the_cap_is_an_error() {
+        let mut z: Zs = Zs::new();
+        let f: Vec<u8> = bomb(1000);
+        assert_eq!(f.len(), 4006);
+        assert!(matches!(z.bounded(&f, 1 << 20), Err(Error::Format(_))));
+        let n: usize = 131071 * 8;
+        assert!(z.bounded(&bomb(8), n as u64 - 1).is_err());
+        assert_eq!(z.bounded(&bomb(8), n as u64).unwrap(), vec![0x41; n]);
+        let d: Vec<u8> = sample(1000);
+        assert_eq!(z.decompress(&compress_raw(&d, None).unwrap()).unwrap(), d);
     }
 
     #[test]

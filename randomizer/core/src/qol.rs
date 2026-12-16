@@ -17,7 +17,6 @@ pub mod owl;
 pub mod poe;
 pub mod skip;
 
-use std::fs;
 use std::path::Path as P;
 
 use crate::error::{Error, Res};
@@ -340,8 +339,7 @@ pub fn build(romfs: &P, load: &P, name: &str, o: &Opts) -> Res<String> {
 
 pub fn worked(rf: &mut Romfs, pk: &crate::modpack::Pack, o: &Opts) -> Res<Vec<Out>> {
     let root: std::path::PathBuf = pk.work.join("romfs");
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    stage(rf, o, &have)
+    crate::staging::with_staged(&root, |have| stage(rf, o, have))
 }
 
 #[cfg(test)]

@@ -652,16 +652,6 @@ pub fn stage_table(rf: &mut Romfs, outs: &mut Vec<Out>, evs: &[Ev], souls: Mode,
     })
 }
 
-fn idx(n: usize) -> Res<u16> {
-    u16::try_from(n).ok().filter(|v| *v != NONE).ok_or(Error::Format("key log: the flow has too many events"))
-}
-
-fn push(f: &mut Flow, k: Kind) -> Res<u16> {
-    let i: u16 = idx(f.events.len())?;
-    f.events.push(Event { name: format!("{PREFIX}{i}"), kind: k });
-    Ok(i)
-}
-
 fn ask_step(q: &str, s: &str) -> Cont {
     ask_step_ui(q, s, false)
 }
@@ -685,21 +675,21 @@ fn game_data(name: String) -> Cont {
 fn add_event(f: &mut Flow, e: &Ev, a: u16, x: u16, next: u16) -> Res<u16> {
     let (qa, qb): (u16, u16) = crate::start_state::query_slot(f, "GameDataActor", "EventQueryIsGameDataBool")?;
     let new: u16 = add_count(f, e, a, x, next)?;
-    let quiet: u16 = push(f, Kind::Action { next, actor: a, act: x, params: Some(ask_step(&e.id(), DONE)) })?;
-    push(f, Kind::Switch { actor: qa, query: qb, cases: vec![Case { val: TRUE, ev: quiet }, Case { val: FALSE, ev: new }], params: Some(game_data(e.seen())) })
+    let quiet: u16 = f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: Some(ask_step(&e.id(), DONE)) })?;
+    f.push_as(PREFIX, Kind::Switch { actor: qa, query: qb, cases: vec![Case { val: TRUE, ev: quiet }, Case { val: FALSE, ev: new }], params: Some(game_data(e.seen())) })
 }
 
 fn add_new(f: &mut Flow, e: &Ev, a: u16, x: u16, next: u16) -> Res<u16> {
     let (qa, qb): (u16, u16) = crate::start_state::query_slot(f, "GameDataActor", "EventQueryIsGameDataBool")?;
     let start: u16 = add_count(f, e, a, x, next)?;
-    push(f, Kind::Switch { actor: qa, query: qb, cases: vec![Case { val: TRUE, ev: next }, Case { val: FALSE, ev: start }], params: Some(game_data(e.seen())) })
+    f.push_as(PREFIX, Kind::Switch { actor: qa, query: qb, cases: vec![Case { val: TRUE, ev: next }, Case { val: FALSE, ev: start }], params: Some(game_data(e.seen())) })
 }
 
 fn add_count(f: &mut Flow, e: &Ev, a: u16, x: u16, next: u16) -> Res<u16> {
     let (qa, qb): (u16, u16) = crate::start_state::query_slot(f, "GameDataActor", "EventQueryIsGameDataBool")?;
     let (sa, sb): (u16, u16) = crate::start_state::slot(f, "GameDataActor", "EventTriggerSetGameDataBool")?;
-    let mark: u16 = push(f, Kind::Action { next, actor: sa, act: sb, params: Some(crate::dungeon_credit::set_bool(e.seen())) })?;
-    let loud: u16 = push(f, Kind::Action { next: mark, actor: a, act: x, params: Some(ask_step_ui(&e.id(), DONE, true)) })?;
+    let mark: u16 = f.push_as(PREFIX, Kind::Action { next, actor: sa, act: sb, params: Some(crate::dungeon_credit::set_bool(e.seen())) })?;
+    let loud: u16 = f.push_as(PREFIX, Kind::Action { next: mark, actor: a, act: x, params: Some(ask_step_ui(&e.id(), DONE, true)) })?;
     let flags: &[&str] = e.goal.flags();
     let n: usize = usize::from(e.goal.n());
     let mut memo: std::collections::HashMap<(usize, usize), u16> = std::collections::HashMap::new();
@@ -719,20 +709,11 @@ fn count_node(f: &mut Flow, q: (u16, u16), flags: &[&str], n: usize, i: usize, c
     }
     let held: u16 = count_node(f, q, flags, n, i + 1, c + 1, yes, no, memo)?;
     let not: u16 = count_node(f, q, flags, n, i + 1, c, yes, no, memo)?;
-    let at: u16 = push(f, Kind::Switch { actor: q.0, query: q.1, cases: vec![Case { val: TRUE, ev: held }, Case { val: FALSE, ev: not }], params: Some(game_data(flags[i].to_string())) })?;
+    let at: u16 = f.push_as(PREFIX, Kind::Switch { actor: q.0, query: q.1, cases: vec![Case { val: TRUE, ev: held }, Case { val: FALSE, ev: not }], params: Some(game_data(flags[i].to_string())) })?;
     memo.insert((i, c), at);
     Ok(at)
 }
 
-
-fn next_of(k: &Kind) -> Vec<u16> {
-    match k {
-        Kind::Action { next, .. } | Kind::Join { next } | Kind::Sub { next, .. } => vec![*next],
-        Kind::Switch { cases, .. } | Kind::SubSwitch { cases, .. } => cases.iter().map(|c| c.ev).collect(),
-        Kind::Fork { join, forks } => forks.iter().copied().chain([*join]).collect(),
-        Kind::Label { .. } => Vec::new(),
-    }
-}
 
 pub fn add_get_check(b: &mut Bf, evs: &[Ev]) -> Res<usize> {
     let f: &mut Flow = b.flows.iter_mut().find(|f| f.name == GET_FLOW).ok_or(Error::Format("key log: GetPouchContent has no flow"))?;
@@ -753,7 +734,7 @@ pub fn add_get_check(b: &mut Bf, evs: &[Ev]) -> Res<usize> {
             continue;
         }
         let k: &Kind = &f.events[usize::from(i)].kind;
-        let nx: Vec<u16> = next_of(k);
+        let nx: Vec<u16> = k.nexts();
         if !matches!(k, Kind::Fork { .. } | Kind::Label { .. }) && nx.contains(&NONE) {
             ends.push(i);
         }
@@ -767,7 +748,7 @@ pub fn add_get_check(b: &mut Bf, evs: &[Ev]) -> Res<usize> {
     f.entries.push(Entry { name: GET_CHECK.to_string(), subs: Vec::new(), vars: Vec::new(), main: next, pad });
     let mut n: usize = 0;
     for i in ends {
-        let call: u16 = push(f, Kind::Sub { next: NONE, params: None, flow: String::new(), entry: GET_CHECK.to_string() })?;
+        let call: u16 = f.push_as(PREFIX, Kind::Sub { next: NONE, params: None, flow: String::new(), entry: GET_CHECK.to_string() })?;
         for e in f.entries.iter_mut().filter(|e| e.name.starts_with(WINDOW_PREFIX)) {
             if !e.subs.contains(&call) {
                 e.subs.push(call);
@@ -800,22 +781,22 @@ pub fn add_update(b: &mut Bf, evs: &[Ev], souls: Mode, silver: bool, tri: bool, 
         for e in evs.iter().rev() {
             next = add_event(f, e, a, x, next)?;
         }
-        next = push(f, Kind::Action { next, actor: a, act: x, params: Some(ask_step_ui(PARENT, STEP, card)) })?;
+        next = f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: Some(ask_step_ui(PARENT, STEP, card)) })?;
         if tcg {
-            next = push(f, Kind::Action { next, actor: a, act: x, params: Some(ask_step(OTHER, STEP)) })?;
+            next = f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: Some(ask_step(OTHER, STEP)) })?;
         }
         for q in child_ids(souls, silver, tcg).iter().rev() {
-            next = push(f, Kind::Action { next, actor: a, act: x, params: Some(ask_step(q, STEP)) })?;
+            next = f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: Some(ask_step(q, STEP)) })?;
         }
         if tri {
-            next = push(f, Kind::Action { next, actor: a, act: x, params: Some(ask_step(TRI, STEP)) })?;
+            next = f.push_as(PREFIX, Kind::Action { next, actor: a, act: x, params: Some(ask_step(TRI, STEP)) })?;
         }
         f.entries.push(Entry { name: name.to_string(), subs: Vec::new(), vars: Vec::new(), main: next, pad });
         main = next;
     }
     let boot: usize = f.entries.iter().position(|e| e.name == BOOT_FLOW).ok_or(Error::Format("key log: DefaultBootEvent has no boot entry"))?;
     let old: u16 = f.entries[boot].main;
-    let call: u16 = push(f, Kind::Sub { next: old, params: None, flow: String::new(), entry: UPDATE.to_string() })?;
+    let call: u16 = f.push_as(PREFIX, Kind::Sub { next: old, params: None, flow: String::new(), entry: UPDATE.to_string() })?;
     f.entries[boot].main = call;
     f.entries[boot].subs.push(call);
     Ok(main)
@@ -841,7 +822,7 @@ pub fn hook_opening(b: &mut Bf) -> Res<()> {
     let Kind::Action { next: old, .. } = f.events[at].kind else {
         return Err(Error::Format("key log: the opening hook point is not an action"));
     };
-    let call: u16 = push(f, Kind::Sub { next: old, params: None, flow: BOOT_FLOW.to_string(), entry: INTRO.to_string() })?;
+    let call: u16 = f.push_as(PREFIX, Kind::Sub { next: old, params: None, flow: BOOT_FLOW.to_string(), entry: INTRO.to_string() })?;
     if let Kind::Action { next, .. } = &mut f.events[at].kind {
         *next = call;
     }
@@ -1035,12 +1016,12 @@ mod tests {
         };
         let sub: usize = only((0..f.events.len()).filter(|&i| matches!(&f.events[i].kind, Kind::Sub { entry, .. } if entry == INTRO)).collect(), "sub");
         let change: usize = only((0..f.events.len()).filter(|&i| f.events[i].name.starts_with(crate::start_state::WARP_PREFIX)).collect(), "change");
-        let before: usize = only((0..f.events.len()).filter(|&i| next_of(&f.events[i].kind) == vec![sub as u16]).collect(), "before");
+        let before: usize = only((0..f.events.len()).filter(|&i| f.events[i].kind.nexts() == vec![sub as u16]).collect(), "before");
         assert!(f.events[before].name.starts_with(crate::start_state::PREFIX), "{}", f.events[before].name);
-        assert_eq!(next_of(&f.events[sub].kind), vec![change as u16]);
-        assert_eq!(next_of(&f.events[change].kind), vec![3]);
+        assert_eq!(f.events[sub].kind.nexts(), vec![change as u16]);
+        assert_eq!(f.events[change].kind.nexts(), vec![3]);
         assert_eq!(f.events[3].name, crate::start_state::TAIL);
-        let into: Vec<usize> = (0..f.events.len()).filter(|&i| next_of(&f.events[i].kind) == vec![change as u16]).collect();
+        let into: Vec<usize> = (0..f.events.len()).filter(|&i| f.events[i].kind.nexts() == vec![change as u16]).collect();
         assert_eq!(into, vec![sub]);
     }
 

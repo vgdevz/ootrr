@@ -1,4 +1,4 @@
-use super::flows::{cont, finish, flow, marked, push, query, refusal, Step, DATA, PLAYER, PLAY_AS, PUT_AWAY, START};
+use super::flows::{cont, finish, flow, marked, query, refusal, Step, DATA, PLAYER, PLAY_AS, PUT_AWAY, START};
 use crate::bfevfl::flow::NONE;
 use crate::bfevfl::{Bf, Case, Cont, Event, Flow, Kind, Val};
 use crate::error::{Error, Res};
@@ -120,7 +120,7 @@ pub fn entries(raw: &[u8], name: &str, list: &[&str], ending: Ending) -> Res<Vec
         }
         let (before, after): (Vec<Step>, Vec<Step>) = endings(f, ending)?;
         let deny: u16 = refusal(f, MARK, i, before, after)?;
-        let gate: u16 = push(f, format!("{MARK}Entry{i}"), Kind::Switch { actor: pa, query: pq, cases: vec![Case { val: YES, ev: deny }, Case { val: NO, ev: main }], params: cont(vec![(ITEM, Val::Arg(ITEM.to_string()))]) })?;
+        let gate: u16 = f.push(format!("{MARK}Entry{i}"), Kind::Switch { actor: pa, query: pq, cases: vec![Case { val: YES, ev: deny }, Case { val: NO, ev: main }], params: cont(vec![(ITEM, Val::Arg(ITEM.to_string()))]) })?;
         f.entries[i].main = gate;
     }
     finish(&b)
@@ -152,8 +152,7 @@ pub fn fronts(raw: &[u8], name: &str, goods: &[Good]) -> Res<Vec<u8>> {
     for (i, free, held) in at {
         let mut next: u16 = free;
         for (j, (good, item)) in goods.iter().enumerate().rev() {
-            let has: u16 = push(
-                f,
+            let has: u16 = f.push(
                 format!("{MARK}Has{i}_{j}"),
                 Kind::Switch { actor: pa, query: pq, cases: vec![Case { val: YES, ev: held }, Case { val: NO, ev: free }], params: cont(vec![(ITEM, Val::Int(*item))]) },
             )?;
@@ -161,8 +160,7 @@ pub fn fronts(raw: &[u8], name: &str, goods: &[Good]) -> Res<Vec<u8>> {
                 None => has,
                 Some(n) => {
                     let (da, dq): (u16, u16) = query(f, DATA, IS_TEXT)?;
-                    push(
-                        f,
+                    f.push(
                         format!("{MARK}Is{i}_{j}"),
                         Kind::Switch {
                             actor: da,

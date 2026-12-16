@@ -1,15 +1,13 @@
-use std::fs;
-use std::path::PathBuf as PB;
-
 use super::floormaster_mini::{file, rename, repoint, stem};
+use crate::custom_enemies::readback as rb;
 use crate::ainb::build::Spec;
-use crate::ainb::{audit, retitle, title, Ainb, Plug};
+use crate::ainb::{retitle, title, Ainb, Plug};
 use crate::byml::{Byml as By, Node as Nd};
 use crate::custom_enemies::pack::{self as pk, Made};
 use crate::error::{Error as E, Res};
 use crate::modpack::Pack;
 use crate::romfs::Romfs;
-use crate::rsizetable::{self, Rst};
+use crate::rsizetable::Rst;
 use crate::sarc::Entry;
 use crate::staging::Out;
 
@@ -70,8 +68,8 @@ const VEC3_K: usize = 4;
 const CONST_FLAG: u32 = 0x180_0000;
 const VEC3_INSZ: usize = 24;
 const ATTACK_ANGLE: f32 = 10.0_f32.to_radians();
-const TURN_RAD_SPEED: f32 = 2.25;
-const TURN_LERP_RATIO: f32 = 0.12;
+const TURN_RAD_SPEED: f32 = 1.25;
+const TURN_LERP_RATIO: f32 = 0.04;
 const FAR: f32 = 999999.0;
 
 fn far_vec3() -> Vec<u8> {
@@ -83,10 +81,7 @@ fn far_vec3() -> Vec<u8> {
 }
 
 fn checked_write(a: &Ainb, what: &str) -> Res<Vec<u8>> {
-    let bad: Vec<String> = audit(a);
-    if !bad.is_empty() {
-        return Err(E::Msg(format!("club moblin: {what}: {}", bad.join(", "))));
-    }
+    rb::sound(a, format_args!("club moblin: {what}: "), ", ")?;
     let out: Vec<u8> = a.write()?;
     let back: Ainb = Ainb::parse(&out)?;
     if back.write()? != out
@@ -207,17 +202,25 @@ pub fn patch_action_root(raw: &[u8]) -> Res<Vec<u8>> {
     if a.el_name(turn) != TURN_MODULE {
         return Err(E::Format("club moblin: Turn command is not Bokoblin.action.turn.module"));
     }
-    let rad_ok: bool = a.prop_f32(turn, ROT_SPEED_PROP).is_some_and(|v| (v - TURN_RAD_SPEED).abs() <= f32::EPSILON);
-    let lerp_ok: bool = a.prop_f32(turn, ROT_LERP_PROP).is_some_and(|v| (v - TURN_LERP_RATIO).abs() <= f32::EPSILON);
-    let once_ok: bool = a.prop_bool(turn, DIR_ONCE_PROP) == Some(false);
-    let as_ok: bool = a.prop_str(turn, AS_CMD_PROP) == Some(TURN_AS_CMD);
-    if rad_ok && lerp_ok && once_ok && as_ok && title(&a) == Some(stem(ACTION_ROOT_NEW)) {
+    let turns: Vec<usize> = a.find_els(TURN_MODULE);
+    if !turns.contains(&turn) {
+        return Err(E::Format("club moblin: action.root turn list is missing Turn command"));
+    }
+    let all_ok: bool = turns.iter().all(|&t| {
+        a.prop_f32(t, ROT_SPEED_PROP).is_some_and(|v| (v - TURN_RAD_SPEED).abs() <= f32::EPSILON)
+            && a.prop_f32(t, ROT_LERP_PROP).is_some_and(|v| (v - TURN_LERP_RATIO).abs() <= f32::EPSILON)
+            && a.prop_bool(t, DIR_ONCE_PROP) == Some(false)
+            && a.prop_str(t, AS_CMD_PROP) == Some(TURN_AS_CMD)
+    });
+    if all_ok && title(&a) == Some(stem(ACTION_ROOT_NEW)) {
         return Ok(raw.to_vec());
     }
-    a.set_prop_f32(turn, ROT_SPEED_PROP, TURN_RAD_SPEED)?;
-    a.set_prop_f32(turn, ROT_LERP_PROP, TURN_LERP_RATIO)?;
-    a.set_prop_bool(turn, DIR_ONCE_PROP, false)?;
-    a.set_prop_str(turn, AS_CMD_PROP, TURN_AS_CMD)?;
+    for t in turns {
+        a.set_prop_f32(t, ROT_SPEED_PROP, TURN_RAD_SPEED)?;
+        a.set_prop_f32(t, ROT_LERP_PROP, TURN_LERP_RATIO)?;
+        a.set_prop_bool(t, DIR_ONCE_PROP, false)?;
+        a.set_prop_str(t, AS_CMD_PROP, TURN_AS_CMD)?;
+    }
     let at: Vec<usize> = a.find_els(stem(BASIC_ATTACK));
     if at.is_empty() {
         return Err(E::Format("club moblin: action.root has no basicattack module"));
@@ -241,11 +244,7 @@ pub fn patch_sight(raw: &[u8]) -> Res<Vec<u8>> {
     if !s.set(DISCOVER_KEY, Nd::F32(DISCOVER_ANGLE)) {
         return Err(E::Format("club moblin: could not set DiscoverAngle"));
     }
-    let out: Vec<u8> = y.write()?;
-    if By::parse(&out)?.root != y.root {
-        return Err(E::Format("club moblin: patched PerceptionReceiverParam does not read back"));
-    }
-    Ok(out)
+    rb::byml(&y, E::Format("club moblin: patched PerceptionReceiverParam does not read back"))
 }
 
 fn patch_land_asc(raw: &[u8]) -> Res<Vec<u8>> {
@@ -339,23 +338,14 @@ pub fn write(rf: &mut Romfs, pack: &Pack, rst: &mut Option<Rst>, classes: &[&str
     if !classes.contains(&CLASS) {
         return Ok(0);
     }
-    let root: PB = pack.work.join("romfs");
-    if rst.is_none() {
-        *rst = Some(rsizetable::load(rf)?);
-    }
-    let t: &mut Rst = rst.as_mut().ok_or(E::Format("club moblin: no size table"))?;
-    let have = |p: &str| -> Option<Vec<u8>> { fs::read(p.split('/').fold(root.clone(), |a, s| a.join(s))).ok() };
-    let m: Made = stage(rf, &have, t)?;
-    for o in &m.outs {
-        pack.write_romfs(&o.path, &o.z)?;
-    }
-    pk::sized(rf, t, &m)?;
-    Ok(m.outs.len())
+    pk::write_staged(rf, pack, rst, "club moblin: no size table", stage)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ainb::audit;
+    use crate::rsizetable;
     use crate::romfs::Romfs as Rf;
 
     fn game() -> Option<Rf> {
@@ -443,11 +433,15 @@ mod tests {
 
         let act_bytes: &[u8] = &after1.iter().find(|e| e.name == ACTION_ROOT_NEW).unwrap().data;
         let act1: Ainb = Ainb::parse(act_bytes).unwrap();
-        let act_turn: usize = act1.cmd_root(TURN_CMD).unwrap();
-        assert_eq!(act1.prop_f32(act_turn, ROT_SPEED_PROP), Some(TURN_RAD_SPEED));
-        assert_eq!(act1.prop_f32(act_turn, ROT_LERP_PROP), Some(TURN_LERP_RATIO));
-        assert_eq!(act1.prop_bool(act_turn, DIR_ONCE_PROP), Some(false));
-        assert_eq!(act1.prop_str(act_turn, AS_CMD_PROP), Some(TURN_AS_CMD));
+        let act_turns: Vec<usize> = act1.find_els(TURN_MODULE);
+        assert_eq!(act_turns.len(), 2);
+        assert!(act_turns.contains(&act1.cmd_root(TURN_CMD).unwrap()));
+        for act_turn in act_turns {
+            assert_eq!(act1.prop_f32(act_turn, ROT_SPEED_PROP), Some(TURN_RAD_SPEED));
+            assert_eq!(act1.prop_f32(act_turn, ROT_LERP_PROP), Some(TURN_LERP_RATIO));
+            assert_eq!(act1.prop_bool(act_turn, DIR_ONCE_PROP), Some(false));
+            assert_eq!(act1.prop_str(act_turn, AS_CMD_PROP), Some(TURN_AS_CMD));
+        }
         assert_eq!(patch_action_root(act_bytes).unwrap(), act_bytes);
 
         let asg: &Entry = after1.iter().find(|e| e.name == pk::perception_file(CLASS)).unwrap();

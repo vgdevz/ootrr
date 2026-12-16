@@ -22,14 +22,17 @@
             "Shadow Temple Hover Boots Chest": "armed_melee",
             "Shadow Temple Whispering Walls Front Pot 1": "True",
             "Shadow Temple Whispering Walls Front Pot 2": "True",
-            "Shadow Temple Whispering Walls Left Pot 1": "True",
             "Shadow Temple Whispering Walls Left Pot 2": "True",
-            "Shadow Temple Whispering Walls Left Pot 3": "True",
             "Shadow Temple Whispering Walls Flying Pot": "True",
             "Shadow Temple Whispering Walls Near Dead Hand Pot": "True",
             "Shadow Temple Map Chest Room Pot 1": "True",
             "Shadow Temple Map Chest Room Pot 2": "True",
-            "Nut Pot": "True"
+            "Nut Pot": "True",
+            "Shadow Temple Invisible Torch Ring Pot 4": "True",
+            "Shadow Temple Whispering Walls Entrance Pot 1": "True",
+            "Shadow Temple After Torch Ring Room Pot 2": "True",
+            "Shadow Temple Giant Skull Room Pot 1": "True",
+            "Shadow Temple Giant Skull Room Pot 2": "True"
         },
         "exits": {
             "Shadow Temple First Beamos": "Hover_Boots"
@@ -45,7 +48,9 @@
             "Shadow Temple Scythe Shortcut Silver Rupee Ledge": "True",
             "Shadow Temple Scythe Shortcut Silver Rupee Back Alcove": "True",
             "Shadow Temple Scythe Shortcut Silver Rupee Left Alcove": "True",
-            "Shadow Temple Scythe Shortcut Silver Rupee Center Right": "True"
+            "Shadow Temple Scythe Shortcut Silver Rupee Center Right": "True",
+            "Shadow Temple Early Silver Rupee Pot 1": "True",
+            "Shadow Temple Early Silver Rupee Pot 2": "True"
         },
         "exits": {
             # Bomb the cracked wall, then the first locked door.
@@ -63,7 +68,16 @@
             "Shadow Temple Huge Pit Silver Rupee Center": "True",
             "Shadow Temple Huge Pit Silver Rupee Center Front": "True",
             "Shadow Temple Huge Pit Silver Rupee Center Back": "True",
-            "Shadow Temple GS Invisible Blades Room": "armed_any"
+            "Shadow Temple GS Invisible Blades Room": "armed_any",
+            "Shadow Temple Invisible Blades Room Pot 1": "True",
+            "Shadow Temple Invisible Blades Room Pot 3": "True",
+            "Shadow Temple Invisible Blades Room Pot 4": "True",
+            "Shadow Temple Invisible Blades Room Pot 2": "True",
+            "Shadow Temple Invisible Blades Room Pot 5": "True",
+            "Shadow Temple Invisible Blades Room Pot 6": "True",
+            "Shadow Temple Invisible Blades Room Pot 7": "True",
+            "Shadow Temple Invisible Blades Room Pot 8": "True",
+            "Shadow Temple Before Invisible Blades Room Pot 2": "True"
         },
         "exits": {
             "Shadow Temple Falling Spikes": "(Silver_Rupee_Shadow_Temple_Huge_Pit, 5)",
@@ -77,12 +91,14 @@
         "locations": {
             "Shadow Temple Falling Spikes Lower Chest": "True",
             "Shadow Temple Falling Spikes Upper Chest": "Progressive_Strength_Upgrade",
-            "Shadow Temple Falling Spikes Switch Chest": "Progressive_Strength_Upgrade",
+            "Shadow Temple Falling Spikes High Chest": "Progressive_Strength_Upgrade",
             "Shadow Temple Falling Spikes Lower Pot 1": "True",
             "Shadow Temple Falling Spikes Lower Pot 2": "True",
             "Shadow Temple Falling Spikes Upper Pot 1": "Progressive_Strength_Upgrade",
             "Shadow Temple Falling Spikes Upper Pot 2": "Progressive_Strength_Upgrade",
-            "Shadow Temple GS Falling Spikes Room": "Hookshot"
+            "Shadow Temple GS Falling Spikes Room": "Hookshot",
+            "Shadow Temple Invisible Spikes Upper Pot 2": "True",
+            "Shadow Temple Late Silver Rupees Area Pot 2": "True"
         }
     },
     {
@@ -91,7 +107,7 @@
         "locations": {
             "Shadow Temple Invisible Spikes Chest": "True",
             # A bomb thrown into the skull statue drops it.
-            "Shadow Temple Freestanding Key": "
+            "Shadow Temple Bombable Skull Freestanding Key": "
                 (Silver_Rupee_Shadow_Temple_Invisible_Spikes, 5) and
                 (Bombs or Progressive_Strength_Upgrade)",
             "Shadow Temple Invisible Spikes Silver Rupee Ledge": "Hookshot",
@@ -110,9 +126,10 @@
         "dungeon": "Shadow Temple",
         "locations": {
             # The invisible chest past the barred door. The gap after it needs no song.
-            "Shadow Temple Wind Hint Chest": "True",
+            "Shadow Temple Wind Hint Invisible Chest": "True",
             # The remake skulltula sits in the wind turbine hallways.
-            "Shadow Temple GS Single Giant Pot": "armed_any"
+            "Shadow Temple GS Pit Wall Wind Room": "can_use(Hookshot)",
+            "Shadow Temple Wind Room Second Ledge Pot": "True"
         },
         "exits": {
             "Shadow Temple After Wind": "True",
@@ -125,7 +142,7 @@
         "dungeon": "Shadow Temple",
         "locations": {
             "Shadow Temple After Wind Enemy Chest": "True",
-            "Shadow Temple After Wind Hidden Chest": "Bombs",
+            "Shadow Temple After Wind Bombable Wall Hidden Chest": "Bombs",
             "Shadow Temple After Wind Pot 1": "True",
             "Shadow Temple After Wind Pot 2": "True",
             "Shadow Temple After Wind Flying Pot 1": "True",
@@ -155,7 +172,7 @@
         "region_name": "Shadow Temple Ship Ledge",
         "dungeon": "Shadow Temple",
         "locations": {
-            "Shadow Temple GS Near Ship": "armed_any"
+            "Shadow Temple GS Scarecrow Ledge Near Ship": "armed_any"
         }
     },
     {
@@ -165,15 +182,18 @@
             "Shadow Temple Invisible Floormaster Chest": "True",
             # The wooden spike trap is destroyed with a bomb.
             "Shadow Temple Spike Walls Left Chest": "(Small_Key_Shadow_Temple, 5) and Bombs",
-            "Shadow Temple Boss Key Chest": "(Small_Key_Shadow_Temple, 5) and Bombs",
+            "Shadow Temple Boss Key Chest": "(Small_Key_Shadow_Temple, 5) and (Bombs or has_fire_source)",
             "Shadow Temple After Boat Pot 1": "True",
             "Shadow Temple After Boat Pot 2": "True",
             "Shadow Temple Invisible Floormaster Pot 1": "True",
             "Shadow Temple Invisible Floormaster Pot 2": "True",
-            "Shadow Temple Spike Walls Pot": "True",
             # West of the invisible walls room: bombs thrown into the skull statues.
             "Shadow Temple GS Triple Giant Pot": "Bombs",
-            "Shadow Temple 3 Spinning Pots Wonderitem": "can_use(Bow)"
+            "Shadow Temple 3 Spinning Pots Wonderitem": "can_use(Bow)",
+            "Shadow Temple Invisible Floormaster Room Pot 1": "True",
+            "Shadow Temple Invisible Floormaster Room Pot 2": "True",
+            "Shadow Temple Rotating Skulls Pot 1": "True",
+            "Shadow Temple Rotating Skulls Pot 2": "True"
         },
         "exits": {
             "Shadow Temple 3 Spinning Pots Rupees": "
@@ -193,6 +213,9 @@
         "region_name": "Shadow Temple Beyond Boat Scarecrow",
         "dungeon": "Shadow Temple",
         "locations": {
+            "Shadow Temple Scarecrow After Ship Ledge Pot 1": "True",
+            "Shadow Temple Scarecrow After Ship Ledge Pot 2": "True",
+            "Shadow Temple Scarecrow After Ship Ledge Pot 4": "True"
         },
         "exits": {
             "Shadow Temple Beyond Boat SoT Block": "True"
@@ -213,8 +236,7 @@
         "dungeon": "Shadow Temple",
         "savewarp": "Graveyard Warp Pad Region -> Shadow Temple Entryway",
         "locations": {
-            "Shadow Temple Near Boss Pot 1": "True",
-            "Shadow Temple Near Boss Pot 2": "True"
+            "Shadow Temple Near Boss Pot 1": "True"
         },
         "exits": {
             "Shadow Temple Beyond Boat SoT Block": "can_play(Song_of_Time)",

@@ -23,7 +23,7 @@ fn named(f: &Flow, name: &str) -> Res<usize> {
 
 pub fn patch(b: &mut Bf) -> Res<()> {
     let f: &mut Flow = b.flows.iter_mut().find(|f| f.name == NAME).ok_or(Error::Format("first dig: the Dampé flow has no Npc_Hylia_Dampe_001 flow"))?;
-    let idx = |i: usize| crate::dungeon_credit::idx(i);
+    let idx = |i: usize| crate::bfevfl::idx16(i);
     let dig_at: usize = named(f, DIG)?;
     let finds: bool = match &f.events[dig_at].kind {
         Kind::Switch { actor, query, .. } => f.actors.get(*actor as usize).is_some_and(|a| a.name == DAMPE && a.queries.get(*query as usize).is_some_and(|q| q == DEMO_LOCATOR)),

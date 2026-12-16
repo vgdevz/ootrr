@@ -168,7 +168,7 @@ fn local_only(d: &Data, p: &Plan, name: &str) -> bool {
     if crate::boss_souls::is_item(name) {
         return super::mailbox::soul(name).is_none();
     }
-    if crate::slice::silver::is_item(name) {
+    if crate::slice::silver::is_item(name) || crate::enemy_souls::is_item(name) {
         return true;
     }
     if super::mailbox::LOCAL_KINDS.contains(&i.kind.as_str()) {
@@ -226,33 +226,36 @@ impl Detect {
     /// found when any of its flags or keys is set, so a shared one would send every location
     /// that names it. Every location the catalog or the tracker knows is counted, shuffled or
     /// not, because an unshuffled one still sets its flag or key.
-    pub fn shared(&self, d: &Data) -> BS<String> {
+    pub fn shared(&self, d: &Data) -> Res<BS<String>> {
         let mut names: BS<&str> = d.cat.locs.iter().chain(&d.pots.locs).map(|l| l.name.as_str()).collect();
         names.extend(self.by.keys().map(|k| k.as_str()));
         let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
         for n in names {
-            let (f, k) = self.of(d, n);
+            let (f, k): (BS<String>, BS<String>) = self.of(d, n)?;
             for x in f.into_iter().chain(k) {
                 *seen.entry(x).or_default() += 1;
             }
         }
-        seen.into_iter().filter(|(_, c)| *c > 1).map(|(x, _)| x).collect()
+        Ok(seen.into_iter().filter(|(_, c)| *c > 1).map(|(x, _)| x).collect())
     }
 
     /// True when nothing of the game shows this check, and the build can mark it itself.
-    pub fn needs_mark(&self, d: &Data, shared: &BS<String>, name: &str) -> bool {
-        let (f, k) = self.of(d, name);
-        f.iter().chain(&k).all(|x| shared.contains(x)) && super::checks::markable(d, name)
+    pub fn needs_mark(&self, d: &Data, shared: &BS<String>, name: &str) -> Res<bool> {
+        let (f, k): (BS<String>, BS<String>) = self.of(d, name)?;
+        Ok(f.iter().chain(&k).all(|x| shared.contains(x)) && super::checks::markable(d, name))
     }
 
-    pub fn of(&self, d: &Data, name: &str) -> (BS<String>, BS<String>) {
+    pub fn of(&self, d: &Data, name: &str) -> Res<(BS<String>, BS<String>)> {
         let mut flags: BS<String> = BS::new();
         let mut keys: BS<String> = BS::new();
         if let Some(l) = d.pots.get(name) {
             // Its own row is set when it breaks, which is the check where it holds the item itself.
             // Where the build made a gold twin, the check is the row of the pickup the twin
             // reveals, which is set when the item is taken.
-            return (flags, l.refs.iter().flat_map(|r| [r.hash, crate::pot_slice::twin::pick_hash(r.hash)]).map(|h| h.to_string()).collect());
+            return Ok((flags, l.refs.iter().flat_map(|r| [r.hash, crate::pot_slice::twin::pick_hash(r.hash)]).map(|h| h.to_string()).collect()));
+        }
+        if crate::enemy_insanity::check::is_check(name) {
+            return Ok((crate::enemy_insanity::check::flags(name)?, keys));
         }
         if let Some(s) = crate::shops::table().ok().and_then(|t| t.slot(name)) {
             // How often each keeper sold the slot: 0 or 1, as a deal sells once.
@@ -279,7 +282,7 @@ impl Detect {
                 _ => {}
             }
         }
-        (flags, keys)
+        Ok((flags, keys))
     }
 }
 
@@ -298,6 +301,9 @@ fn kind_of(d: &Data, name: &str) -> String {
     }
     if crate::shops::is_loc(name) {
         return "shop".to_string();
+    }
+    if crate::enemy_insanity::check::is_check(name) {
+        return "enemy".to_string();
     }
     "other".to_string()
 }
@@ -349,9 +355,10 @@ pub fn names(d: &Data) -> Res<Json> {
     let w: World = crate::slice::logic::world_with(d, &over)?;
     let mut locs: BS<String> = w.real.iter().map(|l| w.locs[*l].name.clone()).collect();
     locs.extend(crate::shops::data::table()?.names.iter().cloned());
+    locs.extend(crate::enemy_rando::data::data()?.placements.iter().filter_map(|p| p.drop.clone()));
     // Only what a pool can hold: the logic's events and helper rules are items of its world too.
     let records: std::collections::BTreeMap<&str, super::mailbox::Record> = d.items.iter().filter_map(|i| super::mailbox::Record::of(d, "000000000000", &i.name).ok().map(|r| (i.name.as_str(), r))).collect();
-    let own = |i: &crate::slice::data::Item| super::mailbox::LOCAL_KINDS.contains(&i.kind.as_str()) || crate::slice::silver::is_item(&i.name) || crate::boss_souls::is_item(&i.name);
+    let own = |i: &crate::slice::data::Item| super::mailbox::LOCAL_KINDS.contains(&i.kind.as_str()) || crate::slice::silver::is_item(&i.name) || crate::boss_souls::is_item(&i.name) || crate::enemy_souls::is_item(&i.name);
     let items: BS<String> = d.items.iter().filter(|i| records.contains_key(i.name.as_str()) || own(i)).map(|i| i.name.clone()).collect();
     let mut aliases: Json = Json::obj();
     for n in &items {
@@ -444,7 +451,7 @@ pub fn export_with(d0: &Data, given: &Settings, preset: &str, seed: &str, n: usi
     let mut rows: Vec<Json> = Vec::with_capacity(free.len());
     let mut loose: usize = 0;
     let det: Detect = Detect::load()?;
-    let shared: BS<String> = det.shared(d);
+    let shared: BS<String> = det.shared(d)?;
     let placed: std::collections::BTreeMap<String, String> = free.iter().map(|l| (w.locs[*l].name.clone(), String::new())).collect();
     let mut blind: Vec<String> = Vec::new();
     // A spot that takes only songs or only dungeon rewards takes no other player's item either. A
@@ -465,10 +472,10 @@ pub fn export_with(d0: &Data, given: &Settings, preset: &str, seed: &str, n: usi
             loose += 1;
         }
         let here: Option<&String> = w.regions[w.locs[*l].region].dungeon.as_ref();
-        let (mut flags, mut keys): (BS<String>, BS<String>) = det.of(d, name);
+        let (mut flags, mut keys): (BS<String>, BS<String>) = det.of(d, name)?;
         flags.retain(|x| !shared.contains(x));
         keys.retain(|x| !shared.contains(x));
-        if det.needs_mark(d, &shared, name) {
+        if det.needs_mark(d, &shared, name)? {
             flags.insert(super::checks::flag(name));
         }
         if flags.is_empty() && keys.is_empty() {
@@ -602,9 +609,9 @@ mod tests {
         let d: Data = Data::load().unwrap();
         let det: Detect = Detect::load().unwrap();
         for n in ["Hideout 1 Torch Jail Gerudo Key", "Hideout 4 Torches Jail Gerudo Key"] {
-            assert!(det.of(&d, n).0.is_empty(), "{n}");
+            assert!(det.of(&d, n).unwrap().0.is_empty(), "{n}");
         }
-        assert_eq!(det.of(&d, "Bottom of the Well Freestanding Key").0.into_iter().collect::<Vec<_>>(), vec!["BottomOfTheWell_Level_Room_03_Get_SmallKey".to_string()]);
+        assert_eq!(det.of(&d, "Bottom of the Well Freestanding Key").unwrap().0.into_iter().collect::<Vec<_>>(), vec!["BottomOfTheWell_Level_Room_03_Get_SmallKey".to_string()]);
     }
 
     /// The catalog had 24 Gold Skulltulas' hashes swapped in cycles (Fire Temple GS Boulder Maze Bombable Wall
@@ -614,20 +621,35 @@ mod tests {
     fn every_skulltula_is_seen_through_the_hash_the_build_uses() {
         let d: Data = Data::load().unwrap();
         let det: Detect = Detect::load().unwrap();
-        let shared: BS<String> = det.shared(&d);
+        let shared: BS<String> = det.shared(&d).unwrap();
         let skulls: Vec<&str> = d.cat.locs.iter().map(|l| l.name.as_str()).filter(|n| crate::slice::skulls::is_skull(&d, n)).collect();
         assert!(skulls.len() >= 90, "{}", skulls.len());
         for n in skulls {
             let want: Vec<String> = crate::slice::skull_names::hashes(&d, n).iter().map(|h| h.to_string()).collect();
-            let (f, k) = det.of(&d, n);
+            let (f, k): (BS<String>, BS<String>) = det.of(&d, n).unwrap();
             // Killing the Skulltula sent its check before the token was picked up.
             assert!(!f.iter().any(|x| x.starts_with(SKULL_FLAG)), "{n}: {f:?}");
             for h in &want {
                 assert!(k.contains(h) && !shared.contains(h), "{n}: {h} missing or shared");
             }
         }
-        let (_, k) = det.of(&d, "Fire Temple GS Boulder Maze Bombable Wall");
+        let (_, k): (BS<String>, BS<String>) = det.of(&d, "Fire Temple GS Boulder Maze Bombable Wall").unwrap();
         assert!(!k.contains("9172014785497046138"), "Boulder Maze still watches Scarecrow Top's hash");
+    }
+
+    #[test]
+    fn an_enemy_check_is_its_own_kind_and_is_watched_only_through_its_own_flag() {
+        let d: Data = Data::load().unwrap();
+        let det: Detect = Detect::load().unwrap();
+        let names: BS<&str> = crate::enemy_rando::data::data().unwrap().placements.iter().filter_map(|p| p.drop.as_deref()).collect();
+        assert!(names.contains("Hyrule Field Enemy 12"));
+        for n in names {
+            let (f, k): (BS<String>, BS<String>) = det.of(&d, n).unwrap();
+            assert!(f.iter().all(|x| x.starts_with(crate::enemy_insanity::check::FLAG_HEAD)) && k.is_empty(), "{n}: {f:?} {k:?}");
+            assert_eq!(f, crate::enemy_insanity::check::flags(n).unwrap(), "{n}");
+            assert_eq!(kind_of(&d, n), "enemy");
+            assert!(!foreign_ok(&d, n));
+        }
     }
 
     /// Breaking one Barinade pot sent its neighbours' checks too: they shared map hashes.
@@ -656,7 +678,7 @@ mod tests {
     fn every_breakable_is_seen_through_the_hash_its_item_is_placed_at() {
         let d: Data = Data::load().unwrap();
         let det: Detect = Detect::load().unwrap();
-        let shared: BS<String> = det.shared(&d);
+        let shared: BS<String> = det.shared(&d).unwrap();
         let t: Json = crate::json::parse(TARGETS).unwrap();
         let watched: BS<&str> = arr(&t, "targets")
             .iter()
@@ -665,14 +687,14 @@ mod tests {
             .filter_map(|k| k.as_str())
             .collect();
         assert!(d.pots.locs.len() > 600, "{}", d.pots.locs.len());
-        for l in &d.pots.locs {
-            let (f, k) = det.of(&d, &l.name);
-            let want: BS<String> = l.refs.iter().map(|r| r.hash.to_string()).collect();
+        for n in &d.pots.locs {
+            let (f, k): (BS<String>, BS<String>) = det.of(&d, &n.name).unwrap();
+            let want: BS<String> = n.refs.iter().map(|r| r.hash.to_string()).collect();
             // The item may be the pickup of the gold twin of each copy, so that row is watched as well.
-            let both: BS<String> = l.refs.iter().flat_map(|r| [r.hash, crate::pot_slice::twin::pick_hash(r.hash)]).map(|h| h.to_string()).collect();
-            assert!(f.is_empty() && k == both && !want.is_empty(), "{}: {f:?} {k:?}", l.name);
-            assert!(both.is_disjoint(&shared), "{}", l.name);
-            assert!(want.is_disjoint(&shared) && want.iter().all(|h| watched.contains(h.as_str())), "{}: {want:?}", l.name);
+            let both: BS<String> = n.refs.iter().flat_map(|r| [r.hash, crate::pot_slice::twin::pick_hash(r.hash)]).map(|h| h.to_string()).collect();
+            assert!(f.is_empty() && k == both && !want.is_empty(), "{}: {f:?} {k:?}", n.name);
+            assert!(both.is_disjoint(&shared), "{}", n.name);
+            assert!(want.is_disjoint(&shared) && want.iter().all(|h| watched.contains(h.as_str())), "{}: {want:?}", n.name);
         }
     }
 

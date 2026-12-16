@@ -50,9 +50,28 @@ impl Kind {
             Kind::Hive => g == "Obj_Kokiri_Beehive_A_01",
             Kind::Flying => matches!(g, "Enemy_FlyingPot_SpiritTemple" | "Enemy_FlyingPot_ShadowTemple" | "Enemy_FlyingPot_IceCavern"),
             Kind::Rock => g == rocks::ROCK,
-            Kind::Grass => g == rocks::GRASS,
+            Kind::Grass => g == rocks::GRASS || g == rocks::TALL_GRASS,
         }
     }
+
+    /// Whether `g` is a class of this kind, or the copy of one that grows back on every visit
+    /// (`_Respawn`, pots and grass only). Those copies have no saved row: shuffled, they get a gold
+    /// twin, or they hold the item as their plain class with a new permanent row (`apply`).
+    pub fn fits(self, g: &str) -> bool {
+        self.gyaml(g) || (matches!(self, Kind::Pot | Kind::Grass) && respawns(g) && self.gyaml(plain(g)))
+    }
+}
+
+pub const RESPAWN: &str = "_Respawn";
+
+/// Whether the class `g` grows back on every visit and saves no row.
+pub fn respawns(g: &str) -> bool {
+    g.ends_with(RESPAWN)
+}
+
+/// The class a growing back copy is made from, or `g` itself.
+pub fn plain(g: &str) -> &str {
+    g.strip_suffix(RESPAWN).unwrap_or(g)
 }
 
 #[derive(Debug, Clone, Default)]
@@ -113,6 +132,11 @@ pub fn merged(d: &Data) -> Res<Vec<Loc>> {
     for l in &extra.locs {
         if Kind::of(&l.kind).is_none() {
             return Err(E::Msg(format!("pot catalog: {} has the unknown kind {}", l.name, l.kind)));
+        }
+        // A retired row of its own stays an identifier only: the pots that grow back on their own
+        // (`Obj_Pot_A_07_Respawn`) have no saved row to hold an item once.
+        if retire.contains(&l.name) {
+            continue;
         }
         out.push(l.clone());
     }
@@ -208,6 +232,11 @@ mod tests {
         assert!(!Kind::Pot.gyaml("Obj_Pot_A_09"));
         assert!(!Kind::Pot.gyaml("Obj_Pot_A_03_Dream"));
         assert!(!Kind::Pot.gyaml("Obj_Pot_A_07_Respawn"));
+        assert!(Kind::Pot.fits("Obj_Pot_A_07_Respawn") && Kind::Pot.fits("Obj_Pot_A_07"));
+        assert!(!Kind::Pot.fits("Obj_Pot_A_09_Respawn") && !Kind::Crate.fits("Obj_BrokenBox_A_01_Respawn"));
+        assert!(Kind::Grass.fits("Obj_Plant_Grass_A_01_Respawn") && Kind::Grass.fits("Obj_Plant_Grass_A_03"));
+        assert_eq!(plain("Obj_Pot_A_08_Respawn"), "Obj_Pot_A_08");
+        assert_eq!(plain("Obj_Pot_A_08"), "Obj_Pot_A_08");
         assert!(Kind::Crate.gyaml("Obj_BrokenBox_A_03"));
         assert!(!Kind::Crate.gyaml("Obj_BrokenBox_A_02"));
         assert!(Kind::Flying.gyaml("Enemy_FlyingPot_IceCavern"));
