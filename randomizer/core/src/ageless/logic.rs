@@ -1,4 +1,4 @@
-use crate::ageless::{ALL_IDS, BIGGORON_SWORD, BOOMERANG, BOW, DEKU_SHIELD, HAMMER, HOOKSHOT, HYLIAN_SHIELD, KOKIRI_SWORD, MASTER_SWORD, SLINGSHOT, STICKS, STRENGTH};
+use crate::ageless::{ALL_IDS, BIGGORON_SWORD, BOW, DEKU_SHIELD, HOOKSHOT, HYLIAN_SHIELD, KOKIRI_SWORD, MASTER_SWORD, STRENGTH};
 use crate::logic_json::Json;
 use crate::rng::Rng;
 use crate::rules::{eval, Age, Ctx};
@@ -124,8 +124,6 @@ fn ageless_helpers_build_and_gate_every_item_individually() {
     assert!(eval_loc(pg, Age::Child, &["Bow", "Kokiri Sword"]));
     assert!(!eval_loc(mo, Age::Child, &["Progressive Hookshot"]));
     assert!(eval_loc(mo, Age::Child, &["Progressive Hookshot", "Kokiri Sword"]));
-
-    let _ = (BOOMERANG, HAMMER, SLINGSHOT, STICKS, STRENGTH);
 }
 
 #[test]

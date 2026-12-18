@@ -13,7 +13,7 @@ use crate::romfs::Romfs;
 use crate::settings::{Setting, Settings};
 use crate::staging::Out;
 
-pub const NOTE: &str = "Ageless items are enabled. Child and Adult Link can equip and use the selected cross-age items, and the logic accounts for them. Untested in game.";
+pub const NOTE: &str = "Ageless items are enabled. Child and Adult Link can equip and use the selected cross-age items, and the logic accounts for them.";
 
 pub const KOKIRI_SWORD: &str = "ageless_kokiri_sword";
 pub const MASTER_SWORD: &str = "ageless_master_sword";
@@ -158,31 +158,31 @@ impl Opts {
 pub fn settings() -> Vec<Setting> {
     vec![
         Setting::toggle(KOKIRI_SWORD_NUM, KOKIRI_SWORD, "world", "Ageless Kokiri Sword", false)
-            .tip("Adult Link can equip and use the Kokiri Sword. Untested in game."),
+            .tip("Adult Link can equip and use the Kokiri Sword."),
         Setting::toggle(MASTER_SWORD_NUM, MASTER_SWORD, "world", "Ageless Master Sword", false)
-            .tip("Child Link can equip and use the Master Sword. Untested in game."),
+            .tip("Child Link can equip and use the Master Sword."),
         Setting::toggle(GIANTS_KNIFE_NUM, GIANTS_KNIFE, "world", "Ageless Giant's Knife", false)
-            .tip("Child Link can equip and use the Giant's Knife. Untested in game."),
+            .tip("Child Link can equip and use the Giant's Knife."),
         Setting::toggle(BIGGORON_SWORD_NUM, BIGGORON_SWORD, "world", "Ageless Biggoron's Sword", false)
-            .tip("Child Link can equip and use Biggoron's Sword. Untested in game."),
+            .tip("Child Link can equip and use Biggoron's Sword."),
         Setting::toggle(DEKU_SHIELD_NUM, DEKU_SHIELD, "world", "Ageless Deku Shield", false)
-            .tip("Adult Link can equip and use the Deku Shield. Untested in game."),
+            .tip("Adult Link can equip and use the Deku Shield."),
         Setting::toggle(HYLIAN_SHIELD_NUM, HYLIAN_SHIELD, "world", "Ageless Hylian Shield", false)
-            .tip("Child Link holds the Hylian Shield upright on his arm like Adult Link instead of crouching under it, and logic counts Child Link as shielded with it. Untested in game."),
+            .tip("Child Link holds the Hylian Shield upright on his arm like Adult Link instead of crouching under it, and logic counts Child Link as shielded with it."),
         Setting::toggle(STICKS_NUM, STICKS, "world", "Ageless Sticks", false)
-            .tip("Adult Link can equip and use Deku Sticks. Untested in game."),
+            .tip("Adult Link can equip and use Deku Sticks."),
         Setting::toggle(BOOMERANG_NUM, BOOMERANG, "world", "Ageless Boomerang", false)
-            .tip("Adult Link can equip and use the Boomerang. Contains minor video and audio FX bugs. Untested in game."),
+            .tip("Adult Link can equip and use the Boomerang. Contains minor video and audio FX bugs."),
         Setting::toggle(HAMMER_NUM, HAMMER, "world", "Ageless Hammer", false)
-            .tip("Child Link can equip and use the Megaton Hammer. Contains minor video and audio FX bugs. Untested in game."),
+            .tip("Child Link can equip and use the Megaton Hammer. Contains minor video and audio FX bugs."),
         Setting::toggle(HOOKSHOT_NUM, HOOKSHOT, "world", "Ageless Hookshot", false)
-            .tip("Child Link can equip and use the Hookshot and Longshot. Contains minor video and audio FX bugs. Untested in game."),
+            .tip("Child Link can equip and use the Hookshot and Longshot. Contains minor video and audio FX bugs."),
         Setting::toggle(SLINGSHOT_NUM, SLINGSHOT, "world", "Ageless Slingshot", false)
-            .tip("Adult Link can equip and use the Fairy Slingshot. Untested in game."),
+            .tip("Adult Link can equip and use the Fairy Slingshot."),
         Setting::toggle(BOW_NUM, BOW, "world", "Ageless Bow", false)
-            .tip("Child Link can equip and use the Fairy Bow and elemental arrows. Contains minor video and audio FX bugs. Untested in game."),
+            .tip("Child Link can equip and use the Fairy Bow and elemental arrows. Contains minor video and audio FX bugs."),
         Setting::toggle(STRENGTH_NUM, STRENGTH, "world", "Ageless Strength", false)
-            .tip("Child Link can use the Silver and Golden Gauntlets, and Adult Link can use the Goron's Bracelet. Contains minor video and audio FX bugs. Untested in game."),
+            .tip("Child Link can use the Silver and Golden Gauntlets, and Adult Link can use the Goron's Bracelet. Some world rules still check strength directly, so logic may stay slightly stricter. Contains minor video and audio FX bugs."),
     ]
 }
 
@@ -250,7 +250,7 @@ mod tests {
     #[test]
     fn tooltips_follow_project_rules() {
         for s in settings() {
-            assert!(s.tip.ends_with("Untested in game."), "{}: {}", s.id, s.tip);
+            assert!(!s.tip.is_empty() && s.tip.ends_with('.'), "{}: {}", s.id, s.tip);
             assert!(!s.tip.contains(';') && !s.tip.contains('\u{2014}'), "{}: {}", s.id, s.tip);
         }
     }

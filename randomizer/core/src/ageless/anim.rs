@@ -221,21 +221,21 @@ fn retarget_bone(out: &mut [u8], bo: usize, bone: &str, src: &BM<String, [f32; 3
     Ok(())
 }
 
-fn write_dict(out: &mut Vec<u8>, names: &[&str], pool: &mut StrPool, str_refs: &mut Vec<(usize, usize)>, slots: &mut Vec<usize>) -> usize {
+fn write_dict(out: &mut Vec<u8>, names: &[&str], pool: &mut StrPool, str_refs: &mut Vec<(usize, usize)>, slots: &mut Vec<usize>) -> Res<usize> {
     let at: usize = align(out.len(), 8);
     let nodes: Vec<DictNode> = dict::build(names);
     out.resize(at + 8 + nodes.len() * 16, 0);
-    let _ = put32(out, at + 4, names.len() as u32);
+    put32(out, at + 4, names.len() as u32)?;
     for (i, n) in nodes.iter().enumerate() {
         let o: usize = at + 8 + i * 16;
-        let _ = put32(out, o, n.bit);
-        let _ = put16(out, o + 4, n.left);
-        let _ = put16(out, o + 6, n.right);
+        put32(out, o, n.bit)?;
+        put16(out, o + 4, n.left)?;
+        put16(out, o + 6, n.right)?;
         let so: usize = if i == 0 { 0 } else { pool.intern(names[i - 1]) };
         str_refs.push((o + 8, so));
         slots.push(o + 8);
     }
-    at
+    Ok(at)
 }
 
 fn build_bfres(project: &str, clips: &[Clip], src: &BM<String, [f32; 3]>, dst: &BM<String, [f32; 3]>) -> Res<Vec<u8>> {
@@ -253,8 +253,8 @@ fn build_bfres(project: &str, clips: &[Clip], src: &BM<String, [f32; 3]>, dst: &
     out.resize(ext_arr + 16, 0);
 
     let clip_name_refs: Vec<&str> = clips.iter().map(|c| c.name.as_str()).collect();
-    let fska_dict: usize = write_dict(&mut out, &clip_name_refs, &mut pool, &mut str_refs, &mut slots);
-    let ext_dict: usize = write_dict(&mut out, &[EXT_FLAG], &mut pool, &mut str_refs, &mut slots);
+    let fska_dict: usize = write_dict(&mut out, &clip_name_refs, &mut pool, &mut str_refs, &mut slots)?;
+    let ext_dict: usize = write_dict(&mut out, &[EXT_FLAG], &mut pool, &mut str_refs, &mut slots)?;
 
     for (i, c) in clips.iter().enumerate() {
         let fo: usize = HEADER + i * FSKA_SIZE;

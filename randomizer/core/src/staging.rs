@@ -171,34 +171,13 @@ pub fn grow_packed(rf: &mut Romfs, t: &mut Rst, o: &Out) -> Res<usize> {
         return Ok(n);
     }
     let old: Vec<crate::sarc::Entry> = crate::sarc::parse(&rf.read_zs(&o.path)?)?;
-    let peers: Vec<(String, usize)> = old.iter().filter(|e| t.get(&e.name).is_some()).map(|e| (e.name.clone(), e.data.len())).collect();
     for e in &new {
         let was: Option<usize> = crate::sarc::get(&old, &e.name).map(|x| x.data.len());
-        if let Some(w) = was {
-            if e.data.len() > w && t.grow(&e.name, w as u64, e.data.len() as u64, MARGIN)?.is_some() {
-                n += 1;
-            }
-        } else if t.get(&e.name).is_none() {
-            let sz: Option<u32> = match crate::pickup_pack::sizes::file_size(t, &peers, &e.name, e.data.len()) {
-                Ok(v) => Some(v),
-                Err(_) if e.name.ends_with(".ainb") => match peers
-                    .iter()
-                    .filter(|p| p.0.ends_with(".ainb"))
-                    .filter_map(|p| t.get(&p.0).map(|s| (s as u64).saturating_sub(p.1 as u64)))
-                    .max()
-                {
-                    Some(over) => Some(
-                        u32::try_from(rsizetable::align(e.data.len() as u64 + over) + crate::pickup_pack::sizes::FILE_MARGIN)
-                            .map_err(|_| crate::error::Error::Format("file size does not fit in 32 bits"))?,
-                    ),
-                    None => None,
-                },
-                Err(_) => None,
-            };
-            if let Some(sz) = sz {
-                t.set_size(&e.name, sz)?;
-                n += 1;
-            }
+        if let Some(w) = was
+            && e.data.len() > w
+            && t.grow(&e.name, w as u64, e.data.len() as u64, MARGIN)?.is_some()
+        {
+            n += 1;
         }
     }
     Ok(n)
